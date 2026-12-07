@@ -1,0 +1,361 @@
+<div class="card stack form-page form-page--lg">
+  <h1>New treasure hunt</h1>
+
+  <form class="stack" (submit)="submit($event)">
+    <section class="stack">
+      <h2>Basics</h2>
+
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" type="text" [formField]="form.name" />
+        @if (form.name().touched()) {
+          @for (message of form.name().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" rows="6" [formField]="form.description"></textarea>
+        @if (form.description().touched()) {
+          @for (message of form.description().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="xp">XP</label>
+        <input id="xp" type="number" step="1" [formField]="form.xp" />
+        @if (form.xp().touched()) {
+          @for (message of form.xp().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+    </section>
+
+    <section class="stack">
+      <h2>Challenges</h2>
+
+      <div class="card stack">
+        <h3>Challenge 1: Quiz</h3>
+
+        <div class="field">
+          <label for="quiz-name">Name</label>
+          <input id="quiz-name" type="text" [formField]="form.quiz.name" />
+          @if (form.quiz.name().touched()) {
+            @for (message of form.quiz.name().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="field">
+          <label for="quiz-instructions">Instructions</label>
+          <textarea id="quiz-instructions" rows="4" [formField]="form.quiz.instructions"></textarea>
+          @if (form.quiz.instructions().touched()) {
+            @for (message of form.quiz.instructions().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <h4>Location</h4>
+
+        <app-quiz-location-fields
+          [location]="form.quiz.location().value()"
+          (locationPicked)="pickQuizLocation($event)"
+          (locationRemoved)="removeQuizLocation()"
+        />
+        @for (message of form.quiz.location().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+
+        <div class="field">
+          <label for="quiz-range">Range (m)</label>
+          <input id="quiz-range" type="number" step="1" [formField]="form.quiz.rangeInMeters" />
+          @if (form.quiz.rangeInMeters().touched()) {
+            @for (message of form.quiz.rangeInMeters().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <h4>Questions</h4>
+
+        @for (question of form.quiz.questions; track $index; let questionIndex = $index) {
+          <div class="question stack">
+            <div class="field">
+              <label for="question-{{ questionIndex }}-text">Question {{ questionIndex + 1 }}</label>
+              <input id="question-{{ questionIndex }}-text" type="text" [formField]="question.text" />
+              @if (question.text().touched()) {
+                @for (message of question.text().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            <fieldset class="answers stack">
+              <legend>Answers (mark the correct one)</legend>
+
+              @for (answer of question.answers; track $index; let answerIndex = $index) {
+                <div class="answer">
+                  <input
+                    type="radio"
+                    value="{{ answerIndex }}"
+                    aria-label="Correct answer"
+                    [formField]="question.correct"
+                  />
+                  <div class="field answer-text">
+                    <input
+                      type="text"
+                      aria-label="Answer {{ answerIndex + 1 }}"
+                      [formField]="answer.text"
+                    />
+                    @if (answer.text().touched()) {
+                      @for (message of answer.text().errors(); track $index) {
+                        <p class="error">{{ message.message }}</p>
+                      }
+                    }
+                  </div>
+                  <button
+                    class="button button--danger"
+                    type="button"
+                    [disabled]="question.answers.length <= 2"
+                    (click)="removeAnswer(questionIndex, answerIndex)"
+                  >
+                    Remove
+                  </button>
+                </div>
+              }
+
+              @if (question.answers.length <= 2) {
+                <p class="hint">A question needs at least 2 answers.</p>
+              }
+
+              @for (message of question.correct().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            </fieldset>
+
+            <div class="row">
+              <button
+                class="button"
+                type="button"
+                [disabled]="question.answers.length >= 6"
+                (click)="addAnswer(questionIndex)"
+              >
+                + Add answer
+              </button>
+              <button
+                class="button button--danger"
+                type="button"
+                [disabled]="form.quiz.questions.length <= 1"
+                (click)="removeQuestion(questionIndex)"
+              >
+                Remove question
+              </button>
+            </div>
+            @if (question.answers.length >= 6) {
+              <p class="hint">A question can have at most 6 answers.</p>
+            }
+            @if (form.quiz.questions.length <= 1) {
+              <p class="hint">A quiz needs at least 1 question.</p>
+            }
+          </div>
+        }
+
+        <p>
+          <button
+            class="button"
+            type="button"
+            [disabled]="form.quiz.questions.length >= 15"
+            (click)="addQuestion()"
+          >
+            + Add question
+          </button>
+        </p>
+        @if (form.quiz.questions.length >= 15) {
+          <p class="hint">A quiz can have at most 15 questions.</p>
+        }
+      </div>
+
+      @for (challenge of form.locationChallenges; track $index; let challengeIndex = $index) {
+        <div class="card stack">
+          <div class="challenge-header">
+            <h3>Challenge {{ challengeIndex + 2 }}: Location challenge</h3>
+            <div class="row">
+              <button
+                class="button"
+                type="button"
+                aria-label="Move up"
+                [disabled]="challengeIndex === 0 || uploading()"
+                (click)="moveLocationChallenge(challengeIndex, -1)"
+              >
+                &uarr;
+              </button>
+              <button
+                class="button"
+                type="button"
+                aria-label="Move down"
+                [disabled]="challengeIndex === form.locationChallenges.length - 1 || uploading()"
+                (click)="moveLocationChallenge(challengeIndex, 1)"
+              >
+                &darr;
+              </button>
+              <button
+                class="button button--danger"
+                type="button"
+                [disabled]="form.locationChallenges.length <= 2 || uploading()"
+                (click)="removeLocationChallenge(challengeIndex)"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="challenge-{{ challengeIndex }}-name">Name</label>
+            <input id="challenge-{{ challengeIndex }}-name" type="text" [formField]="challenge.name" />
+            @if (challenge.name().touched()) {
+              @for (message of challenge.name().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          @if (picking()?.challengeIndex === challengeIndex) {
+            <div class="placing row">
+              <p><strong>Placing: {{ pickingName() }}</strong> – click the map.</p>
+              <button class="button" type="button" (click)="cancelPicking()">Cancel</button>
+            </div>
+          } @else {
+            <p class="hint">Choose a place below with "Set on map" or "Move on map", then click the map once.</p>
+          }
+
+          <app-map
+            [pickLocation]="picking()?.challengeIndex === challengeIndex"
+            [locations]="otherPlaces()[challengeIndex]"
+            [selectedLocation]="pickedPlaces()[challengeIndex]"
+            (locationPicked)="placePicked(challengeIndex, $event)"
+          />
+
+          <div class="place stack">
+            <h4>Start</h4>
+
+            @if (challenge.startLocation().value(); as start) {
+              <p class="meta">{{ start.latitude.toFixed(5) }}, {{ start.longitude.toFixed(5) }}</p>
+            }
+            @for (message of challenge.startLocation().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+
+            <div class="row">
+              <button
+                class="button"
+                type="button"
+                [class.button--primary]="isPicking(challengeIndex, 'start')"
+                [disabled]="isPicking(challengeIndex, 'start')"
+                (click)="pick(challengeIndex, 'start')"
+              >
+                {{ isPicking(challengeIndex, 'start') ? 'Placing…' : challenge.startLocation().value() ? 'Move on map' : 'Set on map' }}
+              </button>
+            </div>
+          </div>
+
+          @for (point of challenge.hiddenPoints; track $index; let pointIndex = $index) {
+            <div class="place stack">
+              <h4>Point {{ pointIndex + 1 }}</h4>
+
+              <app-image-upload
+                [pending]="uploads()[challengeIndex][pointIndex].pending"
+                [error]="uploads()[challengeIndex][pointIndex].error"
+                [uploadedUrl]="point.imageUrl().value() || null"
+                (upload)="upload(challengeIndex, pointIndex, $event)"
+              />
+              @for (message of point.imageUrl().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+
+              @if (point.location().value(); as location) {
+                <p class="meta">{{ location.latitude.toFixed(5) }}, {{ location.longitude.toFixed(5) }}</p>
+              }
+              @for (message of point.location().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+
+              <div class="row">
+                <button
+                  class="button"
+                  type="button"
+                  [class.button--primary]="isPicking(challengeIndex, pointIndex)"
+                  [disabled]="isPicking(challengeIndex, pointIndex)"
+                  (click)="pick(challengeIndex, pointIndex)"
+                >
+                  {{ isPicking(challengeIndex, pointIndex) ? 'Placing…' : point.location().value() ? 'Move on map' : 'Set on map' }}
+                </button>
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="challenge.hiddenPoints.length <= 1 || uploading()"
+                  (click)="removePoint(challengeIndex, pointIndex)"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          }
+
+          @if (challenge.hiddenPoints.length <= 1) {
+            <p class="hint">A location challenge needs at least 1 point.</p>
+          }
+
+          <p>
+            <button
+              class="button"
+              type="button"
+              [disabled]="challenge.hiddenPoints.length >= 10"
+              (click)="addPoint(challengeIndex)"
+            >
+              Add point
+            </button>
+          </p>
+          @if (challenge.hiddenPoints.length >= 10) {
+            <p class="hint">A location challenge can have at most 10 points.</p>
+          }
+        </div>
+      }
+
+      @if (form.locationChallenges.length <= 2) {
+        <p class="hint">A treasure hunt needs at least 2 location challenges.</p>
+      }
+
+      <p>
+        <button class="button" type="button" (click)="addLocationChallenge()">
+          + Add location challenge
+        </button>
+      </p>
+    </section>
+
+    @if (!form().valid()) {
+      <p class="hint">Saving is possible once every field is filled in correctly, the quiz location is set, each question has a correct answer, and each location challenge has its start and points with photos.</p>
+    }
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <div class="row">
+      <button
+        class="button button--primary"
+        type="submit"
+        [disabled]="!form().valid() || pending() || uploading()"
+      >
+        Save
+      </button>
+      <a class="button" routerLink="/games/treasure-hunts">Cancel</a>
+    </div>
+  </form>
+</div>

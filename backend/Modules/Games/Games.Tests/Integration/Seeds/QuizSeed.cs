@@ -1,4 +1,6 @@
 using Games.Domain.Locations;
+using Games.Domain.Questions;
+using Games.Domain.QuizLocations;
 using Games.Domain.Quizzes;
 
 namespace Games.Tests.Integration.Seeds;

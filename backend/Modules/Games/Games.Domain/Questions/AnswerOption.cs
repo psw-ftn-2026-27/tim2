@@ -1,6 +1,6 @@
 using Shared.Domain.Exceptions;
 
-namespace Games.Domain.Quizzes;
+namespace Games.Domain.Questions;
 
 public sealed record AnswerOption
 {

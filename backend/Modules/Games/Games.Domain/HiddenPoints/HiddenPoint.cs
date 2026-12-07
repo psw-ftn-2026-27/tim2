@@ -1,7 +1,7 @@
 using Games.Domain.Locations;
 using Shared.Domain.Exceptions;
 
-namespace Games.Domain.LocationChallenges;
+namespace Games.Domain.HiddenPoints;
 
 public sealed record HiddenPoint
 {

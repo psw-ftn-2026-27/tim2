@@ -1,10 +1,10 @@
 using FluentAssertions;
 using Games.Domain.Locations;
-using Games.Domain.Quizzes;
+using Games.Domain.QuizLocations;
 using Shared.Domain.Exceptions;
 using Xunit;
 
-namespace Games.Tests.Unit.Quizzes;
+namespace Games.Tests.Unit.QuizLocations;
 
 public class QuizLocationTests
 {
