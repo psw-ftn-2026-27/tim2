@@ -68,6 +68,13 @@ export interface HuntPlace {
   place: 'start' | number;
 }
 
+// The upload state of one hidden point's photo. The pages keep one per point, in the same
+// order as the challenges and their points.
+export interface HuntPointUpload {
+  pending: boolean;
+  error: string | null;
+}
+
 export function treasureHuntFormSchema(path: SchemaPathTree<TreasureHuntFormModel>): void {
   required(path.name, { message: 'Name is required.' });
   minLength(path.name, 3, { message: 'Name must have at least 3 characters.' });
@@ -187,7 +194,10 @@ export function removeQuestion(
   }));
 }
 
-export function addAnswer(hunt: TreasureHuntFormModel, questionIndex: number): TreasureHuntFormModel {
+export function addAnswer(
+  hunt: TreasureHuntFormModel,
+  questionIndex: number,
+): TreasureHuntFormModel {
   return changeQuestion(hunt, questionIndex, (question) => ({
     ...question,
     answers: [...question.answers, { text: '' }],
@@ -242,7 +252,10 @@ export function moveLocationChallenge(
   return { ...hunt, locationChallenges: moveItem(hunt.locationChallenges, challengeIndex, offset) };
 }
 
-export function addPoint(hunt: TreasureHuntFormModel, challengeIndex: number): TreasureHuntFormModel {
+export function addPoint(
+  hunt: TreasureHuntFormModel,
+  challengeIndex: number,
+): TreasureHuntFormModel {
   return changeLocationChallenge(hunt, challengeIndex, (challenge) => ({
     ...challenge,
     hiddenPoints: [...challenge.hiddenPoints, emptyPoint()],
@@ -289,6 +302,76 @@ export function setPointImage(
       index === pointIndex ? { ...point, imageUrl } : point,
     ),
   }));
+}
+
+// One idle upload state for every hidden point of the treasure hunt.
+export function idleUploads(hunt: TreasureHuntFormModel): HuntPointUpload[][] {
+  return hunt.locationChallenges.map((challenge) =>
+    challenge.hiddenPoints.map(() => ({ pending: false, error: null })),
+  );
+}
+
+// A new location challenge starts with one hidden point, so it gets one idle upload state.
+export function addChallengeUploads(uploads: HuntPointUpload[][]): HuntPointUpload[][] {
+  return [...uploads, [{ pending: false, error: null }]];
+}
+
+export function removeChallengeUploads(
+  uploads: HuntPointUpload[][],
+  challengeIndex: number,
+): HuntPointUpload[][] {
+  return uploads.filter((_, index) => index !== challengeIndex);
+}
+
+export function addPointUpload(
+  uploads: HuntPointUpload[][],
+  challengeIndex: number,
+): HuntPointUpload[][] {
+  return uploads.map((points, index) =>
+    index === challengeIndex ? [...points, { pending: false, error: null }] : points,
+  );
+}
+
+export function removePointUpload(
+  uploads: HuntPointUpload[][],
+  challengeIndex: number,
+  pointIndex: number,
+): HuntPointUpload[][] {
+  return uploads.map((points, index) =>
+    index === challengeIndex ? points.filter((_, point) => point !== pointIndex) : points,
+  );
+}
+
+export function setPointUpload(
+  uploads: HuntPointUpload[][],
+  challengeIndex: number,
+  pointIndex: number,
+  upload: HuntPointUpload,
+): HuntPointUpload[][] {
+  return uploads.map((points, index) =>
+    index === challengeIndex
+      ? points.map((current, point) => (point === pointIndex ? upload : current))
+      : points,
+  );
+}
+
+// After a hidden point is removed, the place being picked stays the same place: a point
+// after the removed one moves up by one, and removing the point being picked stops picking.
+export function pickingAfterPointRemoved(
+  picking: HuntPlace | null,
+  challengeIndex: number,
+  pointIndex: number,
+): HuntPlace | null {
+  if (picking?.challengeIndex !== challengeIndex || typeof picking.place !== 'number') {
+    return picking;
+  }
+  if (picking.place === pointIndex) {
+    return null;
+  }
+  if (picking.place > pointIndex) {
+    return { challengeIndex, place: picking.place - 1 };
+  }
+  return picking;
 }
 
 // The name of a place as the page and the map show it.

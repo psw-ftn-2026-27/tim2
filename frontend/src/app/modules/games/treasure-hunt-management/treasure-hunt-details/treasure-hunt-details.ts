@@ -11,25 +11,33 @@ import { QuizLocationFields } from '../../quiz-management/quiz-location-fields/q
 import { TreasureHuntManagement } from '../treasure-hunt-management';
 import {
   HuntPlace,
+  HuntPointUpload,
   TreasureHuntFormModel,
   addAnswer,
+  addChallengeUploads,
   addLocationChallenge,
   addPoint,
+  addPointUpload,
   addQuestion,
   emptyTreasureHunt,
+  idleUploads,
   moveItem,
   moveLocationChallenge,
   otherPlaces,
   pickQuizLocation,
   pickedPlaces,
+  pickingAfterPointRemoved,
   placeName,
   removeAnswer,
+  removeChallengeUploads,
   removeLocationChallenge,
   removePoint,
+  removePointUpload,
   removeQuestion,
   removeQuizLocation,
   setPlace,
   setPointImage,
+  setPointUpload,
   toTreasureHuntDto,
   toTreasureHuntFormModel,
   treasureHuntFormSchema,
@@ -110,7 +118,7 @@ export class TreasureHuntDetails {
   protected readonly pickedPlaces = computed(() => pickedPlaces(this.model(), this.picking()));
 
   // The upload state of each hidden point, in the same order as the challenges and their points.
-  protected readonly uploads = signal<{ pending: boolean; error: string | null }[][]>([]);
+  protected readonly uploads = signal<HuntPointUpload[][]>([]);
   protected readonly uploading = computed(() =>
     this.uploads().some((points) => points.some((upload) => upload.pending)),
   );
@@ -120,12 +128,9 @@ export class TreasureHuntDetails {
     this.error.set(null);
     this.editError.set(null);
     this.confirmingAction.set(null);
-    this.form().reset(toTreasureHuntFormModel(hunt));
-    this.uploads.set(
-      hunt.locationChallenges.map((challenge) =>
-        challenge.hiddenPoints.map(() => ({ pending: false, error: null })),
-      ),
-    );
+    const model = toTreasureHuntFormModel(hunt);
+    this.form().reset(model);
+    this.uploads.set(idleUploads(model));
     this.picking.set(null);
     this.editing.set(true);
   }
@@ -161,16 +166,19 @@ export class TreasureHuntDetails {
 
   protected addLocationChallenge(): void {
     this.model.update((hunt) => addLocationChallenge(hunt));
-    this.uploads.update((uploads) => [...uploads, [{ pending: false, error: null }]]);
+    this.uploads.update((uploads) => addChallengeUploads(uploads));
     // A new challenge has no start yet, so it is the place the next click on its map sets.
-    this.picking.set({ challengeIndex: this.model().locationChallenges.length - 1, place: 'start' });
+    this.picking.set({
+      challengeIndex: this.model().locationChallenges.length - 1,
+      place: 'start',
+    });
   }
 
   // Moving and removing a challenge are disabled while an upload runs, so the indexes of a
   // running upload still name the same point. They stop picking, because the picked place moves.
   protected removeLocationChallenge(challengeIndex: number): void {
     this.model.update((hunt) => removeLocationChallenge(hunt, challengeIndex));
-    this.uploads.update((uploads) => uploads.filter((_, index) => index !== challengeIndex));
+    this.uploads.update((uploads) => removeChallengeUploads(uploads, challengeIndex));
     this.picking.set(null);
   }
 
@@ -206,49 +214,35 @@ export class TreasureHuntDetails {
 
   protected addPoint(challengeIndex: number): void {
     this.model.update((hunt) => addPoint(hunt, challengeIndex));
-    this.uploads.update((uploads) =>
-      uploads.map((points, index) =>
-        index === challengeIndex ? [...points, { pending: false, error: null }] : points,
-      ),
-    );
+    this.uploads.update((uploads) => addPointUpload(uploads, challengeIndex));
     // A new point has no place yet, so it is the one the next click sets.
     const pointCount = this.model().locationChallenges[challengeIndex].hiddenPoints.length;
     this.picking.set({ challengeIndex, place: pointCount - 1 });
   }
 
-  // The place being picked stays the same place: a point after the removed one moves up by
-  // one, and removing the point being picked stops picking.
   protected removePoint(challengeIndex: number, pointIndex: number): void {
     this.model.update((hunt) => removePoint(hunt, challengeIndex, pointIndex));
-    this.uploads.update((uploads) =>
-      uploads.map((points, index) =>
-        index === challengeIndex ? points.filter((_, point) => point !== pointIndex) : points,
-      ),
-    );
-    const picking = this.picking();
-    if (picking?.challengeIndex !== challengeIndex || typeof picking.place !== 'number') {
-      return;
-    }
-    if (picking.place === pointIndex) {
-      this.picking.set(null);
-    } else if (picking.place > pointIndex) {
-      this.picking.set({ challengeIndex, place: picking.place - 1 });
-    }
+    this.uploads.update((uploads) => removePointUpload(uploads, challengeIndex, pointIndex));
+    this.picking.update((picking) => pickingAfterPointRemoved(picking, challengeIndex, pointIndex));
   }
 
   // Removing a point or a challenge is disabled while an upload runs, so the indexes still
   // name the same point.
   protected async upload(challengeIndex: number, pointIndex: number, file: File): Promise<void> {
-    this.setUpload(challengeIndex, pointIndex, { pending: true, error: null });
+    this.uploads.update((uploads) =>
+      setPointUpload(uploads, challengeIndex, pointIndex, { pending: true, error: null }),
+    );
     try {
       const uploaded = await this.images.upload(file);
       this.model.update((hunt) => setPointImage(hunt, challengeIndex, pointIndex, uploaded.url));
-      this.setUpload(challengeIndex, pointIndex, { pending: false, error: null });
+      this.uploads.update((uploads) =>
+        setPointUpload(uploads, challengeIndex, pointIndex, { pending: false, error: null }),
+      );
     } catch (failure) {
-      this.setUpload(challengeIndex, pointIndex, {
-        pending: false,
-        error: serverMessage(failure, 'Could not upload the image.'),
-      });
+      const error = serverMessage(failure, 'Could not upload the image.');
+      this.uploads.update((uploads) =>
+        setPointUpload(uploads, challengeIndex, pointIndex, { pending: false, error }),
+      );
     }
   }
 
@@ -305,19 +299,5 @@ export class TreasureHuntDetails {
       this.confirmingAction.set(null);
       this.pending.set(false);
     }
-  }
-
-  private setUpload(
-    challengeIndex: number,
-    pointIndex: number,
-    upload: { pending: boolean; error: string | null },
-  ): void {
-    this.uploads.update((uploads) =>
-      uploads.map((points, index) =>
-        index === challengeIndex
-          ? points.map((current, point) => (point === pointIndex ? upload : current))
-          : points,
-      ),
-    );
   }
 }
