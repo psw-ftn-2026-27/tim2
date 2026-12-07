@@ -1,7 +1,7 @@
 using Games.Domain.Locations;
 using Shared.Domain.Exceptions;
 
-namespace Games.Domain.Quizzes;
+namespace Games.Domain.QuizLocations;
 
 public sealed record QuizLocation
 {

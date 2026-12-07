@@ -1,9 +1,9 @@
 using FluentAssertions;
-using Games.Domain.Quizzes;
+using Games.Domain.Questions;
 using Shared.Domain.Exceptions;
 using Xunit;
 
-namespace Games.Tests.Unit.Quizzes;
+namespace Games.Tests.Unit.Questions;
 
 public class QuestionTests
 {

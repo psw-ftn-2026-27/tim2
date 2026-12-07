@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Games.Domain.HiddenPoints;
 using Games.Domain.LocationChallengeAttempts;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;

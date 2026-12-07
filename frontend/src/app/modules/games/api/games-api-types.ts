@@ -203,3 +203,51 @@ export interface SocialChallengeProgressDto {
   earnedXp: number | null;
   solvedAt: string | null;
 }
+
+export type TreasureHuntStatus = 'Draft' | 'Published' | 'Retired' | 'Archived';
+
+export interface HuntQuizDto {
+  name: string;
+  instructions: string;
+  questions: QuestionDto[];
+  location: QuizLocationDto;
+}
+
+export interface HuntLocationChallengeDto {
+  name: string;
+  startLocation: LocationDto;
+  hiddenPoints: HiddenPointDto[];
+}
+
+export interface CreateTreasureHuntDto {
+  name: string;
+  description: string;
+  xp: number;
+  quiz: HuntQuizDto;
+  locationChallenges: HuntLocationChallengeDto[];
+}
+
+export interface UpdateTreasureHuntDto {
+  name: string;
+  description: string;
+  xp: number;
+  quiz: HuntQuizDto;
+  locationChallenges: HuntLocationChallengeDto[];
+}
+
+export interface TreasureHuntDto {
+  id: string;
+  name: string;
+  description: string;
+  xp: number;
+  status: TreasureHuntStatus;
+  quiz: HuntQuizDto;
+  locationChallenges: HuntLocationChallengeDto[];
+}
+
+export interface TreasureHuntSummaryDto {
+  id: string;
+  name: string;
+  status: TreasureHuntStatus;
+  challengeCount: number;
+}

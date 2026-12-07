@@ -1,10 +1,10 @@
 using FluentAssertions;
-using Games.Domain.LocationChallenges;
+using Games.Domain.HiddenPoints;
 using Games.Domain.Locations;
 using Shared.Domain.Exceptions;
 using Xunit;
 
-namespace Games.Tests.Unit.LocationChallenges;
+namespace Games.Tests.Unit.HiddenPoints;
 
 public class HiddenPointTests
 {

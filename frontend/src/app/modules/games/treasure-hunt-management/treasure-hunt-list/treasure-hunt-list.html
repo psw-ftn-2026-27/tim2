@@ -1,0 +1,119 @@
+<div class="stack">
+  <header class="page-header">
+    <h1>Treasure hunts</h1>
+    <a class="button button--primary" routerLink="/games/treasure-hunts/create">+ Treasure hunt</a>
+  </header>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (hunts.isLoading()) {
+    <p>Loading treasure hunts...</p>
+  } @else if (hunts.error()) {
+    <p class="error">Could not load the treasure hunts. Log in as an administrator and try again.</p>
+  } @else {
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Status</th>
+          <th scope="col">Challenges</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (hunt of hunts.value()?.items ?? []; track hunt.id) {
+          <tr>
+            <td>
+              <a [routerLink]="['/games/treasure-hunts', hunt.id]">{{ hunt.name }}</a>
+            </td>
+            <td>
+              <span class="badge" [class.badge--muted]="hunt.status !== 'Published'">
+                {{ hunt.status }}
+              </span>
+            </td>
+            <td>{{ hunt.challengeCount }}</td>
+            <td>
+              <div class="row">
+                @if (confirmingId() === hunt.id) {
+                  <button
+                    class="button"
+                    [class.button--primary]="confirmingAction() === 'publish'"
+                    [class.button--danger]="confirmingAction() !== 'publish'"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="confirm(hunt.id)"
+                  >
+                    @switch (confirmingAction()) {
+                      @case ('delete') {
+                        Confirm delete
+                      }
+                      @case ('publish') {
+                        Confirm publish
+                      }
+                      @case ('retire') {
+                        Confirm retire
+                      }
+                      @case ('archive') {
+                        Confirm archive
+                      }
+                    }
+                  </button>
+                  <button class="button" type="button" [disabled]="pending()" (click)="cancelConfirm()">
+                    Cancel
+                  </button>
+                } @else {
+                  @if (hunt.status === 'Draft') {
+                    <button class="button" type="button" (click)="askToConfirm(hunt.id, 'publish')">
+                      Publish
+                    </button>
+                  }
+                  @if (hunt.status === 'Draft' || hunt.status === 'Archived') {
+                    <button class="button button--danger" type="button" (click)="askToConfirm(hunt.id, 'delete')">
+                      Delete
+                    </button>
+                  }
+                  @if (hunt.status === 'Published') {
+                    <button class="button button--danger" type="button" (click)="askToConfirm(hunt.id, 'retire')">
+                      Retire
+                    </button>
+                  }
+                  @if (hunt.status === 'Retired') {
+                    <button class="button button--danger" type="button" (click)="askToConfirm(hunt.id, 'archive')">
+                      Archive
+                    </button>
+                  }
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4">There are no treasure hunts yet.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <p class="paging">
+      <button
+        class="button"
+        type="button"
+        [disabled]="page() === 1 || pending()"
+        (click)="previousPage()"
+      >
+        Previous
+      </button>
+      <span class="meta">Page {{ page() }}</span>
+      <button
+        class="button"
+        type="button"
+        [disabled]="!hasNextPage() || pending()"
+        (click)="nextPage()"
+      >
+        Next
+      </button>
+    </p>
+  }
+</div>

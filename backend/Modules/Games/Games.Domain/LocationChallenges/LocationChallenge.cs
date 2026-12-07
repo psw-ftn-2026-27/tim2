@@ -1,3 +1,4 @@
+using Games.Domain.HiddenPoints;
 using Games.Domain.Locations;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
@@ -15,11 +16,6 @@ public sealed class LocationChallenge : AggregateRoot
     private const int MaximumNameLength = 60;
     private const int MinimumXp = 1;
     private const int MaximumXp = 1000;
-    private const int MinimumHiddenPointCount = 1;
-    private const int MaximumHiddenPointCount = 10;
-    private const double MaximumDistanceFromStartInMeters = 1000;
-    private const double MinimumDistanceFromStartInMeters = 20;
-    private const double MinimumDistanceBetweenHiddenPointsInMeters = 20;
 
     private readonly List<HiddenPoint> _hiddenPoints = [];
 
@@ -40,12 +36,13 @@ public sealed class LocationChallenge : AggregateRoot
     public LocationChallenge(string name, int xp, Location startLocation, List<HiddenPoint> hiddenPoints)
         : base(Guid.NewGuid())
     {
-        Validate(name, xp, startLocation, hiddenPoints);
+        Validate(name, xp);
+        var layout = new HiddenPointLayout(startLocation, hiddenPoints);
 
         Name = name.Trim();
         Xp = xp;
-        StartLocation = startLocation;
-        _hiddenPoints.AddRange(hiddenPoints);
+        StartLocation = layout.StartLocation;
+        _hiddenPoints.AddRange(layout.HiddenPoints);
         Status = LocationChallengeStatus.Draft;
     }
 
@@ -53,13 +50,14 @@ public sealed class LocationChallenge : AggregateRoot
     {
         EnsureStatusIsOneOf(LocationChallengeStatus.Draft);
 
-        Validate(name, xp, startLocation, hiddenPoints);
+        Validate(name, xp);
+        var layout = new HiddenPointLayout(startLocation, hiddenPoints);
 
         Name = name.Trim();
         Xp = xp;
-        StartLocation = startLocation;
+        StartLocation = layout.StartLocation;
         _hiddenPoints.Clear();
-        _hiddenPoints.AddRange(hiddenPoints);
+        _hiddenPoints.AddRange(layout.HiddenPoints);
     }
 
     public void EnsureCanBeDeleted()
@@ -133,14 +131,10 @@ public sealed class LocationChallenge : AggregateRoot
         }
     }
 
-    private static void Validate(string name, int xp, Location startLocation, List<HiddenPoint> hiddenPoints)
+    private static void Validate(string name, int xp)
     {
         ValidateName(name);
         ValidateXp(xp);
-        ValidateStartLocation(startLocation);
-        ValidateHiddenPointCount(hiddenPoints);
-        ValidateDistancesFromStart(startLocation, hiddenPoints);
-        ValidateDistancesBetweenHiddenPoints(hiddenPoints);
     }
 
     private static void ValidateName(string name)
@@ -157,55 +151,6 @@ public sealed class LocationChallenge : AggregateRoot
         if (xp < MinimumXp || xp > MaximumXp)
         {
             throw new DomainException($"A location challenge must carry from {MinimumXp} to {MaximumXp} XP.");
-        }
-    }
-
-    private static void ValidateStartLocation(Location startLocation)
-    {
-        if (startLocation is null)
-        {
-            throw new DomainException("A location challenge requires a start location.");
-        }
-    }
-
-    private static void ValidateHiddenPointCount(List<HiddenPoint> hiddenPoints)
-    {
-        var hiddenPointCount = hiddenPoints?.Count ?? 0;
-        if (hiddenPointCount < MinimumHiddenPointCount || hiddenPointCount > MaximumHiddenPointCount)
-        {
-            throw new DomainException($"A location challenge must have from {MinimumHiddenPointCount} to {MaximumHiddenPointCount} hidden points.");
-        }
-    }
-
-    // A point is named by its ordinal number, counted from 1, so the administrator knows which one to fix.
-    private static void ValidateDistancesFromStart(Location startLocation, List<HiddenPoint> hiddenPoints)
-    {
-        for (var index = 0; index < hiddenPoints.Count; index++)
-        {
-            var distance = hiddenPoints[index].Location.DistanceInMetersTo(startLocation);
-            if (distance > MaximumDistanceFromStartInMeters)
-            {
-                throw new DomainException($"Hidden point {index + 1} is {distance:F0} m from the start location, but it can be at most {MaximumDistanceFromStartInMeters} m away.");
-            }
-            if (distance < MinimumDistanceFromStartInMeters)
-            {
-                throw new DomainException($"Hidden point {index + 1} is {distance:F0} m from the start location, but it must be at least {MinimumDistanceFromStartInMeters} m away.");
-            }
-        }
-    }
-
-    private static void ValidateDistancesBetweenHiddenPoints(List<HiddenPoint> hiddenPoints)
-    {
-        for (var first = 0; first < hiddenPoints.Count; first++)
-        {
-            for (var second = first + 1; second < hiddenPoints.Count; second++)
-            {
-                var distance = hiddenPoints[first].Location.DistanceInMetersTo(hiddenPoints[second].Location);
-                if (distance < MinimumDistanceBetweenHiddenPointsInMeters)
-                {
-                    throw new DomainException($"Hidden points {first + 1} and {second + 1} are {distance:F0} m apart, but they must be at least {MinimumDistanceBetweenHiddenPointsInMeters} m apart.");
-                }
-            }
         }
     }
 }

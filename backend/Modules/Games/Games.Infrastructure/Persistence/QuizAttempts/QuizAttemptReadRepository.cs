@@ -1,5 +1,6 @@
 using Games.Application.QuizAttempts;
 using Games.Application.QuizSolving;
+using Games.Domain.Questions;
 using Games.Domain.QuizAttempts;
 using Games.Domain.Quizzes;
 using Microsoft.EntityFrameworkCore;

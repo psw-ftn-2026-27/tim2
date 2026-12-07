@@ -15,6 +15,7 @@ import { Auth } from '../../../core/auth/auth';
 
       @if (isAdministrator()) {
         <p><a routerLink="/games/challenges">Challenges</a></p>
+        <p><a routerLink="/games/treasure-hunts">Treasure hunts</a></p>
       }
     </div>
   `,

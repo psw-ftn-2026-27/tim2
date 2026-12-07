@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Games.Application.HiddenPoints;
 using Games.Application.LocationChallengeManagement;
 using Games.Application.Locations;
+using Games.Domain.HiddenPoints;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 using Games.Infrastructure.Persistence;
