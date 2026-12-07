@@ -16,6 +16,19 @@ public class HuntLocationChallengeTests
     }
 
     [Theory]
+    [InlineData("abc")]
+    [InlineData("123456789012345678901234567890123456789012345678901234567890")]
+    public void Treasure_hunt_location_challenge_with_a_name_of_three_or_sixty_characters_is_created(string name)
+    {
+        var layout = CreateLayout();
+
+        var challenge = new HuntLocationChallenge(name, layout);
+
+        challenge.Name.Should().Be(name);
+    }
+
+    [Theory]
+    [InlineData("")]
     [InlineData("ab")]
     [InlineData("  ab  ")]
     [InlineData("1234567890123456789012345678901234567890123456789012345678901")]

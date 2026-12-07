@@ -34,6 +34,20 @@ public class HuntQuizTests
     }
 
     [Theory]
+    [InlineData("abc")]
+    [InlineData("123456789012345678901234567890123456789012345678901234567890")]
+    public void Treasure_hunt_quiz_with_a_name_of_three_or_sixty_characters_is_created(string name)
+    {
+        var questions = CreateQuestions();
+        var location = CreateLocation();
+
+        var quiz = new HuntQuiz(name, ValidInstructions, questions, location);
+
+        quiz.Name.Should().Be(name);
+    }
+
+    [Theory]
+    [InlineData("")]
     [InlineData("ab")]
     [InlineData("  ab  ")]
     [InlineData("1234567890123456789012345678901234567890123456789012345678901")]
@@ -58,6 +72,18 @@ public class HuntQuizTests
         var creation = () => new HuntQuiz(ValidName, instructions, questions, location);
 
         creation.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Treasure_hunt_quiz_with_instructions_of_one_thousand_characters_is_created()
+    {
+        var questions = CreateQuestions();
+        var location = CreateLocation();
+        var instructions = new string('a', 1000);
+
+        var quiz = new HuntQuiz(ValidName, instructions, questions, location);
+
+        quiz.Instructions.Should().Be(instructions);
     }
 
     [Fact]
