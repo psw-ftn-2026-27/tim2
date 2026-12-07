@@ -63,22 +63,6 @@ public class TreasureHuntTests
         return treasureHunt;
     }
 
-    private static void Apply(TreasureHunt treasureHunt, string transition)
-    {
-        switch (transition)
-        {
-            case "publish":
-                treasureHunt.Publish();
-                break;
-            case "retire":
-                treasureHunt.Retire();
-                break;
-            default:
-                treasureHunt.Archive();
-                break;
-        }
-    }
-
     [Fact]
     public void Treasure_hunt_starts_as_a_draft_with_its_location_challenges_in_the_given_order_and_starts_at_its_quiz_location()
     {
@@ -205,36 +189,75 @@ public class TreasureHuntTests
         treasureHunt.Status.Should().Be(status);
     }
 
-    [Theory]
-    [InlineData(TreasureHuntStatus.Draft, "publish", TreasureHuntStatus.Published)]
-    [InlineData(TreasureHuntStatus.Published, "retire", TreasureHuntStatus.Retired)]
-    [InlineData(TreasureHuntStatus.Retired, "archive", TreasureHuntStatus.Archived)]
-    public void Treasure_hunt_moves_to_the_next_state_only_from_the_allowed_state(TreasureHuntStatus status, string transition, TreasureHuntStatus expectedStatus)
+    [Fact]
+    public void Draft_treasure_hunt_is_published()
     {
-        var treasureHunt = CreateTreasureHuntIn(status);
+        var treasureHunt = CreateTreasureHuntIn(TreasureHuntStatus.Draft);
 
-        Apply(treasureHunt, transition);
+        treasureHunt.Publish();
 
-        treasureHunt.Status.Should().Be(expectedStatus);
+        treasureHunt.Status.Should().Be(TreasureHuntStatus.Published);
     }
 
     [Theory]
-    [InlineData(TreasureHuntStatus.Published, "publish")]
-    [InlineData(TreasureHuntStatus.Retired, "publish")]
-    [InlineData(TreasureHuntStatus.Archived, "publish")]
-    [InlineData(TreasureHuntStatus.Draft, "retire")]
-    [InlineData(TreasureHuntStatus.Retired, "retire")]
-    [InlineData(TreasureHuntStatus.Archived, "retire")]
-    [InlineData(TreasureHuntStatus.Draft, "archive")]
-    [InlineData(TreasureHuntStatus.Published, "archive")]
-    [InlineData(TreasureHuntStatus.Archived, "archive")]
-    public void Treasure_hunt_rejects_a_transition_from_any_other_state_and_keeps_its_state(TreasureHuntStatus status, string transition)
+    [InlineData(TreasureHuntStatus.Published)]
+    [InlineData(TreasureHuntStatus.Retired)]
+    [InlineData(TreasureHuntStatus.Archived)]
+    public void Treasure_hunt_that_is_not_a_draft_cannot_be_published_and_keeps_its_state(TreasureHuntStatus status)
     {
         var treasureHunt = CreateTreasureHuntIn(status);
 
-        var applying = () => Apply(treasureHunt, transition);
+        var publishing = () => treasureHunt.Publish();
 
-        applying.Should().Throw<DomainException>();
+        publishing.Should().Throw<DomainException>();
+        treasureHunt.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public void Published_treasure_hunt_is_retired()
+    {
+        var treasureHunt = CreateTreasureHuntIn(TreasureHuntStatus.Published);
+
+        treasureHunt.Retire();
+
+        treasureHunt.Status.Should().Be(TreasureHuntStatus.Retired);
+    }
+
+    [Theory]
+    [InlineData(TreasureHuntStatus.Draft)]
+    [InlineData(TreasureHuntStatus.Retired)]
+    [InlineData(TreasureHuntStatus.Archived)]
+    public void Treasure_hunt_that_is_not_published_cannot_be_retired_and_keeps_its_state(TreasureHuntStatus status)
+    {
+        var treasureHunt = CreateTreasureHuntIn(status);
+
+        var retiring = () => treasureHunt.Retire();
+
+        retiring.Should().Throw<DomainException>();
+        treasureHunt.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public void Retired_treasure_hunt_is_archived()
+    {
+        var treasureHunt = CreateTreasureHuntIn(TreasureHuntStatus.Retired);
+
+        treasureHunt.Archive();
+
+        treasureHunt.Status.Should().Be(TreasureHuntStatus.Archived);
+    }
+
+    [Theory]
+    [InlineData(TreasureHuntStatus.Draft)]
+    [InlineData(TreasureHuntStatus.Published)]
+    [InlineData(TreasureHuntStatus.Archived)]
+    public void Treasure_hunt_that_is_not_retired_cannot_be_archived_and_keeps_its_state(TreasureHuntStatus status)
+    {
+        var treasureHunt = CreateTreasureHuntIn(status);
+
+        var archiving = () => treasureHunt.Archive();
+
+        archiving.Should().Throw<DomainException>();
         treasureHunt.Status.Should().Be(status);
     }
 
