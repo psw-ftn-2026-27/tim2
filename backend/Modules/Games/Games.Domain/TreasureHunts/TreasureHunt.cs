@@ -89,6 +89,19 @@ public sealed class TreasureHunt : AggregateRoot
         Status = TreasureHuntStatus.Archived;
     }
 
+    // The treasure hunt starts with its quiz, so the player must stand inside the quiz range.
+    public void EnsureCanBeStartedFrom(Location position)
+    {
+        if (Status != TreasureHuntStatus.Published)
+        {
+            throw new DomainException("Only a published treasure hunt can be started.");
+        }
+        if (StartLocation.DistanceInMetersTo(position) > Quiz.Location.RangeInMeters)
+        {
+            throw new DomainException("You are outside the range of the treasure hunt quiz. Come closer to start it.");
+        }
+    }
+
     private void EnsureStatusIsOneOf(params TreasureHuntStatus[] allowedStatuses)
     {
         if (!allowedStatuses.Contains(Status))

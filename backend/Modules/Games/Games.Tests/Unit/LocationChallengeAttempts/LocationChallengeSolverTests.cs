@@ -46,7 +46,7 @@ public class LocationChallengeSolverTests
         attempt.ChallengeId.Should().Be(challenge.Id);
         attempt.PlayerId.Should().Be(_playerId);
         attempt.Round.Should().Be(challenge.CurrentRound);
-        attempt.SearchRadiusInMeters.Should().Be(challenge.SearchRadiusInMeters(ExtraRadiusInMeters));
+        attempt.SearchRadiusInMeters.Should().Be(challenge.Layout.SearchRadiusInMeters(ExtraRadiusInMeters));
         attempt.ActivatedAt.Should().Be(Now);
     }
 

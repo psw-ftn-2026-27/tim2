@@ -4,5 +4,7 @@ public enum ChallengeType
 {
     SocialChallenge,
     Quiz,
-    LocationChallenge
+    LocationChallenge,
+    // Listed only among the nearby challenges; the administrator's challenge table never holds a treasure hunt.
+    TreasureHunt
 }

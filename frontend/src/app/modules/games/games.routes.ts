@@ -14,6 +14,7 @@ import { SolveSocialChallenge } from './social-challenge-solving/solve-social-ch
 import { TreasureHuntList } from './treasure-hunt-management/treasure-hunt-list/treasure-hunt-list';
 import { CreateTreasureHunt } from './treasure-hunt-management/create-treasure-hunt/create-treasure-hunt';
 import { TreasureHuntDetails } from './treasure-hunt-management/treasure-hunt-details/treasure-hunt-details';
+import { SolveTreasureHunt } from './treasure-hunt-solving/solve-treasure-hunt/solve-treasure-hunt';
 
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome },
@@ -31,4 +32,5 @@ export const gamesRoutes: Routes = [
   { path: 'play/quiz/:id', component: SolveQuiz },
   { path: 'play/location/:id', component: SolveLocationChallenge },
   { path: 'play/social/:id', component: SolveSocialChallenge },
+  { path: 'play/treasure-hunts/:id', component: SolveTreasureHunt },
 ];

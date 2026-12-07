@@ -163,6 +163,19 @@ public class TreasureHuntLifecycleCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Archiving_a_treasure_hunt_with_an_attempt_in_progress_is_rejected_and_it_stays_retired()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{TreasureHuntSeed.RetiredCityPark.Id}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.TreasureHunts.Single(treasureHunt => treasureHunt.Id == TreasureHuntSeed.RetiredCityPark.Id);
+        stored.Status.Should().Be(TreasureHuntStatus.Retired);
+    }
+
+    [Fact]
     public async Task Archiving_an_unknown_treasure_hunt_is_rejected_and_nothing_is_stored()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

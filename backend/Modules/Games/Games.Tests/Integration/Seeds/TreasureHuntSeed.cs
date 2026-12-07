@@ -38,6 +38,13 @@ internal static class TreasureHuntSeed
     public static readonly TreasureHunt PublishedFortress;
     public static readonly TreasureHunt RetiredQuay;
     public static readonly TreasureHunt ArchivedLimanPark;
+    // Its quiz is centered on ThirdExplorer's position, while Explorer stands far outside its range.
+    public static readonly TreasureHunt PublishedSynagogueTrail;
+    // The hidden point of its last location challenge lies on Explorer's position.
+    public static readonly TreasureHunt PublishedNorthTrail;
+    // Its first location challenge starts on SecondExplorer's position in Belgrade.
+    public static readonly TreasureHunt PublishedKalemegdanTrail;
+    public static readonly TreasureHunt RetiredCityPark;
 
     static TreasureHuntSeed()
     {
@@ -106,7 +113,97 @@ internal static class TreasureHuntSeed
         ArchivedLimanPark.Publish();
         ArchivedLimanPark.Retire();
         ArchivedLimanPark.Archive();
+
+        PublishedSynagogueTrail = new(
+            "Tragom sinagoge",
+            "Od sinagoge do Zmaj Jovine, kroz dvorišta centra grada.",
+            120,
+            new HuntQuiz(
+                "Ispred sinagoge",
+                "Stanite ispred sinagoge i odgovorite na pitanja.",
+                new QuizQuestions([
+                    new Question("Koje godine je završena sinagoga?", [new AnswerOption("1909", true), new AnswerOption("1859", false)]),
+                    new Question("Šta se danas održava u sinagogi?", [new AnswerOption("Koncerti", true), new AnswerOption("Sajmovi", false)])
+                ]),
+                new QuizLocation(new Location(45.2559, 19.8413), 50)),
+            [
+                new HuntLocationChallenge(
+                    "Dvorište sinagoge",
+                    new HiddenPointLayout(new Location(45.2565, 19.8420), [new HiddenPoint("/uploads/potraga-sinagoga-dvoriste.jpg", new Location(45.2574, 19.8420))])),
+                new HuntLocationChallenge(
+                    "Ulaz u Zmaj Jovinu",
+                    new HiddenPointLayout(new Location(45.2556, 19.8440), [new HiddenPoint("/uploads/potraga-zmaj-jovina.jpg", new Location(45.2556, 19.8453))]))
+            ]);
+        PublishedSynagogueTrail.Publish();
+
+        PublishedNorthTrail = new(
+            "Severni krug",
+            "Kroz parkove severnog dela grada, do klupe kod škole.",
+            180,
+            new HuntQuiz(
+                "Ulaz u park",
+                "Stanite na ulaz u park i odgovorite na pitanje.",
+                new QuizQuestions([
+                    new Question("Koje drvo raste kod ulaza?", [new AnswerOption("Lipa", true), new AnswerOption("Bor", false)])
+                ]),
+                new QuizLocation(new Location(45.2700, 19.8335), 30)),
+            [
+                new HuntLocationChallenge(
+                    "Česma u parku",
+                    new HiddenPointLayout(new Location(45.2690, 19.8335), [new HiddenPoint("/uploads/potraga-cesma.jpg", new Location(45.2699, 19.8335))])),
+                new HuntLocationChallenge(
+                    "Klupa kod škole",
+                    new HiddenPointLayout(new Location(45.2662, 19.8335), [new HiddenPoint("/uploads/potraga-skola.jpg", new Location(45.2671, 19.8335))]))
+            ]);
+        PublishedNorthTrail.Publish();
+
+        PublishedKalemegdanTrail = new(
+            "Tajne Kalemegdana",
+            "Od Pobednika do Rimskog bunara, kroz Beogradsku tvrđavu.",
+            160,
+            new HuntQuiz(
+                "Kalemegdanski park",
+                "Stanite na ulaz u park i odgovorite na pitanje.",
+                new QuizQuestions([
+                    new Question("Ko je izvajao Pobednika?", [new AnswerOption("Ivan Meštrović", true), new AnswerOption("Đorđe Jovanović", false)])
+                ]),
+                new QuizLocation(new Location(44.8230, 20.4500), 50)),
+            [
+                new HuntLocationChallenge(
+                    "Pobednik",
+                    new HiddenPointLayout(new Location(44.8176, 20.4569), [new HiddenPoint("/uploads/potraga-pobednik.jpg", new Location(44.8185, 20.4569))])),
+                new HuntLocationChallenge(
+                    "Rimski bunar",
+                    new HiddenPointLayout(new Location(44.8200, 20.4520), [new HiddenPoint("/uploads/potraga-bunar-kalemegdan.jpg", new Location(44.8209, 20.4520))]))
+            ]);
+        PublishedKalemegdanTrail.Publish();
+
+        RetiredCityPark = new(
+            "Gradski park",
+            "Skrivena mesta Futoškog parka.",
+            70,
+            new HuntQuiz(
+                "Ulaz u Futoški park",
+                "Stanite na ulaz u park i odgovorite na pitanje.",
+                new QuizQuestions([
+                    new Question("Koliko je star park?", [new AnswerOption("Više od sto godina", true), new AnswerOption("Pedeset godina", false)])
+                ]),
+                new QuizLocation(new Location(45.2480, 19.8220), 50)),
+            [
+                new HuntLocationChallenge(
+                    "Stari hrast",
+                    new HiddenPointLayout(new Location(45.2470, 19.8230), [new HiddenPoint("/uploads/potraga-hrast.jpg", new Location(45.2479, 19.8230))])),
+                new HuntLocationChallenge(
+                    "Bolnička kapija",
+                    new HiddenPointLayout(new Location(45.2460, 19.8210), [new HiddenPoint("/uploads/potraga-kapija.jpg", new Location(45.2451, 19.8210))]))
+            ]);
+        RetiredCityPark.Publish();
+        RetiredCityPark.Retire();
     }
 
-    public static TreasureHunt[] All => [DraftOldTownWithThreeLocationChallenges, PublishedFortress, RetiredQuay, ArchivedLimanPark];
+    public static TreasureHunt[] All =>
+    [
+        DraftOldTownWithThreeLocationChallenges, PublishedFortress, RetiredQuay, ArchivedLimanPark,
+        PublishedSynagogueTrail, PublishedNorthTrail, PublishedKalemegdanTrail, RetiredCityPark
+    ];
 }
