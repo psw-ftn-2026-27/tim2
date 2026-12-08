@@ -1,0 +1,107 @@
+using Shared.Domain;
+using Shared.Domain.Exceptions;
+
+namespace Payment.Domain.Discounts;
+
+public sealed class Discount : AggregateRoot
+{
+    public const int MinPercent = 1;
+    public const int MaxPercent = 99;
+
+    private readonly List<DiscountedProduct> _products = [];
+
+    public Guid OwnerId { get; private set; }
+    public int Percent { get; private set; }
+    public DiscountPeriod Period { get; private set; }
+    // The day the owner ended the discount early. From that day on it no longer applies, so
+    // the day before is its last day; AppliedPeriod() is the single place that derives it.
+    public DateOnly? EndedOn { get; private set; }
+    public IReadOnlyList<DiscountedProduct> Products => _products;
+
+    private Discount()
+    {
+        Period = null!;
+    }
+
+    public Discount(Guid ownerId, IReadOnlyList<DiscountedProduct> products, int percent, DiscountPeriod period) : base(Guid.NewGuid())
+    {
+        OwnerId = ownerId;
+        Period = period;
+        Define(products, percent);
+    }
+
+    // The days the discount applies: the planned period, cut short when it was ended early.
+    public DiscountPeriod AppliedPeriod()
+    {
+        return EndedOn is null ? Period : Period.EndedEarlyOn(EndedOn.Value);
+    }
+
+    public DiscountStatus Status(DateOnly today)
+    {
+        if (today > AppliedPeriod().EndsOn)
+        {
+            return DiscountStatus.Ended;
+        }
+        return today < Period.StartsOn ? DiscountStatus.Scheduled : DiscountStatus.Active;
+    }
+
+    public bool OverlapsWith(Discount other)
+    {
+        var sharesProduct = _products.Any(product => other._products.Any(otherProduct => otherProduct.ProductEntityId == product.ProductEntityId));
+
+        return sharesProduct && AppliedPeriod().Intersects(other.AppliedPeriod());
+    }
+
+    public void Update(IReadOnlyList<DiscountedProduct> products, int percent, DiscountPeriod period, DateOnly today)
+    {
+        if (Status(today) != DiscountStatus.Scheduled)
+        {
+            throw new DomainException("A discount can only be changed before it starts.");
+        }
+
+        Period = period;
+        Define(products, percent);
+    }
+
+    public void EnsureDeletable(DateOnly today)
+    {
+        if (Status(today) != DiscountStatus.Scheduled)
+        {
+            throw new DomainException("A discount can only be deleted before it starts.");
+        }
+    }
+
+    public void EndEarly(DateOnly today)
+    {
+        if (Status(today) != DiscountStatus.Active)
+        {
+            throw new DomainException("Only an active discount can be ended early.");
+        }
+
+        EndedOn = today;
+    }
+
+    private void Define(IReadOnlyList<DiscountedProduct> products, int percent)
+    {
+        if (products.Count == 0)
+        {
+            throw new DomainException("A discount requires at least one product.");
+        }
+        if (products.Select(product => product.ProductEntityId).Distinct().Count() != products.Count)
+        {
+            throw new DomainException("A product can be listed in a discount only once.");
+        }
+        if (products.Any(product => product.OwnerId != OwnerId))
+        {
+            throw new DomainException("A discount can only include products its owner owns.");
+        }
+        if (percent < MinPercent || percent > MaxPercent)
+        {
+            throw new DomainException($"A discount must be between {MinPercent} and {MaxPercent} percent.");
+        }
+
+        _products.Clear();
+        _products.AddRange(products);
+        Percent = percent;
+    }
+}
