@@ -11,6 +11,7 @@ public sealed class Transaction : Entity
     public Guid? EntityId { get; private set; }
     public string? Name { get; private set; }
     public bool IsCancelled { get; private set; }
+    public bool IsRefund { get; private set; }
 
     private Transaction() { }
 
@@ -22,13 +23,18 @@ public sealed class Transaction : Entity
         IsCancelled = false;
     }
 
-    public Transaction(Guid entityId, string name, int amount) : base(Guid.NewGuid())
+    public Transaction(Guid entityId, string name, int amount) : this(entityId, name, amount, false)
+    {
+    }
+
+    public Transaction(Guid entityId, string name, int amount, bool isRefund) : base(Guid.NewGuid())
     {
         EntityId = entityId;
         Name = name;
         Amount = amount;
         CreatedAt = DateTime.UtcNow;
         IsCancelled = false;
+        IsRefund = isRefund;
     }
 
     public void Cancel(Guid adminId, DateTime now)

@@ -88,4 +88,10 @@ public sealed class Wallet : AggregateRoot
 
         _transactions.Add(new Transaction(giftCardId, "Gift card", -amount));
     }
+
+    // The price paid for a returned tour comes back as one transaction marked as a refund.
+    public void Refund(Guid tourId, string name, int amount)
+    {
+        _transactions.Add(new Transaction(tourId, name, amount, true));
+    }
 }

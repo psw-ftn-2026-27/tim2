@@ -21,7 +21,7 @@ public sealed class CartCheckout
         }
 
         return items
-            .Select(item => new TourPurchaseToken(cart.BuyerId, item.EntityId, item.Name, item.Price))
+            .Select(item => new TourPurchaseToken(cart.BuyerId, item.EntityId, item.Name, item.Price, isReducedPrice: false))
             .ToList();
     }
 }
