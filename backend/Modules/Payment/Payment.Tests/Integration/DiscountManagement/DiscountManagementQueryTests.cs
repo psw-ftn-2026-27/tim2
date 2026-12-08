@@ -32,4 +32,21 @@ public class DiscountManagementQueryTests : BaseIntegrationTest
         discounts.Single(discount => discount.Id == DiscountSeed.ExplorerActiveMonasteries.Id).Status.Should().Be(DiscountStatus.Active);
         discounts.Single(discount => discount.Id == DiscountSeed.ExplorerEndedEarlyBridges.Id).Status.Should().Be(DiscountStatus.Ended);
     }
+
+    [Fact]
+    public async Task An_ended_discount_shows_the_sales_during_it_and_in_the_same_number_of_days_before_while_other_discounts_show_none()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var ended = DiscountSeed.ExplorerEndedEarlyBridges;
+        var purchasesDuring = TourPurchaseTokenSeed.All.Count(token => token.TourId == TourSeed.PublishedBridgesWithTwoKeyPoints.Id);
+
+        var discounts = (await client.GetFromJsonAsync<List<DiscountDto>>("/api/payment/discounts", JsonOptions))!;
+
+        var endedDto = discounts.Single(discount => discount.Id == ended.Id);
+        endedDto.SalesDuring.Should().Be(purchasesDuring);
+        endedDto.SalesBefore.Should().Be(0);
+        var scheduledDto = discounts.Single(discount => discount.Id == DiscountSeed.ExplorerScheduledVineyards.Id);
+        scheduledDto.SalesDuring.Should().BeNull();
+        scheduledDto.SalesBefore.Should().BeNull();
+    }
 }

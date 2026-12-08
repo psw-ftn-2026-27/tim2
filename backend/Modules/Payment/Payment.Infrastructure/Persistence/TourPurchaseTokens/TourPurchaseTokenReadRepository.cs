@@ -39,4 +39,11 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
         return _dbContext.TourPurchaseTokens
             .AnyAsync(token => token.BuyerId == buyerId && token.TourId == tourId);
     }
+
+    // Purchases of the given tours made from `from` (included) to `to` (excluded).
+    public Task<int> CountAsync(IReadOnlyList<Guid> tourIds, DateTime from, DateTime to)
+    {
+        return _dbContext.TourPurchaseTokens
+            .CountAsync(token => tourIds.Contains(token.TourId) && token.PurchasedAt >= from && token.PurchasedAt < to);
+    }
 }

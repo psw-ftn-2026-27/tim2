@@ -143,6 +143,24 @@ public class DiscountTests
     }
 
     [Fact]
+    public void Duration_counts_the_days_from_the_start_to_the_end_including_both()
+    {
+        var discount = CreateDiscount([OwnProduct(TourId)], Tomorrow, Tomorrow.AddDays(6));
+
+        discount.DurationDays().Should().Be(7);
+    }
+
+    [Fact]
+    public void Duration_of_a_discount_ended_early_stops_on_the_day_it_ended()
+    {
+        var discount = CreateDiscount([OwnProduct(TourId)], Today, Today.AddDays(10));
+
+        discount.EndEarly(Today.AddDays(2));
+
+        discount.DurationDays().Should().Be(3);
+    }
+
+    [Fact]
     public void Applying_the_discount_rounds_the_price_down_to_a_whole_number()
     {
         var discount = new Discount(WellKnownUsers.Explorer, [OwnProduct(TourId)], 15, Tomorrow, Tomorrow.AddDays(3), Today);

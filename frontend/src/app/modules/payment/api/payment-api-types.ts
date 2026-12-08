@@ -126,6 +126,8 @@ export interface DiscountDto {
   endedOn: string | null;
   status: DiscountStatus;
   products: DiscountProductDto[];
+  salesDuring: number | null;
+  salesBefore: number | null;
 }
 
 export interface DiscountedTourDto {

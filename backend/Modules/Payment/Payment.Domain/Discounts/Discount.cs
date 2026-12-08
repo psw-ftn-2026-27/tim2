@@ -41,6 +41,12 @@ public sealed class Discount : AggregateRoot
         return EndedOn ?? EndsOn;
     }
 
+    // How many days the discount applies, from its start to its planned or early end, both included.
+    public int DurationDays()
+    {
+        return PeriodEnd().DayNumber - StartsOn.DayNumber + 1;
+    }
+
     public int Apply(int price)
     {
         return price - price * Percent / 100;
