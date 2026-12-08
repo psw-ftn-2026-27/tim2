@@ -13,7 +13,7 @@ internal static class WalletSeed
     public static readonly Wallet ExplorersFundedWallet;
     public static readonly Wallet WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases;
     public static readonly Wallet BuyerOfArchivedToursWalletWithAvalaPurchase;
-    public static readonly Wallet ThirdExplorersWalletWithKalemegdanPurchase;
+    public static readonly Wallet ThirdExplorersWalletWithKalemegdanPurchaseAndMountainRefund;
 
     static WalletSeed()
     {
@@ -35,11 +35,14 @@ internal static class WalletSeed
         BuyerOfArchivedToursWalletWithAvalaPurchase.Purchase([
             new OrderItem(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Name, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Price)]);
 
-        ThirdExplorersWalletWithKalemegdanPurchase = new(WellKnownUsers.ThirdExplorer);
-        ThirdExplorersWalletWithKalemegdanPurchase.Deposit(WellKnownUsers.Administrator, 5000);
-        ThirdExplorersWalletWithKalemegdanPurchase.Purchase([
+        ThirdExplorersWalletWithKalemegdanPurchaseAndMountainRefund = new(WellKnownUsers.ThirdExplorer);
+        ThirdExplorersWalletWithKalemegdanPurchaseAndMountainRefund.Deposit(WellKnownUsers.Administrator, 5000);
+        ThirdExplorersWalletWithKalemegdanPurchaseAndMountainRefund.Purchase([
             new OrderItem(TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Id, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Name, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Price)]);
+        ThirdExplorersWalletWithKalemegdanPurchaseAndMountainRefund.Purchase([
+            new OrderItem(TourSeed.PublishedExpensiveMountain.Id, TourSeed.PublishedExpensiveMountain.Name, TourSeed.PublishedExpensiveMountain.Price)]);
+        ThirdExplorersWalletWithKalemegdanPurchaseAndMountainRefund.Refund(TourSeed.PublishedExpensiveMountain.Id, TourSeed.PublishedExpensiveMountain.Name, TourSeed.PublishedExpensiveMountain.Price);
     }
 
-    public static Wallet[] All => [ExplorersFundedWallet, WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases, BuyerOfArchivedToursWalletWithAvalaPurchase, ThirdExplorersWalletWithKalemegdanPurchase];
+    public static Wallet[] All => [ExplorersFundedWallet, WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases, BuyerOfArchivedToursWalletWithAvalaPurchase, ThirdExplorersWalletWithKalemegdanPurchaseAndMountainRefund];
 }

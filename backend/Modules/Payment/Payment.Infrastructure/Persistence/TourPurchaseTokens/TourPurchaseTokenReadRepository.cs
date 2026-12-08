@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Payment.Domain.TourPurchaseTokens;
 using Payment.Application.PurchaseViewing;
 using Payment.Application.TourPurchaseTokens;
 using Shared.Domain;
@@ -28,7 +29,11 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
                 token.TourId,
                 token.Name,
                 token.Price,
-                token.PurchasedAt))
+                token.PurchasedAt,
+                token.PurchasedAt.AddDays(TourPurchaseToken.RefundDays),
+                token.RefundedAt,
+                token.IsReducedPrice,
+                false))
             .ToListAsync();
 
         return new PageResult<PurchasedTourDto>(items, totalCount);

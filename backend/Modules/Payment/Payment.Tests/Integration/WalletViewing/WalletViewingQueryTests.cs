@@ -50,6 +50,18 @@ public class WalletViewingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Explorer_sees_which_of_their_transactions_are_refunds()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var seededTransactions = WalletSeed.ThirdExplorersWalletWithKalemegdanPurchaseAndMountainRefund.Transactions;
+
+        var transactions = await client.GetFromJsonAsync<PageResult<TransactionDto>>("/api/payment/wallet/transactions", JsonOptions);
+
+        transactions!.Items.Select(transaction => (transaction.Id, transaction.IsRefund)).Should()
+            .BeEquivalentTo(seededTransactions.Select(transaction => (transaction.Id, transaction.IsRefund)));
+    }
+
+    [Fact]
     public async Task Explorer_without_a_wallet_has_a_zero_balance()
     {
         var client = Factory.CreateClientFor(Guid.NewGuid(), "explorer");
