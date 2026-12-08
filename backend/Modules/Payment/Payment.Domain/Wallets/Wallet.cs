@@ -52,7 +52,23 @@ public sealed class Wallet : AggregateRoot
 
     public void Purchase(IReadOnlyList<OrderItem> items)
     {
-        if (Balance() < items.Sum(item => item.Price))
+        PurchaseItems(items, 0);
+    }
+
+    public void Purchase(IReadOnlyList<OrderItem> items, Guid giftCardId, int discount)
+    {
+        if (discount <= 0 || discount > items.Sum(item => item.Price))
+        {
+            throw new DomainException("A gift card discount must be above 0 and at most the total price.");
+        }
+
+        PurchaseItems(items, discount);
+        _transactions.Add(new Transaction(giftCardId, "Gift card", discount));
+    }
+
+    private void PurchaseItems(IReadOnlyList<OrderItem> items, int discount)
+    {
+        if (Balance() < items.Sum(item => item.Price) - discount)
         {
             throw new DomainException("There is not enough EC in the wallet for this purchase.");
         }

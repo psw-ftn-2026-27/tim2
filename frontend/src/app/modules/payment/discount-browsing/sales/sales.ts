@@ -27,9 +27,22 @@ export class Sales {
     () => this.page() * pageSize < (this.tours.value()?.totalCount ?? 0),
   );
 
+  // A discount can expire while the explorer is on a later page, which then comes back empty;
+  // the page offers the last one that still has tours.
+  protected readonly pageIsGone = computed(
+    () => this.page() > 1 && (this.tours.value()?.items.length ?? 0) === 0,
+  );
+  protected readonly lastPage = computed(() =>
+    Math.max(1, Math.ceil((this.tours.value()?.totalCount ?? 0) / pageSize)),
+  );
+
   protected toggleOrder(): void {
     this.biggestFirst.update((biggestFirst) => !biggestFirst);
     this.page.set(1);
+  }
+
+  protected goToLastPage(): void {
+    this.page.set(this.lastPage());
   }
 
   protected previousPage(): void {

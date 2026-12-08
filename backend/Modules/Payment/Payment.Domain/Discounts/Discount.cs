@@ -36,8 +36,9 @@ public sealed class Discount : AggregateRoot
         return EndedOn is null ? Period : Period.EndedEarlyOn(EndedOn.Value);
     }
 
-    // The price after the discount, rounded down to whole EC. The static form exists for the read
-    // side, which knows a discount only by its percent; both apply the same rule.
+    // The price after the discount. The discount amount is cut to whole EC, so the price rounds up
+    // and a discounted tour never becomes free. The static form exists for the read side, which
+    // knows a discount only by its percent; both apply the same rule.
     public static int Apply(int percent, int price)
     {
         return price - price * percent / 100;

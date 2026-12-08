@@ -107,6 +107,47 @@ public class WalletTests
     }
 
     [Fact]
+    public void Purchase_with_a_gift_card_discount_without_enough_balance_for_the_rest_is_rejected_and_the_balance_stays_the_same()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
+
+        var purchase = () => wallet.Purchase(items, Guid.NewGuid(), 49);
+
+        purchase.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
+    }
+
+    [Theory]
+    [InlineData(-10)]
+    [InlineData(0)]
+    [InlineData(201)]
+    public void Purchase_with_a_gift_card_discount_outside_1_to_the_total_price_is_rejected_and_the_balance_stays_the_same(int discount)
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
+
+        var purchase = () => wallet.Purchase(items, Guid.NewGuid(), discount);
+
+        purchase.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
+    }
+
+    [Fact]
+    public void Purchase_with_a_gift_card_discount_lowers_the_balance_only_by_the_price_minus_the_discount()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
+
+        wallet.Purchase(items, Guid.NewGuid(), 60);
+
+        wallet.Balance().Should().Be(balanceBefore - 140);
+    }
+
+    [Fact]
     public void Paying_a_gift_card_without_enough_balance_is_rejected_and_the_balance_stays_the_same()
     {
         var wallet = CreateWalletWithDeposits();

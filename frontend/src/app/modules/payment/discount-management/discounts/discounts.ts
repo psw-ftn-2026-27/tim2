@@ -100,7 +100,8 @@ export class Discounts {
     this.model().products.some((product) => product.selected),
   );
 
-  protected readonly minDate = today();
+  // Taken again whenever the form opens, so a page left open over midnight still offers today.
+  protected readonly minDate = signal(today());
 
   // The form is open for a new discount (editingId null) or for changing an existing one.
   protected readonly formOpen = signal(false);
@@ -207,6 +208,7 @@ export class Discounts {
     this.error.set(null);
     this.formError.set(null);
     this.confirming.set(null);
+    this.minDate.set(today());
     const tours = this.products.hasValue() ? this.products.value() : [];
     const products = tours.map((tour) => ({
       id: tour.id,

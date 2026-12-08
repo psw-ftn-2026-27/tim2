@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Exploration.Domain.Tours;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Payment.Application.DiscountBrowsing;
@@ -35,6 +36,19 @@ public class DiscountBrowsingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Discounted_tours_with_the_same_percent_are_listed_by_name()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var percent = DiscountSeed.SecondExplorerActiveSynagogue.Percent;
+
+        var page = (await client.GetFromJsonAsync<PageResult<DiscountedTourDto>>(Url, JsonOptions))!;
+
+        var samePercent = page.Items.Where(tour => tour.DiscountPercent == percent).ToList();
+        samePercent.Should().HaveCountGreaterThan(1);
+        samePercent.Should().BeInAscendingOrder(tour => tour.Name);
+    }
+
+    [Fact]
     public async Task Discounted_tours_can_be_listed_with_the_smallest_discount_first()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
@@ -46,18 +60,25 @@ public class DiscountBrowsingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Discounted_tours_are_paged_over_every_product_on_discount_today()
+    public async Task Discounted_tours_are_paged_over_the_published_tours_on_discount_today()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
-        var today = DiscountCalendar.Today();
-        var productsOnDiscount = DiscountSeed.All
-            .Where(discount => discount.Status(today) == DiscountStatus.Active)
-            .Sum(discount => discount.Products.Count);
 
         var page = (await client.GetFromJsonAsync<PageResult<DiscountedTourDto>>($"{Url}?page=1&pageSize=1", JsonOptions))!;
 
         page.Items.Should().HaveCount(1);
-        page.TotalCount.Should().Be(productsOnDiscount);
+        page.TotalCount.Should().Be(PublishedToursOnDiscountToday());
+    }
+
+    [Fact]
+    public async Task The_last_page_of_discounted_tours_is_full_although_an_unpublished_tour_is_on_discount()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var lastPage = PublishedToursOnDiscountToday();
+
+        var page = (await client.GetFromJsonAsync<PageResult<DiscountedTourDto>>($"{Url}?page={lastPage}&pageSize=1", JsonOptions))!;
+
+        page.Items.Should().HaveCount(1);
     }
 
     [Fact]
@@ -88,5 +109,15 @@ public class DiscountBrowsingQueryTests : BaseIntegrationTest
         var response = await client.GetAsync(Url);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private static int PublishedToursOnDiscountToday()
+    {
+        var today = DiscountCalendar.Today();
+
+        return DiscountSeed.All
+            .Where(discount => discount.Status(today) == DiscountStatus.Active)
+            .SelectMany(discount => discount.Products)
+            .Count(product => TourSeed.All.Any(tour => tour.Id == product.ProductEntityId && tour.Status == TourStatus.Published));
     }
 }
