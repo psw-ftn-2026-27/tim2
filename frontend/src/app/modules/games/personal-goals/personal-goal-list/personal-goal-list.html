@@ -1,0 +1,221 @@
+<div class="stack">
+  <p><a routerLink="/games">Back to Games</a></p>
+
+  <header class="page-header">
+    <h1>Goals</h1>
+  </header>
+
+  @if (active.isLoading()) {
+    <p>Loading your goals...</p>
+  } @else if (active.error()) {
+    <p class="error">Could not load your goals. Log in as an explorer and try again.</p>
+  } @else {
+    <section class="card stack">
+      <h2>New goal</h2>
+
+      @if (createError()) {
+        <p class="error">{{ createError() }}</p>
+      }
+
+      @if (active.value()?.canSetGoal) {
+        <form class="stack" (submit)="create($event)">
+          <div class="field">
+            <label for="type">Type</label>
+            <select id="type" [formField]="newGoalForm.type">
+              <option value="CollectXp">Collect XP</option>
+              <option value="SolveQuizzes">Solve quizzes</option>
+              <option value="SolveLocationChallenges">Solve location challenges</option>
+              <option value="SolveSocialChallenges">Solve social challenges</option>
+              <option value="CompleteTreasureHunts">Complete treasure hunts</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="targetValue">Target value</label>
+            <input id="targetValue" type="number" step="1" [formField]="newGoalForm.targetValue" />
+            @if (newGoalForm.targetValue().touched()) {
+              @for (message of newGoalForm.targetValue().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="field">
+            <label for="deadline">Deadline</label>
+            <input id="deadline" type="date" [min]="minDate" [formField]="newGoalForm.deadline" />
+            @if (newGoalForm.deadline().touched()) {
+              @for (message of newGoalForm.deadline().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="row">
+            <button
+              class="button button--primary"
+              type="submit"
+              [disabled]="!newGoalForm().valid() || pending()"
+            >
+              Add goal
+            </button>
+          </div>
+        </form>
+      } @else {
+        <p>
+          You have reached the limit of 5 active goals. Delete or complete a goal before you set a
+          new one.
+        </p>
+      }
+    </section>
+
+    @if (completedMessage()) {
+      <p>{{ completedMessage() }}</p>
+    }
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    @if (editError() && !editedGoalShown()) {
+      <p class="error">{{ editError() }}</p>
+    }
+
+    @if (goals().length === 0) {
+      <p class="meta">You have no active goals yet.</p>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Type</th>
+            <th scope="col">Progress</th>
+            <th scope="col">Deadline</th>
+            <th scope="col">Time left</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (goal of goals(); track goal.id) {
+            @if (editingId() === goal.id && editError()) {
+              <tr>
+                <td colspan="5"><p class="error">{{ editError() }}</p></td>
+              </tr>
+            }
+            <tr>
+              <td>
+                @switch (goal.type) {
+                  @case ('CollectXp') {
+                    Collect XP
+                  }
+                  @case ('SolveQuizzes') {
+                    Solve quizzes
+                  }
+                  @case ('SolveLocationChallenges') {
+                    Solve location challenges
+                  }
+                  @case ('SolveSocialChallenges') {
+                    Solve social challenges
+                  }
+                  @case ('CompleteTreasureHunts') {
+                    Complete treasure hunts
+                  }
+                }
+              </td>
+              @if (editingId() === goal.id) {
+                <td>
+                  <div class="field">
+                    <label for="editTargetValue">Target value (progress {{ goal.progress }})</label>
+                    <input
+                      id="editTargetValue"
+                      type="number"
+                      step="1"
+                      [formField]="editForm.targetValue"
+                    />
+                    @if (editForm.targetValue().touched()) {
+                      @for (message of editForm.targetValue().errors(); track $index) {
+                        <p class="error">{{ message.message }}</p>
+                      }
+                    }
+                  </div>
+                </td>
+                <td>
+                  <div class="field">
+                    <label for="editDeadline">Deadline</label>
+                    <input
+                      id="editDeadline"
+                      type="date"
+                      [min]="minDate"
+                      [formField]="editForm.deadline"
+                    />
+                    @if (editForm.deadline().touched()) {
+                      @for (message of editForm.deadline().errors(); track $index) {
+                        <p class="error">{{ message.message }}</p>
+                      }
+                    }
+                  </div>
+                </td>
+              } @else {
+                <td>
+                  <div class="stack">
+                    @if (goal.type === 'CollectXp') {
+                      <span class="amount">{{ goal.progress }} / {{ goal.targetValue }} XP</span>
+                    } @else {
+                      <span>{{ goal.progress }} / {{ goal.targetValue }}</span>
+                    }
+                    <progress
+                      [value]="goal.progress"
+                      [max]="goal.targetValue"
+                      [attr.aria-label]="'Progress ' + goal.progress + ' of ' + goal.targetValue"
+                    ></progress>
+                  </div>
+                </td>
+                <td>{{ formatDate(goal.deadline) }}</td>
+              }
+              <td>{{ timeLeft(goal.deadline) }}</td>
+              <td>
+                <div class="row">
+                  @if (editingId() === goal.id) {
+                    <button
+                      class="button button--primary"
+                      type="button"
+                      [disabled]="!editForm().valid() || pending()"
+                      (click)="save(goal)"
+                    >
+                      Save
+                    </button>
+                    <button class="button" type="button" [disabled]="pending()" (click)="cancelEdit()">
+                      Cancel
+                    </button>
+                  } @else if (deletingId() === goal.id) {
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="confirmDelete(goal.id)"
+                    >
+                      Confirm delete
+                    </button>
+                    <button class="button" type="button" [disabled]="pending()" (click)="cancelDelete()">
+                      Cancel
+                    </button>
+                  } @else {
+                    <button class="button" type="button" [disabled]="pending()" (click)="startEdit(goal)">
+                      Edit
+                    </button>
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="askToDelete(goal.id)"
+                    >
+                      Delete
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</div>
