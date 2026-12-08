@@ -94,3 +94,34 @@ export interface CouponProductDto {
   id: string;
   name: string;
 }
+
+export interface CreateDiscountDto {
+  productIds: string[];
+  percent: number;
+  startsOn: string;
+  endsOn: string;
+}
+
+export interface UpdateDiscountDto {
+  productIds: string[];
+  percent: number;
+  startsOn: string;
+  endsOn: string;
+}
+
+export interface DiscountProductDto {
+  id: string;
+  name: string;
+}
+
+export type DiscountStatus = 'Scheduled' | 'Active' | 'Ended';
+
+export interface DiscountDto {
+  id: string;
+  percent: number;
+  startsOn: string;
+  endsOn: string;
+  endedOn: string | null;
+  status: DiscountStatus;
+  products: DiscountProductDto[];
+}
