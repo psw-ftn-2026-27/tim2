@@ -31,11 +31,23 @@ public class ShoppingQueryTests : BaseIntegrationTest
     public async Task Explorer_sees_the_name_and_price_of_a_published_tour_on_offer()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
-        var tour = TourSeed.PublishedExpensiveMountain;
+        var tour = TourSeed.PublishedModeratelyPricedFortress;
 
         var offer = await client.GetFromJsonAsync<TourOfferDto>($"/api/payment/shopping/tours/{tour.Id}", JsonOptions);
 
-        offer.Should().BeEquivalentTo(new TourOfferDto(tour.Id, tour.Name, tour.Price));
+        offer.Should().BeEquivalentTo(new TourOfferDto(tour.Id, tour.Name, tour.Price, null, null));
+    }
+
+    [Fact]
+    public async Task Explorer_sees_the_discounted_price_of_a_tour_on_an_active_discount()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.PublishedExpensiveMountain;
+        var discount = DiscountSeed.SecondExplorerActiveMountain;
+
+        var offer = await client.GetFromJsonAsync<TourOfferDto>($"/api/payment/shopping/tours/{tour.Id}", JsonOptions);
+
+        offer.Should().BeEquivalentTo(new TourOfferDto(tour.Id, tour.Name, tour.Price, discount.Percent, discount.Apply(tour.Price)));
     }
 
     public static TheoryData<Guid> ToursThatAreNotPublished => new()

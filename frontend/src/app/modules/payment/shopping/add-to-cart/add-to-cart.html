@@ -9,7 +9,16 @@
     @if (offer.value(); as tour) {
       <div class="card stack form-page">
         <h1>{{ tour.name }}</h1>
-        <p class="price">Price: <span class="amount">{{ tour.price }} EC</span></p>
+        @if (tour.discountedPrice !== null) {
+          <div class="price row">
+            <span>Price:</span>
+            <s class="meta">{{ tour.price }} EC</s>
+            <span class="amount">{{ tour.discountedPrice }} EC</span>
+            <span class="badge">-{{ tour.discountPercent }}%</span>
+          </div>
+        } @else {
+          <p class="price">Price: <span class="amount">{{ tour.price }} EC</span></p>
+        }
 
         @if (error()) {
           <p class="error">{{ error() }}</p>
