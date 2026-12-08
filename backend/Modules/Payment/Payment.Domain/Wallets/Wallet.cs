@@ -92,6 +92,11 @@ public sealed class Wallet : AggregateRoot
     // The price paid for a returned tour comes back as one transaction marked as a refund.
     public void Refund(Guid tourId, string name, int amount)
     {
-        _transactions.Add(new Transaction(tourId, name, amount, true));
+        if (amount < 0)
+        {
+            throw new DomainException("A refund cannot take EC from the wallet.");
+        }
+
+        _transactions.Add(Transaction.Refund(tourId, name, amount));
     }
 }
