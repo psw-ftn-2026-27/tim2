@@ -145,6 +145,20 @@ public class ShoppingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Adding_a_tour_the_buyer_has_refunded_stores_it_in_the_cart()
+    {
+        var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
+        var tourId = TourPurchaseTokenSeed.WealthyBuyersRefundedMountain.TourId;
+
+        var response = await client.PostAsync($"/api/payment/shopping/cart/items/{tourId}", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.BuyerId == WalletSeed.WealthyBuyer)
+            .Items.Should().ContainSingle(item => item.EntityId == tourId);
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_add_to_a_cart()
     {
         var client = Factory.CreateClient();

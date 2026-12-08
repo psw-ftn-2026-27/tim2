@@ -37,6 +37,6 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
     public Task<bool> ExistsAsync(Guid buyerId, Guid tourId)
     {
         return _dbContext.TourPurchaseTokens
-            .AnyAsync(token => token.BuyerId == buyerId && token.TourId == tourId);
+            .AnyAsync(token => token.BuyerId == buyerId && token.TourId == tourId && token.RefundedAt == null);
     }
 }

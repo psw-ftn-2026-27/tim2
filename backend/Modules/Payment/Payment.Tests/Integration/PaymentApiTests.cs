@@ -23,6 +23,18 @@ public sealed class PaymentApiTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Buyer_has_not_purchased_a_tour_they_have_refunded()
+    {
+        var refundedToken = TourPurchaseTokenSeed.WealthyBuyersRefundedMountain;
+        using var scope = Factory.Services.CreateScope();
+        var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
+
+        var hasPurchased = await paymentApi.HasPurchasedAsync(refundedToken.BuyerId, refundedToken.TourId);
+
+        hasPurchased.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Buyer_has_not_purchased_a_tour_bought_by_another_buyer()
     {
         var othersToken = TourPurchaseTokenSeed.WealthyBuyersKalemegdan;

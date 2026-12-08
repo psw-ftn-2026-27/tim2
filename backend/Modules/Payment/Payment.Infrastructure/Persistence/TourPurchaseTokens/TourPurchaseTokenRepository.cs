@@ -15,7 +15,14 @@ internal sealed class TourPurchaseTokenRepository : ITourPurchaseTokenRepository
 
     public Task<bool> ExistsAsync(Guid buyerId, Guid tourId)
     {
-        return _dbContext.TourPurchaseTokens.AnyAsync(token => token.BuyerId == buyerId && token.TourId == tourId);
+        return _dbContext.TourPurchaseTokens
+            .AnyAsync(token => token.BuyerId == buyerId && token.TourId == tourId && token.RefundedAt == null);
+    }
+
+    public Task<TourPurchaseToken?> GetUnrefundedAsync(Guid buyerId, Guid tourId)
+    {
+        return _dbContext.TourPurchaseTokens
+            .SingleOrDefaultAsync(token => token.BuyerId == buyerId && token.TourId == tourId && token.RefundedAt == null);
     }
 
     public void Add(TourPurchaseToken token)

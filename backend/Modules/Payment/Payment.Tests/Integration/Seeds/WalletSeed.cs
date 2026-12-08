@@ -13,6 +13,7 @@ internal static class WalletSeed
     public static readonly Wallet ExplorersFundedWallet;
     public static readonly Wallet WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases;
     public static readonly Wallet BuyerOfArchivedToursWalletWithAvalaPurchase;
+    public static readonly Wallet ThirdExplorersWalletWithKalemegdanPurchase;
 
     static WalletSeed()
     {
@@ -33,7 +34,12 @@ internal static class WalletSeed
         BuyerOfArchivedToursWalletWithAvalaPurchase.Deposit(WellKnownUsers.Administrator, 5000);
         BuyerOfArchivedToursWalletWithAvalaPurchase.Purchase([
             new OrderItem(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Name, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Price)]);
+
+        ThirdExplorersWalletWithKalemegdanPurchase = new(WellKnownUsers.ThirdExplorer);
+        ThirdExplorersWalletWithKalemegdanPurchase.Deposit(WellKnownUsers.Administrator, 5000);
+        ThirdExplorersWalletWithKalemegdanPurchase.Purchase([
+            new OrderItem(TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Id, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Name, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Price)]);
     }
 
-    public static Wallet[] All => [ExplorersFundedWallet, WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases, BuyerOfArchivedToursWalletWithAvalaPurchase];
+    public static Wallet[] All => [ExplorersFundedWallet, WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases, BuyerOfArchivedToursWalletWithAvalaPurchase, ThirdExplorersWalletWithKalemegdanPurchase];
 }

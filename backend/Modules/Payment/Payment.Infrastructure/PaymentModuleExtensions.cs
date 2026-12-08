@@ -9,6 +9,7 @@ using Payment.Application.Discounts;
 using Payment.Application.GiftCardGifting;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
+using Payment.Application.PurchaseRefunding;
 using Payment.Application.PurchaseViewing;
 using Payment.Application.Shopping;
 using Payment.Application.ShoppingCarts;
@@ -19,6 +20,7 @@ using Payment.Application.WalletViewing;
 using Payment.Contracts;
 using Payment.Domain.Discounts;
 using Payment.Domain.ShoppingCarts;
+using Payment.Domain.TourPurchaseTokens;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence.Coupons;
 using Payment.Infrastructure.Persistence.Discounts;
@@ -55,6 +57,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
 
         services.AddScoped<CartCheckout>();
+        services.AddScoped<PurchaseRefund>();
         services.AddScoped<DiscountScheduling>();
 
         services.AddScoped<WalletViewingQueries>();
@@ -64,6 +67,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<ShoppingQueries>();
         services.AddScoped<CartPurchasingService>();
         services.AddScoped<PurchaseViewingQueries>();
+        services.AddScoped<PurchaseRefundingService>();
         services.AddScoped<GiftCardGiftingService>();
         services.AddScoped<GiftCardGiftingQueries>();
         services.AddScoped<CouponManagementService>();
