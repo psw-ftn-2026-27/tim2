@@ -2,14 +2,14 @@ namespace Payment.Domain.Discounts;
 
 public sealed record DiscountedProduct
 {
-    public Guid EntityId { get; private init; }
+    public Guid ProductEntityId { get; private init; }
     public Guid OwnerId { get; private init; }
 
     private DiscountedProduct() { }
 
-    public DiscountedProduct(Guid entityId, Guid ownerId)
+    public DiscountedProduct(Guid productEntityId, Guid ownerId)
     {
-        EntityId = entityId;
+        ProductEntityId = productEntityId;
         OwnerId = ownerId;
     }
 }

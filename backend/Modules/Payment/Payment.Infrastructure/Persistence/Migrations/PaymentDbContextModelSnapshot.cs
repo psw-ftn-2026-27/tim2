@@ -65,17 +65,11 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("EndedOn")
                         .HasColumnType("date");
 
-                    b.Property<DateOnly>("EndsOn")
-                        .HasColumnType("date");
-
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid");
 
                     b.Property<int>("Percent")
                         .HasColumnType("integer");
-
-                    b.Property<DateOnly>("StartsOn")
-                        .HasColumnType("date");
 
                     b.HasKey("Id");
 
@@ -251,6 +245,27 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Payment.Domain.Discounts.Discount", b =>
                 {
+                    b.OwnsOne("Payment.Domain.Discounts.DiscountPeriod", "Period", b1 =>
+                        {
+                            b1.Property<Guid>("DiscountId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly>("EndsOn")
+                                .HasColumnType("date")
+                                .HasColumnName("EndsOn");
+
+                            b1.Property<DateOnly>("StartsOn")
+                                .HasColumnType("date")
+                                .HasColumnName("StartsOn");
+
+                            b1.HasKey("DiscountId");
+
+                            b1.ToTable("Discounts", "payment");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DiscountId");
+                        });
+
                     b.OwnsMany("Payment.Domain.Discounts.DiscountedProduct", "Products", b1 =>
                         {
                             b1.Property<Guid>("DiscountId");
@@ -258,9 +273,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
 
-                            b1.Property<Guid>("EntityId");
-
                             b1.Property<Guid>("OwnerId");
+
+                            b1.Property<Guid>("ProductEntityId");
 
                             b1.HasKey("DiscountId", "__synthesizedOrdinal");
 
@@ -273,6 +288,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("DiscountId");
                         });
+
+                    b.Navigation("Period")
+                        .IsRequired();
 
                     b.Navigation("Products");
                 });

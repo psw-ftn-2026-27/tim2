@@ -24,10 +24,14 @@ public sealed class DiscountManagementService
         _explorationApi = explorationApi;
     }
 
+    // Known limitation: the no-overlap rule is checked against the discounts loaded here, so two
+    // requests of one owner sent at the same moment can both pass it. There is no lock or
+    // database constraint for it yet; an owner edits their own discounts, so the window is small.
     public async Task<Guid> CreateDiscountAsync(Guid ownerId, CreateDiscountDto dto)
     {
         var products = await GetProductsAsync(dto.ProductIds);
-        var discount = new Discount(ownerId, products, dto.Percent, dto.StartsOn, dto.EndsOn, Today());
+        var period = new DiscountPeriod(dto.StartsOn, dto.EndsOn, DiscountCalendar.Today());
+        var discount = new Discount(ownerId, products, dto.Percent, period);
         var ownersDiscounts = await _discountRepository.GetByOwnerAsync(ownerId);
         _discountScheduling.EnsureNoOverlap(discount, ownersDiscounts);
 
@@ -41,7 +45,8 @@ public sealed class DiscountManagementService
     {
         var discount = await GetOwnDiscountAsync(ownerId, discountId);
         var products = await GetProductsAsync(dto.ProductIds);
-        discount.Update(products, dto.Percent, dto.StartsOn, dto.EndsOn, Today());
+        var today = DiscountCalendar.Today();
+        discount.Update(products, dto.Percent, new DiscountPeriod(dto.StartsOn, dto.EndsOn, today), today);
         var ownersDiscounts = await _discountRepository.GetByOwnerAsync(ownerId);
         _discountScheduling.EnsureNoOverlap(discount, ownersDiscounts);
 
@@ -51,7 +56,7 @@ public sealed class DiscountManagementService
     public async Task DeleteDiscountAsync(Guid ownerId, Guid discountId)
     {
         var discount = await GetOwnDiscountAsync(ownerId, discountId);
-        discount.EnsureNotStarted(Today());
+        discount.EnsureDeletable(DiscountCalendar.Today());
 
         _discountRepository.Remove(discount);
         await _unitOfWork.SaveChangesAsync();
@@ -60,7 +65,7 @@ public sealed class DiscountManagementService
     public async Task EndDiscountEarlyAsync(Guid ownerId, Guid discountId)
     {
         var discount = await GetOwnDiscountAsync(ownerId, discountId);
-        discount.EndEarly(Today());
+        discount.EndEarly(DiscountCalendar.Today());
 
         await _unitOfWork.SaveChangesAsync();
     }
@@ -91,10 +96,5 @@ public sealed class DiscountManagementService
         }
 
         return products;
-    }
-
-    private static DateOnly Today()
-    {
-        return DateOnly.FromDateTime(DateTime.UtcNow);
     }
 }
