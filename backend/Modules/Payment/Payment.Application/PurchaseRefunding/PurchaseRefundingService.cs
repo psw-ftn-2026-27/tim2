@@ -36,11 +36,9 @@ public sealed class PurchaseRefundingService
             throw new NotFoundException($"Buyer {buyerId} has no purchase of tour {tourId} to refund.");
         }
 
-        var wallet = await _walletRepository.GetByUserIdAsync(buyerId);
-        if (wallet is null)
-        {
-            throw new NotFoundException($"Wallet of buyer {buyerId} does not exist.");
-        }
+        // A purchase is paid from the wallet, so a buyer with a purchase always has one.
+        var wallet = await _walletRepository.GetByUserIdAsync(buyerId)
+            ?? throw new InvalidOperationException($"Buyer {buyerId} has a purchase but no wallet.");
 
         var startedTourIds = await _explorationApi.GetStartedTourIdsAsync(buyerId, [tourId]);
         _purchaseRefund.Refund(token, wallet, startedTourIds.Contains(tourId), DateTime.UtcNow);

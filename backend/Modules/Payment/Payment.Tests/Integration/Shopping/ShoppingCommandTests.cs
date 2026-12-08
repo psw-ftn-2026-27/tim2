@@ -147,14 +147,14 @@ public class ShoppingCommandTests : BaseIntegrationTest
     [Fact]
     public async Task Adding_a_tour_the_buyer_has_refunded_stores_it_in_the_cart()
     {
-        var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
-        var tourId = TourPurchaseTokenSeed.WealthyBuyersRefundedMountain.TourId;
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var tourId = TourPurchaseTokenSeed.ThirdExplorersRefundedMountain.TourId;
 
         var response = await client.PostAsync($"/api/payment/shopping/cart/items/{tourId}", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
-        assertContext.ShoppingCarts.Single(cart => cart.BuyerId == WalletSeed.WealthyBuyer)
+        assertContext.ShoppingCarts.Single(cart => cart.BuyerId == WellKnownUsers.ThirdExplorer)
             .Items.Should().ContainSingle(item => item.EntityId == tourId);
     }
 

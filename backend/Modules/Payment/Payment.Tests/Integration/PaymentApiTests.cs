@@ -25,7 +25,7 @@ public sealed class PaymentApiTests : BaseIntegrationTest
     [Fact]
     public async Task Buyer_has_not_purchased_a_tour_they_have_refunded()
     {
-        var refundedToken = TourPurchaseTokenSeed.WealthyBuyersRefundedMountain;
+        var refundedToken = TourPurchaseTokenSeed.ThirdExplorersRefundedMountain;
         using var scope = Factory.Services.CreateScope();
         var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
 
