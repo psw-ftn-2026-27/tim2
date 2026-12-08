@@ -41,6 +41,23 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Purchasing_a_tour_the_buyer_has_refunded_buys_it_again_and_keeps_the_refunded_purchase()
+    {
+        var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
+        var refunded = TourPurchaseTokenSeed.WealthyBuyersRefundedGallery;
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        var galleryPurchases = assertContext.TourPurchaseTokens
+            .Where(token => token.BuyerId == WalletSeed.WealthyBuyer && token.TourId == refunded.TourId)
+            .ToList();
+        galleryPurchases.Should().ContainSingle(token => token.Id == refunded.Id && token.RefundedAt != null);
+        galleryPurchases.Should().ContainSingle(token => token.RefundedAt == null);
+    }
+
+    [Fact]
     public async Task Purchasing_without_enough_EC_is_rejected_and_the_cart_the_balance_and_the_tokens_stay_the_same()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
