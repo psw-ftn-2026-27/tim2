@@ -30,6 +30,19 @@ export class ImageUpload {
     return chosen !== this.submitted() || this.error() !== null;
   });
 
+  // The chosen file has been sent and the page reports no upload running and no error,
+  // so the page now holds the uploaded image.
+  private readonly chosenUploaded = computed(() => {
+    const chosen = this.file();
+    return chosen !== null && chosen === this.submitted() && !this.pending() && this.error() === null;
+  });
+
+  // At most one image is shown: the preview until the chosen file is uploaded, then the
+  // uploaded image. A failed upload keeps the preview, so the user can try again.
+  protected readonly showPreview = computed(
+    () => this.previewUrl() !== null && !this.chosenUploaded(),
+  );
+
   protected choose(event: Event): void {
     const target = event.target as HTMLInputElement;
     const chosen = target.files?.[0] ?? null;
@@ -39,6 +52,7 @@ export class ImageUpload {
     }
 
     this.revokePreview();
+    this.previewUrl.set(null);
     this.file.set(null);
     this.problem.set(null);
 
@@ -63,7 +77,9 @@ export class ImageUpload {
     }
   }
 
-  // The browser keeps a loaded image on screen, so the address can be released.
+  // The browser keeps a loaded image on screen, so the address can be released. The
+  // preview of one file is never hidden and shown again: once it gives way to the
+  // uploaded image, the same file cannot be sent again, so it does not come back.
   protected revokePreview(): void {
     const url = this.previewUrl();
     if (url !== null) {

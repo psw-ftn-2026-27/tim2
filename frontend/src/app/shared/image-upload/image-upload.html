@@ -21,22 +21,22 @@
 
   @if (problem()) {
     <p class="error">{{ problem() }}</p>
-  } @else if (previewUrl()) {
+  }
+
+  @if (showPreview()) {
     <div class="stack">
-      <p class="meta">Chosen image: {{ file()?.name }}</p>
+      <p class="meta">Chosen image, not uploaded yet</p>
       <img class="image" alt="Preview of the chosen image" [src]="previewUrl()" (load)="revokePreview()" (error)="revokePreview()" />
+    </div>
+  } @else if (uploadedUrl()) {
+    <div class="stack">
+      <p class="meta">Uploaded image</p>
+      <img class="image" alt="Uploaded image" [src]="uploadedUrl()" />
     </div>
   }
 
   @if (pending()) {
     <p class="meta">Uploading...</p>
-  }
-
-  @if (uploadedUrl()) {
-    <div class="stack">
-      <p class="meta">Uploaded image: {{ uploadedUrl() }}</p>
-      <img class="image" alt="Uploaded image" [src]="uploadedUrl()" />
-    </div>
   }
 </section>
 
