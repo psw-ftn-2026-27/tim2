@@ -145,6 +145,39 @@ public class DiscountTests
     }
 
     [Fact]
+    public void Running_discount_has_no_sales_comparison_yet()
+    {
+        var discount = CreateDiscount([OwnProduct(TourId)], Today, Today.AddDays(5));
+
+        discount.SalesComparison(Today).Should().BeNull();
+    }
+
+    [Fact]
+    public void Ended_discount_compares_its_days_with_as_many_days_right_before_it()
+    {
+        var discount = CreateDiscount([OwnProduct(TourId)], Today, Today.AddDays(4));
+
+        var comparison = discount.SalesComparison(Today.AddDays(5));
+
+        comparison.Should().Be(new SalesComparison(
+            new DiscountPeriod(Today, Today.AddDays(4), Today),
+            new DiscountPeriod(Today.AddDays(-5), Today.AddDays(-1), Today.AddDays(-5))));
+    }
+
+    [Fact]
+    public void Discount_ended_early_compares_only_the_days_it_applied()
+    {
+        var discount = CreateDiscount([OwnProduct(TourId)], Today, Today.AddDays(10));
+        discount.EndEarly(Today.AddDays(3));
+
+        var comparison = discount.SalesComparison(Today.AddDays(3));
+
+        comparison.Should().Be(new SalesComparison(
+            new DiscountPeriod(Today, Today.AddDays(2), Today),
+            new DiscountPeriod(Today.AddDays(-3), Today.AddDays(-1), Today.AddDays(-3))));
+    }
+
+    [Fact]
     public void Scheduled_discount_can_be_deleted()
     {
         var discount = CreateDiscount([OwnProduct(TourId)], Tomorrow, Tomorrow.AddDays(3));

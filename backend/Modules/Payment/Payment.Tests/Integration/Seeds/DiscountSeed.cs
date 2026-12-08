@@ -24,7 +24,8 @@ internal static class DiscountSeed
 
         ExplorerActiveMonasteries = new(WellKnownUsers.Explorer, [new DiscountedProduct(TourSeed.PublishedMonasteries.Id, TourSeed.PublishedMonasteries.AuthorId)], 10, new DiscountPeriod(today, today.AddDays(6), today));
 
-        ExplorerEndedEarlyBridges = new(WellKnownUsers.Explorer, [new DiscountedProduct(TourSeed.PublishedBridgesWithTwoKeyPoints.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.AuthorId)], 30, new DiscountPeriod(today, today.AddDays(6), today));
+        // Made three days ago, so it applied for three days before it was ended today.
+        ExplorerEndedEarlyBridges = new(WellKnownUsers.Explorer, [new DiscountedProduct(TourSeed.PublishedBridgesWithTwoKeyPoints.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.AuthorId)], 30, new DiscountPeriod(today.AddDays(-3), today.AddDays(3), today.AddDays(-3)));
         ExplorerEndedEarlyBridges.EndEarly(today);
 
         SecondExplorerScheduledLakeside = new(WellKnownUsers.SecondExplorer, [new DiscountedProduct(TourSeed.PublishedLakeside.Id, TourSeed.PublishedLakeside.AuthorId)], 15, new DiscountPeriod(today.AddDays(2), today.AddDays(4), today));

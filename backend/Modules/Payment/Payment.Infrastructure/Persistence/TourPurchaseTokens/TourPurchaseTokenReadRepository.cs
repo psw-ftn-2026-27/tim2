@@ -39,4 +39,15 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
         return _dbContext.TourPurchaseTokens
             .AnyAsync(token => token.BuyerId == buyerId && token.TourId == tourId);
     }
+
+    // Purchases of the given tours on the given days, both included; a day runs from UTC midnight
+    // to the next, like every timestamp in the backend.
+    public Task<int> CountPurchasesAsync(IReadOnlyList<Guid> tourIds, DateOnly from, DateOnly to)
+    {
+        var start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+        return _dbContext.TourPurchaseTokens
+            .CountAsync(token => tourIds.Contains(token.TourId) && token.PurchasedAt >= start && token.PurchasedAt < end);
+    }
 }

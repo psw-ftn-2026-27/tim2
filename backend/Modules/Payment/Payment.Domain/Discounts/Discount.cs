@@ -58,6 +58,21 @@ public sealed class Discount : AggregateRoot
         return today < Period.StartsOn ? DiscountStatus.Scheduled : DiscountStatus.Active;
     }
 
+    // Once the discount is over, its sales are compared with those of the same number of days
+    // right before it started; null while it is scheduled or still running. Days are the unit, so
+    // the day a discount was ended early counts for neither side: it was on for part of that day
+    // only. Counting up to the moment it ended would need that moment stored as well.
+    public SalesComparison? SalesComparison(DateOnly today)
+    {
+        if (Status(today) != DiscountStatus.Ended)
+        {
+            return null;
+        }
+
+        var during = AppliedPeriod();
+        return new SalesComparison(during, during.DaysBefore());
+    }
+
     public bool OverlapsWith(Discount other)
     {
         var sharesProduct = _products.Any(product => other._products.Any(otherProduct => otherProduct.ProductEntityId == product.ProductEntityId));

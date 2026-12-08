@@ -33,7 +33,8 @@ internal sealed class DiscountReadRepository : IDiscountReadRepository
                 discount.Products
                     .Select(product => new DiscountProductDto(product.ProductEntityId, string.Empty))
                     .ToList(),
-                discount.EndedOn != null ? discount.EndedOn.Value.AddDays(-1) : discount.Period.EndsOn))
+                discount.EndedOn != null ? discount.EndedOn.Value.AddDays(-1) : discount.Period.EndsOn,
+                null))
             .ToListAsync();
     }
 

@@ -127,6 +127,7 @@ export interface DiscountDto {
   status: DiscountStatus;
   products: DiscountProductDto[];
   lastDay: string;
+  sales: DiscountSalesDto | null;
 }
 
 export interface UsableGiftCardDto {
@@ -144,6 +145,11 @@ export interface CartWithGiftCardDto {
 
 export interface PurchaseCartDto {
   giftCardId: string | null;
+}
+
+export interface DiscountSalesDto {
+  during: number;
+  before: number;
 }
 
 export interface DiscountedTourDto {

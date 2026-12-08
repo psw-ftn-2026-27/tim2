@@ -30,6 +30,7 @@
           <th scope="col">From</th>
           <th scope="col">Until</th>
           <th scope="col">Status</th>
+          <th scope="col">Sales during / before</th>
           <th scope="col">Actions</th>
         </tr>
       </thead>
@@ -50,6 +51,13 @@
               <span class="badge" [class.badge--muted]="discount.status !== 'Active'">
                 {{ discount.status }}
               </span>
+            </td>
+            <td>
+              @if (discount.sales; as sales) {
+                {{ sales.during }} / {{ sales.before }}
+              } @else {
+                <span class="meta">After it ends</span>
+              }
             </td>
             <td>
               <div class="row">
@@ -91,7 +99,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="6" class="meta">No discounts yet.</td>
+            <td colspan="7" class="meta">No discounts yet.</td>
           </tr>
         }
       </tbody>
