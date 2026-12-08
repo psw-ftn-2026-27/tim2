@@ -1,3 +1,3 @@
 namespace Payment.Application.DiscountManagement;
 
-public sealed record DiscountProductDto(Guid Id, string Name);
+public sealed record DiscountProductDto(Guid ProductId, string Name);

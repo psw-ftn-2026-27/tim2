@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Payment.Application.DiscountManagement;
+using Payment.Application.Discounts;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
 using Shared.Tests;
@@ -16,7 +17,7 @@ public class DiscountManagementCommandTests : BaseIntegrationTest
 
     public DiscountManagementCommandTests(PaymentApiFactory factory) : base(factory) { }
 
-    private static DateOnly InDays(int days) => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(days);
+    private static DateOnly InDays(int days) => DiscountCalendar.Today().AddDays(days);
 
     [Fact]
     public async Task Creating_a_discount_for_own_published_tours_saves_it_with_all_fields()
@@ -38,10 +39,28 @@ public class DiscountManagementCommandTests : BaseIntegrationTest
         var discount = assertContext.Discounts.Single(discount => discount.Id == discountId);
         discount.OwnerId.Should().Be(WellKnownUsers.Explorer);
         discount.Percent.Should().Be(25);
-        discount.StartsOn.Should().Be(dto.StartsOn);
-        discount.EndsOn.Should().Be(dto.EndsOn);
+        discount.Period.StartsOn.Should().Be(dto.StartsOn);
+        discount.Period.EndsOn.Should().Be(dto.EndsOn);
         discount.EndedOn.Should().BeNull();
-        discount.Products.Select(product => product.EntityId).Should().BeEquivalentTo(dto.ProductIds);
+        discount.Products.Select(product => product.ProductEntityId).Should().BeEquivalentTo(dto.ProductIds);
+    }
+
+    [Fact]
+    public async Task Creating_a_discount_starting_the_day_a_previous_one_was_ended_early_saves_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var dto = new CreateDiscountDto([TourSeed.PublishedBridgesWithTwoKeyPoints.Id], 25, InDays(0), InDays(3));
+        int discountCount;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            discountCount = arrangeContext.Discounts.Count();
+        }
+
+        var response = await client.PostAsJsonAsync(Url, dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.Discounts.Count().Should().Be(discountCount + 1);
     }
 
     [Fact]
@@ -131,9 +150,9 @@ public class DiscountManagementCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         var discount = assertContext.Discounts.Single(discount => discount.Id == discountId);
         discount.Percent.Should().Be(40);
-        discount.StartsOn.Should().Be(dto.StartsOn);
-        discount.EndsOn.Should().Be(dto.EndsOn);
-        discount.Products.Select(product => product.EntityId).Should().BeEquivalentTo(dto.ProductIds);
+        discount.Period.StartsOn.Should().Be(dto.StartsOn);
+        discount.Period.EndsOn.Should().Be(dto.EndsOn);
+        discount.Products.Select(product => product.ProductEntityId).Should().BeEquivalentTo(dto.ProductIds);
     }
 
     [Fact]
@@ -149,18 +168,61 @@ public class DiscountManagementCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         var discount = assertContext.Discounts.Single(discount => discount.Id == seeded.Id);
         discount.Percent.Should().Be(seeded.Percent);
-        discount.StartsOn.Should().Be(seeded.StartsOn);
+        discount.Period.StartsOn.Should().Be(seeded.Period.StartsOn);
     }
 
     [Fact]
-    public async Task Changing_another_owners_discount_is_not_found()
+    public async Task Changing_a_discount_so_that_it_overlaps_another_one_of_the_same_product_is_rejected_and_it_stays_as_it_was()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var seeded = DiscountSeed.ExplorerScheduledVineyards;
+        var dto = new UpdateDiscountDto([TourSeed.PublishedMonasteries.Id], 40, InDays(5), InDays(6));
+
+        var response = await client.PutAsJsonAsync($"{Url}/{seeded.Id}", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        var discount = assertContext.Discounts.Single(discount => discount.Id == seeded.Id);
+        discount.Percent.Should().Be(seeded.Percent);
+        discount.Products.Select(product => product.ProductEntityId).Should().BeEquivalentTo([TourSeed.PublishedVineyards.Id]);
+    }
+
+    [Fact]
+    public async Task Changing_another_owners_discount_is_not_found_and_it_stays_as_it_was()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var seeded = DiscountSeed.SecondExplorerScheduledLakeside;
         var dto = new UpdateDiscountDto([TourSeed.PublishedVineyards.Id], 40, InDays(12), InDays(14));
 
-        var response = await client.PutAsJsonAsync($"{Url}/{DiscountSeed.SecondExplorerScheduledLakeside.Id}", dto);
+        var response = await client.PutAsJsonAsync($"{Url}/{seeded.Id}", dto);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        var discount = assertContext.Discounts.Single(discount => discount.Id == seeded.Id);
+        discount.Percent.Should().Be(seeded.Percent);
+        discount.Period.StartsOn.Should().Be(seeded.Period.StartsOn);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_change_a_discount()
+    {
+        var client = Factory.CreateClient();
+        var dto = new UpdateDiscountDto([TourSeed.PublishedVineyards.Id], 40, InDays(12), InDays(14));
+
+        var response = await client.PutAsJsonAsync($"{Url}/{DiscountSeed.ExplorerScheduledVineyards.Id}", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_change_a_discount()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var dto = new UpdateDiscountDto([TourSeed.PublishedVineyards.Id], 40, InDays(12), InDays(14));
+
+        var response = await client.PutAsJsonAsync($"{Url}/{DiscountSeed.ExplorerScheduledVineyards.Id}", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
@@ -190,6 +252,39 @@ public class DiscountManagementCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Deleting_another_owners_discount_is_not_found_and_it_remains()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var discountId = DiscountSeed.SecondExplorerScheduledLakeside.Id;
+
+        var response = await client.DeleteAsync($"{Url}/{discountId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.Discounts.Any(discount => discount.Id == discountId).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_delete_a_discount()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.DeleteAsync($"{Url}/{DiscountSeed.ExplorerScheduledVineyards.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_delete_a_discount()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.DeleteAsync($"{Url}/{DiscountSeed.ExplorerScheduledVineyards.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Ending_an_active_discount_early_records_the_day_it_ended()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
@@ -213,5 +308,38 @@ public class DiscountManagementCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         assertContext.Discounts.Single(discount => discount.Id == discountId).EndedOn.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Ending_another_owners_discount_early_is_not_found_and_it_stays_as_it_was()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var discountId = DiscountSeed.SecondExplorerScheduledLakeside.Id;
+
+        var response = await client.PostAsync($"{Url}/{discountId}/end", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.Discounts.Single(discount => discount.Id == discountId).EndedOn.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_end_a_discount_early()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsync($"{Url}/{DiscountSeed.ExplorerActiveMonasteries.Id}/end", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_end_a_discount_early()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsync($"{Url}/{DiscountSeed.ExplorerActiveMonasteries.Id}/end", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }
