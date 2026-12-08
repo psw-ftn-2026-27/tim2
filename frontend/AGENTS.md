@@ -145,7 +145,14 @@ construct means adding a lesson, so treat it as a platform decision.
   `shared/analytics`, where consent switches Google's opt-out flag on the window). The
   one use of `untracked` is the page-view effect in `shared/analytics`: it must re-run
   only on navigation, not when consent or the user changes, or it would log a second view
-  of the same page. Page-scoped state, including its read resources, lives in the page.
+  of the same page. The one `effect()` that writes a component's own state is
+  `forgetOnNewImage` in `shared/image-upload`: when the page hands it a different
+  `uploadedUrl` (its own upload succeeded, or the page now shows another item, such as Edit
+  of another key point), it forgets the chosen file, its preview and what it sent, because
+  otherwise the file could be uploaded for the wrong item. The same component releases the
+  chosen file's browser address in the `onCleanup` of an `effect()`, when a new file is
+  chosen or the component is destroyed, so a presentational component still injects
+  nothing. Page-scoped state, including its read resources, lives in the page.
   State that outlives a page lives in a service holding signals, `providedIn: 'root'`.
 - Timers: a page that repeats a command on a fixed interval uses a plain `setInterval`,
   never RxJS `interval` and never `effect()`. It stops the timer through `DestroyRef`,

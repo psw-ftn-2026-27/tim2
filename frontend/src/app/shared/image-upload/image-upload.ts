@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, effect, input, output, signal } from '@angular/core';
 
 const MAX_SIZE = 15 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -20,6 +20,11 @@ export class ImageUpload {
   protected readonly problem = signal<string | null>(null);
   private readonly submitted = signal<File | null>(null);
 
+  // The address the browser made for the last chosen file. The preview may stop showing it
+  // (previewUrl becomes null once the uploaded image takes over), but the address itself
+  // lives until a new file is chosen or the component is destroyed.
+  private readonly blobUrl = signal<string | null>(null);
+
   // A file already sent can be sent again only after a failure, so a second click
   // does not store the same image twice.
   protected readonly canSubmit = computed(() => {
@@ -30,18 +35,26 @@ export class ImageUpload {
     return chosen !== this.submitted() || this.error() !== null;
   });
 
-  // The chosen file has been sent and the page reports no upload running and no error,
-  // so the page now holds the uploaded image.
-  private readonly chosenUploaded = computed(() => {
-    const chosen = this.file();
-    return chosen !== null && chosen === this.submitted() && !this.pending() && this.error() === null;
+  // The page hands over a different image either because our upload succeeded or because
+  // it now shows another item (Edit of another key point, for example). In both cases the
+  // chosen file no longer belongs here: forget it, so at most one image is shown and the
+  // file is never uploaded for the wrong item.
+  private readonly forgetOnNewImage = effect(() => {
+    this.uploadedUrl();
+    this.file.set(null);
+    this.previewUrl.set(null);
+    this.submitted.set(null);
+    this.problem.set(null);
   });
 
-  // At most one image is shown: the preview until the chosen file is uploaded, then the
-  // uploaded image. A failed upload keeps the preview, so the user can try again.
-  protected readonly showPreview = computed(
-    () => this.previewUrl() !== null && !this.chosenUploaded(),
-  );
+  // The browser keeps a chosen file in memory until its address is released. The cleanup
+  // runs when blobUrl changes (a new file is chosen) and when the component is destroyed.
+  private readonly releaseBlob = effect((onCleanup) => {
+    const url = this.blobUrl();
+    if (url !== null) {
+      onCleanup(() => URL.revokeObjectURL(url));
+    }
+  });
 
   protected choose(event: Event): void {
     const target = event.target as HTMLInputElement;
@@ -51,7 +64,7 @@ export class ImageUpload {
       return;
     }
 
-    this.revokePreview();
+    this.blobUrl.set(null);
     this.previewUrl.set(null);
     this.file.set(null);
     this.problem.set(null);
@@ -66,7 +79,9 @@ export class ImageUpload {
     }
 
     this.file.set(chosen);
-    this.previewUrl.set(URL.createObjectURL(chosen));
+    const url = URL.createObjectURL(chosen);
+    this.blobUrl.set(url);
+    this.previewUrl.set(url);
   }
 
   protected submit(): void {
@@ -74,16 +89,6 @@ export class ImageUpload {
     if (chosen !== null) {
       this.submitted.set(chosen);
       this.upload.emit(chosen);
-    }
-  }
-
-  // The browser keeps a loaded image on screen, so the address can be released. The
-  // preview of one file is never hidden and shown again: once it gives way to the
-  // uploaded image, the same file cannot be sent again, so it does not come back.
-  protected revokePreview(): void {
-    const url = this.previewUrl();
-    if (url !== null) {
-      URL.revokeObjectURL(url);
     }
   }
 }

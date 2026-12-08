@@ -23,10 +23,10 @@
     <p class="error">{{ problem() }}</p>
   }
 
-  @if (showPreview()) {
+  @if (previewUrl()) {
     <div class="stack">
       <p class="meta">Chosen image, not uploaded yet</p>
-      <img class="image" alt="Preview of the chosen image" [src]="previewUrl()" (load)="revokePreview()" (error)="revokePreview()" />
+      <img class="image" alt="Preview of the chosen image" [src]="previewUrl()" />
     </div>
   } @else if (uploadedUrl()) {
     <div class="stack">
