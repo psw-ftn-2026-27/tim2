@@ -1,12 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Application;
 using Payment.Domain.Coupons;
+using Payment.Domain.Discounts;
 using Payment.Domain.GiftCards;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchaseTokens;
 using Payment.Domain.Wallets;
 using Payment.Infrastructure.Persistence.Coupons;
+using Payment.Infrastructure.Persistence.Discounts;
 using Payment.Infrastructure.Persistence.GiftCards;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
@@ -26,6 +28,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
 
     public DbSet<GiftCard> GiftCards => Set<GiftCard>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
+    public DbSet<Discount> Discounts => Set<Discount>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -36,5 +39,6 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.ConfigureTourPurchaseTokens();
         builder.ConfigureGiftCards();
         builder.ConfigureCoupons();
+        builder.ConfigureDiscounts();
     }
 }
