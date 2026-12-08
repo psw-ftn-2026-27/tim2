@@ -24,6 +24,14 @@ namespace Payment.Infrastructure.Persistence.Migrations
                 nullable: false,
                 defaultValue: false);
 
+            migrationBuilder.AddColumn<int>(
+                name: "GiftCardAmount",
+                schema: "payment",
+                table: "TourPurchaseTokens",
+                type: "integer",
+                nullable: false,
+                defaultValue: 0);
+
             migrationBuilder.AddColumn<bool>(
                 name: "IsReducedPrice",
                 schema: "payment",
@@ -60,6 +68,11 @@ namespace Payment.Infrastructure.Persistence.Migrations
                 name: "IsRefund",
                 schema: "payment",
                 table: "Transactions");
+
+            migrationBuilder.DropColumn(
+                name: "GiftCardAmount",
+                schema: "payment",
+                table: "TourPurchaseTokens");
 
             migrationBuilder.DropColumn(
                 name: "IsReducedPrice",

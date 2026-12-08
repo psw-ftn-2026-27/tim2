@@ -14,6 +14,8 @@ public sealed class TourPurchaseToken : AggregateRoot
     public DateTime PurchasedAt { get; private set; }
     // Bought in a bundle or at a discount; such a purchase cannot be refunded.
     public bool IsReducedPrice { get; private set; }
+    // The part of the price a gift card paid; the rest came from the wallet.
+    public int GiftCardAmount { get; private set; }
     public DateTime? RefundedAt { get; private set; }
 
     private TourPurchaseToken()
@@ -21,14 +23,37 @@ public sealed class TourPurchaseToken : AggregateRoot
         Name = null!;
     }
 
-    public TourPurchaseToken(Guid buyerId, Guid tourId, string name, int price, bool isReducedPrice = false) : base(Guid.NewGuid())
+    public TourPurchaseToken(Guid buyerId, Guid tourId, string name, int price)
+        : this(buyerId, tourId, name, price, 0, false)
+    {
+    }
+
+    private TourPurchaseToken(Guid buyerId, Guid tourId, string name, int price, int giftCardAmount, bool isReducedPrice)
+        : base(Guid.NewGuid())
     {
         BuyerId = buyerId;
         TourId = tourId;
         Name = name;
         Price = price;
         PurchasedAt = DateTime.UtcNow;
+        GiftCardAmount = giftCardAmount;
         IsReducedPrice = isReducedPrice;
+    }
+
+    public static TourPurchaseToken PaidWithGiftCard(Guid buyerId, Guid tourId, string name, int price, int giftCardAmount)
+    {
+        return new TourPurchaseToken(buyerId, tourId, name, price, giftCardAmount, false);
+    }
+
+    public static TourPurchaseToken AtReducedPrice(Guid buyerId, Guid tourId, string name, int price)
+    {
+        return new TourPurchaseToken(buyerId, tourId, name, price, 0, true);
+    }
+
+    // What the buyer paid from the wallet, and so what a refund returns.
+    public int PaidPrice()
+    {
+        return Price - GiftCardAmount;
     }
 
     // The last moment the purchase can still be refunded.

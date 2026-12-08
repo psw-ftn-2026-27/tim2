@@ -9,6 +9,6 @@ public sealed class PurchaseRefund
     public void Refund(TourPurchaseToken token, Wallet wallet, bool isTourStarted, DateTime now)
     {
         token.Refund(isTourStarted, now);
-        wallet.Refund(token.TourId, token.Name, token.Price);
+        wallet.Refund(token.TourId, token.Name, token.PaidPrice());
     }
 }
