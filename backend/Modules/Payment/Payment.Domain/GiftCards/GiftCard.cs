@@ -55,4 +55,27 @@ public sealed class GiftCard : AggregateRoot
 
         return now > ExpiresAt ? GiftCardStatus.Expired : GiftCardStatus.Valid;
     }
+
+    public void Use(Guid buyerId, DateTime now)
+    {
+        if (buyerId != RecipientId)
+        {
+            throw new DomainException("Only the recipient of a gift card can use it.");
+        }
+        if (CurrentStatus(now) == GiftCardStatus.Used)
+        {
+            throw new DomainException("The gift card has already been used.");
+        }
+        if (CurrentStatus(now) == GiftCardStatus.Expired)
+        {
+            throw new DomainException("The gift card has expired.");
+        }
+
+        UsedAt = now;
+    }
+
+    public int DiscountOn(int totalPrice)
+    {
+        return Math.Min(Amount, totalPrice);
+    }
 }

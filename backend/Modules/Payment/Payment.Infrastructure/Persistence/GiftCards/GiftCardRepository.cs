@@ -13,6 +13,16 @@ internal sealed class GiftCardRepository : IGiftCardRepository
         _dbContext = dbContext;
     }
 
+    public Task<GiftCard?> GetByIdAsync(Guid id)
+    {
+        return _dbContext.GiftCards.FirstOrDefaultAsync(giftCard => giftCard.Id == id);
+    }
+
+    public Task<GiftCard?> GetByIdAndRecipientAsync(Guid id, Guid recipientId)
+    {
+        return _dbContext.GiftCards.FirstOrDefaultAsync(giftCard => giftCard.Id == id && giftCard.RecipientId == recipientId);
+    }
+
     public Task<List<GiftCard>> GetBySenderOrRecipientAsync(Guid userId)
     {
         return _dbContext.GiftCards

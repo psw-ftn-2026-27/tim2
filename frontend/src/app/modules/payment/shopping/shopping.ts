@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { PurchaseCartDto } from '../api/payment-api-types';
 
 const BASE_URL = '/api/payment/shopping/cart/items';
 const PURCHASE_URL = '/api/payment/shopping/cart/purchase';
@@ -17,7 +18,7 @@ export class Shopping {
     await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${tourId}`));
   }
 
-  async purchase(): Promise<void> {
-    await firstValueFrom(this.http.post<void>(PURCHASE_URL, null));
+  async purchase(dto: PurchaseCartDto): Promise<void> {
+    await firstValueFrom(this.http.post<void>(PURCHASE_URL, dto));
   }
 }

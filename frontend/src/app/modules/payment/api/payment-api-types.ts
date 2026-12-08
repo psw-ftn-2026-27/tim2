@@ -94,3 +94,20 @@ export interface CouponProductDto {
   id: string;
   name: string;
 }
+
+export interface UsableGiftCardDto {
+  id: string;
+  amount: number;
+  expiresAt: string;
+}
+
+export interface CartWithGiftCardDto {
+  totalPrice: number;
+  discount: number;
+  newTotalPrice: number;
+  forfeitedAmount: number;
+}
+
+export interface PurchaseCartDto {
+  giftCardId: string | null;
+}
