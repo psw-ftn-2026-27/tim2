@@ -110,7 +110,7 @@ export interface UpdateDiscountDto {
 }
 
 export interface DiscountProductDto {
-  id: string;
+  productId: string;
   name: string;
 }
 
