@@ -1,3 +1,5 @@
+import { PageResult } from '../../../shared/api/page-result';
+
 export interface CreateSocialChallengeDto {
   name: string;
   start: string;
@@ -304,4 +306,29 @@ export interface TreasureHuntProgressDto {
   steps: TreasureHuntStepDto[];
   quiz: HuntQuizProgressDto | null;
   activeLocationChallenge: ActiveLocationChallengeDto | null;
+}
+
+export interface TreasureHuntStatisticsDto {
+  startedCount: number;
+  completedCount: number;
+  abandonedCount: number;
+  completedPercentage: number | null;
+  fastestDurationInSeconds: number | null;
+  averageDurationInSeconds: number | null;
+}
+
+export interface LeaderboardEntryDto {
+  place: number;
+  player: string;
+  durationInSeconds: number;
+  completedAt: string;
+  isCurrentPlayer: boolean;
+}
+
+export interface TreasureHuntLeaderboardDto {
+  id: string;
+  name: string;
+  isLocked: boolean;
+  statistics: TreasureHuntStatisticsDto;
+  entries: PageResult<LeaderboardEntryDto>;
 }

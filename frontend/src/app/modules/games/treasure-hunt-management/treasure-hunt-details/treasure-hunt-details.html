@@ -9,6 +9,10 @@
         <span class="badge" [class.badge--muted]="current.status !== 'Published'">{{ current.status }}</span>
       </p>
 
+      @if (current.status !== 'Draft') {
+        <p><a [routerLink]="['/games/treasure-hunts', current.id, 'leaderboard']">Leaderboard</a></p>
+      }
+
       @if (!editOpen()) {
         <div class="row">
           @if (confirmingAction()) {

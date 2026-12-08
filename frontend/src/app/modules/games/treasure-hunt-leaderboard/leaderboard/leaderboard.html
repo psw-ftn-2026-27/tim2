@@ -1,0 +1,70 @@
+<div class="stack">
+  <p><a [routerLink]="backLink()">Back to the treasure hunt</a></p>
+
+  @if (leaderboard.isLoading()) {
+    <p>Loading the leaderboard...</p>
+  } @else if (leaderboard.error()) {
+    <p class="error">Could not load the leaderboard. The treasure hunt may not exist, or you are not logged in.</p>
+  } @else {
+    @if (leaderboard.value(); as current) {
+      <header class="page-header">
+        <h1>{{ current.name }}</h1>
+        @if (current.isLocked) {
+          <span class="badge badge--muted">Locked</span>
+        }
+      </header>
+
+      <section class="card stack">
+        <h2>Statistics</h2>
+        <p>Started attempts: {{ current.statistics.startedCount }}</p>
+        <p>Completed attempts: {{ current.statistics.completedCount }}</p>
+        <p>Abandoned attempts: {{ current.statistics.abandonedCount }}</p>
+        <p>
+          Completed:
+          @if (current.statistics.completedPercentage === null) {
+            —
+          } @else {
+            {{ current.statistics.completedPercentage }}%
+          }
+        </p>
+        <p>Fastest: {{ formatDuration(current.statistics.fastestDurationInSeconds) }}</p>
+        <p>Average: {{ formatDuration(current.statistics.averageDurationInSeconds) }}</p>
+      </section>
+
+      @if (current.entries.totalCount === 0) {
+        <p>No one has completed this treasure hunt yet.</p>
+      } @else {
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Place</th>
+              <th scope="col">Player</th>
+              <th scope="col">Duration</th>
+              <th scope="col">Completed on</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of current.entries.items; track entry.place) {
+              <tr [class.current-player]="entry.isCurrentPlayer">
+                <td>{{ entry.place }}</td>
+                <td>{{ entry.player }}</td>
+                <td>{{ formatDuration(entry.durationInSeconds) }}</td>
+                <td>{{ formatTime(entry.completedAt) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <p class="paging">
+          <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+            Previous
+          </button>
+          <span class="meta">Page {{ page() }}</span>
+          <button class="button" type="button" [disabled]="!hasNextPage()" (click)="nextPage()">
+            Next
+          </button>
+        </p>
+      }
+    }
+  }
+</div>

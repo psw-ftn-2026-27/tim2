@@ -17,6 +17,7 @@ using Games.Application.SocialChallengeManagement;
 using Games.Application.SocialChallengeRuns;
 using Games.Application.SocialChallenges;
 using Games.Application.TreasureHuntAttempts;
+using Games.Application.TreasureHuntLeaderboard;
 using Games.Application.TreasureHuntLifecycle;
 using Games.Application.TreasureHuntManagement;
 using Games.Application.TreasureHunts;
@@ -77,6 +78,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ILocationChallengeAttemptReadRepository, LocationChallengeAttemptReadRepository>();
         services.AddScoped<ISocialChallengeRunReadRepository, SocialChallengeRunReadRepository>();
         services.AddScoped<ITreasureHuntReadRepository, TreasureHuntReadRepository>();
+        services.AddScoped<ITreasureHuntAttemptReadRepository, TreasureHuntAttemptReadRepository>();
     }
 
     private static void AddServices(IServiceCollection services)
@@ -113,5 +115,6 @@ public static class GamesModuleExtensions
         services.AddScoped<SocialChallengeSolvingQueries>();
         services.AddScoped<TreasureHuntManagementQueries>();
         services.AddScoped<TreasureHuntSolvingQueries>();
+        services.AddScoped<TreasureHuntLeaderboardQueries>();
     }
 }
