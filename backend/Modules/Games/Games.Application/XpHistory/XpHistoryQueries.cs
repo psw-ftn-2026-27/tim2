@@ -1,5 +1,3 @@
-using Games.Application.Challenges;
-
 namespace Games.Application.XpHistory;
 
 public sealed class XpHistoryQueries

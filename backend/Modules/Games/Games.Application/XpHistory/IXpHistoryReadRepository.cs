@@ -1,6 +1,4 @@
-using Games.Application.XpHistory;
-
-namespace Games.Application.Challenges;
+namespace Games.Application.XpHistory;
 
 public interface IXpHistoryReadRepository
 {

@@ -83,7 +83,7 @@ internal static class QuizAttemptSeed
             new QuizAnswer(1, false, new DateTime(2026, 11, 21, 9, 2, 0, DateTimeKind.Utc)),
             QuizSeed.PublishedDanubePark.Xp);
         XpHistoryPlayersDanubeParkSolvedWithNoneOfThree.RecordAnswer(
-            new QuizAnswer(1, false, new DateTime(2026, 11, 21, 9, 3, 0, DateTimeKind.Utc)),
+            new QuizAnswer(2, false, new DateTime(2026, 11, 21, 9, 3, 0, DateTimeKind.Utc)),
             QuizSeed.PublishedDanubePark.Xp);
 
         // Its quiz carried 50 XP and was deleted afterwards, so no seeded quiz has this ID.

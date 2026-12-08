@@ -18,8 +18,9 @@ export class XpHistoryList {
     () => `/api/games/xp-history?page=${this.page()}&pageSize=${pageSize}`,
   );
 
+  // The paging buttons stay on screen when loading fails, and value() throws in that state.
   protected readonly hasNextPage = computed(
-    () => this.page() * pageSize < (this.history.value()?.gains.totalCount ?? 0),
+    () => this.history.hasValue() && this.page() * pageSize < this.history.value().gains.totalCount,
   );
 
   // The server sends no name when the challenge the XP came from has been deleted.
