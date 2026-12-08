@@ -1,3 +1,4 @@
+using Games.Domain.HiddenPoints;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 using Shared.Domain.Exceptions;
@@ -20,16 +21,16 @@ public sealed class LocationChallengeSolver
         {
             throw new DomainException("You have already activated this location challenge in this round.");
         }
-        if (!challenge.IsWithinActivationRange(position))
+        if (!challenge.Layout.IsWithinActivationRange(position))
         {
-            throw new DomainException($"You are outside the activation range. Come within {LocationChallenge.ActivationRangeInMeters} m of the start location to activate it.");
+            throw new DomainException($"You are outside the activation range. Come within {HiddenPointLayout.ActivationRangeInMeters} m of the start location to activate it.");
         }
 
         return new LocationChallengeAttempt(
             challenge.Id,
             playerId,
             challenge.CurrentRound,
-            challenge.SearchRadiusInMeters(extraRadiusInMeters),
+            challenge.Layout.SearchRadiusInMeters(extraRadiusInMeters),
             now);
     }
 
@@ -38,7 +39,7 @@ public sealed class LocationChallengeSolver
     {
         challenge.EnsureCanBePlayed();
 
-        var numbersInRange = challenge.PointNumbersWithinDiscoveryRange(position);
+        var numbersInRange = challenge.Layout.PointNumbersWithinDiscoveryRange(position);
         attempt.RecordDiscovery(numbersInRange, challenge.HiddenPoints.Count, challenge.Xp, now);
     }
 }

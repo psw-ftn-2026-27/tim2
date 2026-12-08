@@ -39,7 +39,9 @@ internal sealed class ChallengeReadRepository : IChallengeReadRepository
             ChallengeType.SocialChallenge => SelectSocialChallenges(),
             ChallengeType.Quiz => SelectQuizzes(),
             ChallengeType.LocationChallenge => SelectLocationChallenges(),
-            _ => SelectSocialChallenges().Concat(SelectQuizzes()).Concat(SelectLocationChallenges())
+            null => SelectSocialChallenges().Concat(SelectQuizzes()).Concat(SelectLocationChallenges()),
+            // Treasure hunts have their own table, so filtering this one by them finds nothing.
+            _ => SelectQuizzes().Where(row => false)
         };
     }
 

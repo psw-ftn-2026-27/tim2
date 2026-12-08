@@ -1,10 +1,13 @@
 using Games.Application.Challenges;
 using Games.Application.NearbyChallenges;
+using Games.Domain.HiddenPoints;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 using Games.Domain.Quizzes;
 using Games.Domain.SocialChallengeRuns;
 using Games.Domain.SocialChallenges;
+using Games.Domain.TreasureHuntAttempts;
+using Games.Domain.TreasureHunts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Games.Infrastructure.Persistence.Challenges;
@@ -18,18 +21,20 @@ internal sealed class NearbyChallengeReadRepository : INearbyChallengeReadReposi
         _dbContext = dbContext;
     }
 
-    // Quizzes, social challenges and location challenges have a location a player can walk to, so the nearby list holds all three.
+    // Quizzes, social challenges, location challenges and treasure hunts have a location a player can walk to, so the nearby list holds all four.
     // The distance is computed in memory by Location, so the list is sorted after it is loaded.
     public async Task<List<NearbyChallengeDto>> GetNearbyAsync(Guid playerId, double latitude, double longitude, DateTime now)
     {
         var quizRows = await FindQuizRowsAsync(playerId);
         var socialChallenges = await LoadSocialChallengesAsync(playerId, now);
         var locationChallengeRows = await FindLocationChallengeRowsAsync(playerId);
+        var treasureHunts = await LoadTreasureHuntsAsync(playerId, now);
 
         return quizRows
             .Concat(locationChallengeRows)
             .Select(row => ToDto(row, latitude, longitude))
             .Concat(socialChallenges.Select(row => ToDto(row, latitude, longitude, now)))
+            .Concat(treasureHunts.Select(row => ToDto(row, latitude, longitude)))
             .OrderBy(challenge => challenge.DistanceInMeters)
             .ThenBy(challenge => challenge.Id)
             .ToList();
@@ -131,7 +136,7 @@ internal sealed class NearbyChallengeReadRepository : INearbyChallengeReadReposi
                 Xp = challenge.Xp,
                 Latitude = challenge.StartLocation.Latitude,
                 Longitude = challenge.StartLocation.Longitude,
-                RangeInMeters = LocationChallenge.ActivationRangeInMeters,
+                RangeInMeters = HiddenPointLayout.ActivationRangeInMeters,
                 IsStarted = _dbContext.LocationChallengeAttempts
                     .Any(attempt => attempt.ChallengeId == challenge.Id
                         && attempt.PlayerId == playerId
@@ -142,6 +147,65 @@ internal sealed class NearbyChallengeReadRepository : INearbyChallengeReadReposi
                         && attempt.Round == challenge.CurrentRound)
                     .Select(attempt => attempt.EarnedXp)
                     .FirstOrDefault()
+            })
+            .ToListAsync();
+    }
+
+    // Two short queries: the player's attempts that still count, then the treasure hunts. A retired treasure hunt is
+    // listed only while the player has an attempt in progress in it, so its attempt can still be finished.
+    private async Task<List<NearbyTreasureHuntRow>> LoadTreasureHuntsAsync(Guid playerId, DateTime now)
+    {
+        var attempts = await LoadCountingTreasureHuntAttemptsAsync(playerId, now);
+        var inProgress = attempts
+            .Where(attempt => attempt.Status == TreasureHuntAttemptStatus.InProgress)
+            .ToDictionary(attempt => attempt.TreasureHuntId);
+        var awardedXp = attempts
+            .Where(attempt => attempt.Status == TreasureHuntAttemptStatus.Completed)
+            .ToDictionary(attempt => attempt.TreasureHuntId, attempt => attempt.AwardedXp);
+
+        var treasureHunts = await LoadVisibleTreasureHuntsAsync(inProgress.Keys.ToList());
+        foreach (var treasureHunt in treasureHunts)
+        {
+            treasureHunt.AttemptInProgress = inProgress.GetValueOrDefault(treasureHunt.Id);
+            treasureHunt.AwardedXp = awardedXp.GetValueOrDefault(treasureHunt.Id);
+        }
+        return treasureHunts;
+    }
+
+    // An attempt whose deadline passed no longer counts as in progress, even while it is still stored as in progress.
+    private async Task<List<TreasureHuntAttemptRow>> LoadCountingTreasureHuntAttemptsAsync(Guid playerId, DateTime now)
+    {
+        return await _dbContext.TreasureHuntAttempts
+            .Where(attempt => attempt.PlayerId == playerId
+                && ((attempt.Status == TreasureHuntAttemptStatus.InProgress && attempt.DeadlineAt > now)
+                    || attempt.Status == TreasureHuntAttemptStatus.Completed))
+            .Select(attempt => new TreasureHuntAttemptRow
+            {
+                TreasureHuntId = attempt.TreasureHuntId,
+                Status = attempt.Status,
+                CurrentChallengeIndex = attempt.CurrentChallengeIndex,
+                DeadlineAt = attempt.DeadlineAt,
+                AwardedXp = attempt.AwardedXp
+            })
+            .ToListAsync();
+    }
+
+    // The start of a treasure hunt is its quiz, so the location and the range come from the quiz.
+    private async Task<List<NearbyTreasureHuntRow>> LoadVisibleTreasureHuntsAsync(List<Guid> idsInProgress)
+    {
+        return await _dbContext.TreasureHunts
+            .Where(treasureHunt => treasureHunt.Status == TreasureHuntStatus.Published
+                || (treasureHunt.Status == TreasureHuntStatus.Retired && idsInProgress.Contains(treasureHunt.Id)))
+            .Select(treasureHunt => new NearbyTreasureHuntRow
+            {
+                Id = treasureHunt.Id,
+                Name = treasureHunt.Name,
+                Description = treasureHunt.Description,
+                Xp = treasureHunt.Xp,
+                Latitude = treasureHunt.Quiz.Location.Location.Latitude,
+                Longitude = treasureHunt.Quiz.Location.Location.Longitude,
+                RangeInMeters = treasureHunt.Quiz.Location.RangeInMeters,
+                ChallengeCount = 1 + treasureHunt.LocationChallenges.Count
             })
             .ToListAsync();
     }
@@ -161,6 +225,7 @@ internal sealed class NearbyChallengeReadRepository : INearbyChallengeReadReposi
             row.IsStarted,
             row.EarnedXp is not null,
             row.EarnedXp,
+            null,
             null);
     }
 
@@ -183,7 +248,32 @@ internal sealed class NearbyChallengeReadRepository : INearbyChallengeReadReposi
             new NearbySocialChallengeDto(
                 row.RequiredParticipants,
                 row.WindowStart,
-                new TimeWindow(row.WindowStart, row.WindowDuration).Contains(now)));
+                new TimeWindow(row.WindowStart, row.WindowDuration).Contains(now)),
+            null);
+    }
+
+    // An attempt in progress makes the treasure hunt started, and the completed attempt brings the awarded XP.
+    private static NearbyChallengeDto ToDto(NearbyTreasureHuntRow row, double latitude, double longitude)
+    {
+        var distance = DistanceInMeters(row.Latitude, row.Longitude, latitude, longitude);
+        return new NearbyChallengeDto(
+            row.Id,
+            ChallengeType.TreasureHunt,
+            row.Name,
+            row.Xp,
+            row.Latitude,
+            row.Longitude,
+            distance,
+            MetersToRange(distance, row.RangeInMeters),
+            row.AttemptInProgress is not null,
+            row.AwardedXp is not null,
+            row.AwardedXp,
+            null,
+            new NearbyTreasureHuntDto(
+                row.Description,
+                row.ChallengeCount,
+                row.AttemptInProgress?.CurrentChallengeIndex,
+                row.AttemptInProgress?.DeadlineAt));
     }
 
     private static double DistanceInMeters(double fromLatitude, double fromLongitude, double toLatitude, double toLongitude)
@@ -224,6 +314,30 @@ internal sealed class NearbyChallengeReadRepository : INearbyChallengeReadReposi
         // Filled after loading, from the player's runs.
         public bool IsInActiveRun { get; set; }
         public int? EarnedXp { get; set; }
+    }
+
+    private sealed class NearbyTreasureHuntRow
+    {
+        public Guid Id { get; init; }
+        public string Name { get; init; } = null!;
+        public string Description { get; init; } = null!;
+        public int Xp { get; init; }
+        public double Latitude { get; init; }
+        public double Longitude { get; init; }
+        public int RangeInMeters { get; init; }
+        public int ChallengeCount { get; init; }
+        // Filled after loading, from the player's attempts.
+        public TreasureHuntAttemptRow? AttemptInProgress { get; set; }
+        public int? AwardedXp { get; set; }
+    }
+
+    private sealed class TreasureHuntAttemptRow
+    {
+        public Guid TreasureHuntId { get; init; }
+        public TreasureHuntAttemptStatus Status { get; init; }
+        public int CurrentChallengeIndex { get; init; }
+        public DateTime DeadlineAt { get; init; }
+        public int? AwardedXp { get; init; }
     }
 
     private sealed class SolvedRunRow

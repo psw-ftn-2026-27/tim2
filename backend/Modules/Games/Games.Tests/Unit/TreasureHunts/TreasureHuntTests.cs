@@ -284,4 +284,38 @@ public class TreasureHuntTests
 
         deletion.Should().Throw<DomainException>();
     }
+
+    [Theory]
+    [InlineData(TreasureHuntStatus.Draft)]
+    [InlineData(TreasureHuntStatus.Retired)]
+    [InlineData(TreasureHuntStatus.Archived)]
+    public void Treasure_hunt_that_is_not_published_cannot_be_started(TreasureHuntStatus status)
+    {
+        var treasureHunt = CreateTreasureHuntIn(status);
+
+        var start = () => treasureHunt.EnsureCanBeStartedFrom(QuizLocation);
+
+        start.Should().Throw<DomainException>();
+    }
+
+    // The quiz range is 50 m, and 0.0005 degrees of latitude is about 56 m.
+    [Fact]
+    public void Treasure_hunt_cannot_be_started_from_outside_the_quiz_range()
+    {
+        var treasureHunt = CreateTreasureHuntIn(TreasureHuntStatus.Published);
+
+        var start = () => treasureHunt.EnsureCanBeStartedFrom(new Location(QuizLocation.Latitude + 0.0005, QuizLocation.Longitude));
+
+        start.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Published_treasure_hunt_can_be_started_from_inside_the_quiz_range()
+    {
+        var treasureHunt = CreateTreasureHuntIn(TreasureHuntStatus.Published);
+
+        var start = () => treasureHunt.EnsureCanBeStartedFrom(new Location(QuizLocation.Latitude + 0.0004, QuizLocation.Longitude));
+
+        start.Should().NotThrow();
+    }
 }

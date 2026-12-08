@@ -305,7 +305,7 @@ public class LocationChallengeTests
     {
         var challenge = CreateChallenge();
 
-        var isWithinRange = challenge.IsWithinActivationRange(LocationNorthOfStart(latitudeOffset));
+        var isWithinRange = challenge.Layout.IsWithinActivationRange(LocationNorthOfStart(latitudeOffset));
 
         isWithinRange.Should().Be(expected);
     }
@@ -319,7 +319,7 @@ public class LocationChallengeTests
     {
         var challenge = CreateChallenge();
 
-        var searchRadius = challenge.SearchRadiusInMeters(extraRadiusInMeters);
+        var searchRadius = challenge.Layout.SearchRadiusInMeters(extraRadiusInMeters);
 
         searchRadius.Should().Be(expected);
     }
@@ -356,7 +356,7 @@ public class LocationChallengeTests
     {
         var challenge = CreateChallenge();
 
-        var numbers = challenge.PointNumbersWithinDiscoveryRange(LocationNorthOfStart(0.0005 + latitudeOffset));
+        var numbers = challenge.Layout.PointNumbersWithinDiscoveryRange(LocationNorthOfStart(0.0005 + latitudeOffset));
 
         numbers.Should().Equal(expected);
     }

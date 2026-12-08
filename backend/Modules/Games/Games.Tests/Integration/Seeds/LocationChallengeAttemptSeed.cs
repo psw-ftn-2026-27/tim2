@@ -21,7 +21,7 @@ internal static class LocationChallengeAttemptSeed
             LocationChallengeSeed.PublishedStrandBeach.Id,
             WellKnownUsers.ThirdExplorer,
             LocationChallengeSeed.PublishedStrandBeach.CurrentRound,
-            LocationChallengeSeed.PublishedStrandBeach.SearchRadiusInMeters(40),
+            LocationChallengeSeed.PublishedStrandBeach.Layout.SearchRadiusInMeters(40),
             new DateTime(2026, 11, 17, 9, 0, 0, DateTimeKind.Utc));
 
         // Activated in the first round; the challenge was repeated and published again, so this attempt no longer counts.
@@ -29,14 +29,14 @@ internal static class LocationChallengeAttemptSeed
             LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Id,
             WellKnownUsers.ThirdExplorer,
             1,
-            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.SearchRadiusInMeters(70),
+            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Layout.SearchRadiusInMeters(70),
             new DateTime(2026, 11, 15, 11, 0, 0, DateTimeKind.Utc));
 
         ExplorersFishermansIslandBeforeItWasRetired = new(
             LocationChallengeSeed.RetiredFishermansIsland.Id,
             WellKnownUsers.Explorer,
             LocationChallengeSeed.RetiredFishermansIsland.CurrentRound,
-            LocationChallengeSeed.RetiredFishermansIsland.SearchRadiusInMeters(10),
+            LocationChallengeSeed.RetiredFishermansIsland.Layout.SearchRadiusInMeters(10),
             new DateTime(2026, 11, 16, 15, 0, 0, DateTimeKind.Utc));
 
         // Every point is discovered except the first one, which is at the seeded position of Explorer.
@@ -44,7 +44,7 @@ internal static class LocationChallengeAttemptSeed
             LocationChallengeSeed.PublishedLimanPark.Id,
             WellKnownUsers.Explorer,
             LocationChallengeSeed.PublishedLimanPark.CurrentRound,
-            LocationChallengeSeed.PublishedLimanPark.SearchRadiusInMeters(50),
+            LocationChallengeSeed.PublishedLimanPark.Layout.SearchRadiusInMeters(50),
             new DateTime(2026, 11, 17, 16, 0, 0, DateTimeKind.Utc));
         ExplorersLimanParkWithoutTheFirstPoint.RecordDiscovery(
             [2, 3],
@@ -57,14 +57,14 @@ internal static class LocationChallengeAttemptSeed
             LocationChallengeSeed.PublishedLimanPark.Id,
             Guid.Parse("00000000-0000-0000-0000-0000000000a1"),
             LocationChallengeSeed.PublishedLimanPark.CurrentRound,
-            LocationChallengeSeed.PublishedLimanPark.SearchRadiusInMeters(20),
+            LocationChallengeSeed.PublishedLimanPark.Layout.SearchRadiusInMeters(20),
             new DateTime(2026, 11, 17, 17, 0, 0, DateTimeKind.Utc));
 
         SecondExplorersSynagogueSquareSolvedInCurrentRound = new(
             LocationChallengeSeed.PublishedSynagogueSquare.Id,
             WellKnownUsers.SecondExplorer,
             LocationChallengeSeed.PublishedSynagogueSquare.CurrentRound,
-            LocationChallengeSeed.PublishedSynagogueSquare.SearchRadiusInMeters(60),
+            LocationChallengeSeed.PublishedSynagogueSquare.Layout.SearchRadiusInMeters(60),
             new DateTime(2026, 11, 16, 8, 0, 0, DateTimeKind.Utc));
         SecondExplorersSynagogueSquareSolvedInCurrentRound.RecordDiscovery(
             [1],
@@ -82,7 +82,7 @@ internal static class LocationChallengeAttemptSeed
             LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Id,
             WellKnownUsers.SecondExplorer,
             1,
-            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.SearchRadiusInMeters(30),
+            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Layout.SearchRadiusInMeters(30),
             new DateTime(2026, 11, 14, 9, 0, 0, DateTimeKind.Utc));
         SecondExplorersSynagogueCourtyardSolvedInFirstRound.RecordDiscovery(
             [1, 2],
@@ -94,7 +94,7 @@ internal static class LocationChallengeAttemptSeed
             LocationChallengeSeed.ArchivedDanubePark.Id,
             WellKnownUsers.Explorer,
             1,
-            LocationChallengeSeed.ArchivedDanubePark.SearchRadiusInMeters(40),
+            LocationChallengeSeed.ArchivedDanubePark.Layout.SearchRadiusInMeters(40),
             new DateTime(2026, 11, 13, 10, 0, 0, DateTimeKind.Utc));
 
         // Solved in the first round; the challenge was repeated, published again, and archived in its second round.
@@ -102,7 +102,7 @@ internal static class LocationChallengeAttemptSeed
             LocationChallengeSeed.ArchivedCathedralInSecondRoundSolvedInFirstRound.Id,
             WellKnownUsers.ThirdExplorer,
             1,
-            LocationChallengeSeed.ArchivedCathedralInSecondRoundSolvedInFirstRound.SearchRadiusInMeters(25),
+            LocationChallengeSeed.ArchivedCathedralInSecondRoundSolvedInFirstRound.Layout.SearchRadiusInMeters(25),
             new DateTime(2026, 11, 12, 14, 0, 0, DateTimeKind.Utc));
         ThirdExplorersCathedralSolvedInFirstRound.RecordDiscovery(
             [1, 2],

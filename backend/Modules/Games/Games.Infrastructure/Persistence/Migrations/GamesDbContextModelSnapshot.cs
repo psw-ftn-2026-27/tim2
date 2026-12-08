@@ -245,6 +245,58 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("SocialChallenges", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.TreasureHuntAttempts.TreasureHuntAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AbandonReason")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("AbandonedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AwardedXp")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CurrentChallengeIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("DeadlineAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("TreasureHuntId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "TreasureHuntId", "PlayerId" }, "IX_TreasureHuntAttempts_Completed")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Completed'");
+
+                    b.HasIndex(new[] { "TreasureHuntId", "PlayerId" }, "IX_TreasureHuntAttempts_InProgress")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'InProgress'");
+
+                    b.ToTable("TreasureHuntAttempts", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.TreasureHunts.TreasureHunt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -518,6 +570,99 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Window")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.TreasureHuntAttempts.TreasureHuntAttempt", b =>
+                {
+                    b.OwnsOne("Games.Domain.TreasureHuntAttempts.LocationChallengeProgress", "LocationChallengeProgress", b1 =>
+                        {
+                            b1.Property<Guid>("TreasureHuntAttemptId");
+
+                            b1.PrimitiveCollection<string>("DiscoveredPointNumbers")
+                                .IsRequired();
+
+                            b1.Property<int?>("SearchRadiusInMeters");
+
+                            b1.HasKey("TreasureHuntAttemptId");
+
+                            b1.ToTable("TreasureHuntAttempts", "games");
+
+                            b1
+                                .ToJson("LocationChallengeProgress")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TreasureHuntAttemptId");
+                        });
+
+                    b.OwnsOne("Games.Domain.TreasureHuntAttempts.QuizProgress", "QuizProgress", b1 =>
+                        {
+                            b1.Property<Guid>("TreasureHuntAttemptId");
+
+                            b1.Property<int>("AnsweredCount");
+
+                            b1.Property<int>("CorrectCount");
+
+                            b1.HasKey("TreasureHuntAttemptId");
+
+                            b1.ToTable("TreasureHuntAttempts", "games");
+
+                            b1
+                                .ToJson("QuizProgress")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TreasureHuntAttemptId");
+
+                            b1.OwnsOne("Games.Domain.TreasureHuntAttempts.QuizResult", "Result", b2 =>
+                                {
+                                    b2.Property<Guid>("QuizProgressTreasureHuntAttemptId");
+
+                                    b2.Property<int>("Correct");
+
+                                    b2.Property<int>("Total");
+
+                                    b2.HasKey("QuizProgressTreasureHuntAttemptId");
+
+                                    b2.ToTable("TreasureHuntAttempts", "games");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("QuizProgressTreasureHuntAttemptId");
+                                });
+
+                            b1.Navigation("Result");
+                        });
+
+                    b.OwnsMany("Games.Domain.TreasureHuntAttempts.SolvedChallenge", "SolvedChallenges", b1 =>
+                        {
+                            b1.Property<Guid>("TreasureHuntAttemptId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<int>("Index");
+
+                            b1.Property<DateTime>("SolvedAt");
+
+                            b1.HasKey("TreasureHuntAttemptId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TreasureHuntAttempts", "games");
+
+                            b1
+                                .ToJson("SolvedChallenges")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TreasureHuntAttemptId");
+                        });
+
+                    b.Navigation("LocationChallengeProgress")
+                        .IsRequired();
+
+                    b.Navigation("QuizProgress")
+                        .IsRequired();
+
+                    b.Navigation("SolvedChallenges");
                 });
 
             modelBuilder.Entity("Games.Domain.TreasureHunts.TreasureHunt", b =>
