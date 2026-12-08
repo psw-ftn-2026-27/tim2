@@ -55,9 +55,10 @@ public sealed class ShoppingQueries
             throw new NotFoundException($"Gift card {giftCardId} of buyer {buyerId} does not exist.");
         }
 
+        giftCard.EnsureUsableBy(buyerId, DateTime.UtcNow);
         var cart = await GetCartAsync(buyerId);
         var discount = giftCard.DiscountOn(cart.TotalPrice);
 
-        return new CartWithGiftCardDto(cart.TotalPrice, discount, cart.TotalPrice - discount, giftCard.Amount - discount);
+        return new CartWithGiftCardDto(cart.TotalPrice, discount, cart.TotalPrice - discount, giftCard.ForfeitedOn(cart.TotalPrice));
     }
 }

@@ -71,6 +71,36 @@ public class ShoppingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Explorer_sees_the_new_total_and_the_forfeited_part_of_their_own_gift_card()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var totalPrice = ShoppingCartSeed.ExplorersCartWithGalleryAndFortress.TotalPrice();
+        var giftCard = GiftCardSeed.SecondExplorerToExplorer;
+        var discount = Math.Min(giftCard.Amount, totalPrice);
+
+        var cart = await client.GetFromJsonAsync<CartWithGiftCardDto>($"/api/payment/shopping/cart/gift-cards/{giftCard.Id}", JsonOptions);
+
+        cart.Should().BeEquivalentTo(new CartWithGiftCardDto(totalPrice, discount, totalPrice - discount, giftCard.Amount - discount));
+    }
+
+    public static TheoryData<Guid> GiftCardsThatCannotBeUsed => new()
+    {
+        GiftCardSeed.SecondExplorerToExplorerUsed.Id,
+        GiftCardSeed.SecondExplorerToExplorerExpired.Id,
+    };
+
+    [Theory]
+    [MemberData(nameof(GiftCardsThatCannotBeUsed))]
+    public async Task Explorer_does_not_see_a_new_total_for_a_used_or_expired_gift_card(Guid giftCardId)
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync($"/api/payment/shopping/cart/gift-cards/{giftCardId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Explorer_does_not_see_the_discount_of_a_gift_card_sent_to_someone_else()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

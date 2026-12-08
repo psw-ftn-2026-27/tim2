@@ -133,6 +133,29 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Purchasing_with_a_gift_card_sent_to_someone_else_is_rejected_and_the_cart_the_balance_and_the_gift_card_stay_the_same()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var giftCard = GiftCardSeed.SecondExplorerToThirdExplorer;
+        int itemCount;
+        int balance;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            itemCount = arrangeContext.ShoppingCarts.Single(cart => cart.BuyerId == WellKnownUsers.Explorer).Items.Count;
+            balance = arrangeContext.Wallets.Single(wallet => wallet.UserId == WellKnownUsers.Explorer).Balance();
+        }
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(giftCard.Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.BuyerId == WellKnownUsers.Explorer).Items.Should().HaveCount(itemCount);
+        assertContext.Wallets.Single(wallet => wallet.UserId == WellKnownUsers.Explorer).Balance().Should().Be(balance);
+        assertContext.GiftCards.Single(card => card.Id == giftCard.Id)
+            .CurrentStatus(DateTime.UtcNow).Should().Be(GiftCardStatus.Valid);
+    }
+
+    [Fact]
     public async Task Purchasing_without_a_cart_is_rejected_and_creates_no_wallet()
     {
         var buyerId = Guid.NewGuid();

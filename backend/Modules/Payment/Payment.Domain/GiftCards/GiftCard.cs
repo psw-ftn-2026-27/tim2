@@ -58,6 +58,13 @@ public sealed class GiftCard : AggregateRoot
 
     public void Use(Guid buyerId, DateTime now)
     {
+        EnsureUsableBy(buyerId, now);
+
+        UsedAt = now;
+    }
+
+    public void EnsureUsableBy(Guid buyerId, DateTime now)
+    {
         if (buyerId != RecipientId)
         {
             throw new DomainException("Only the recipient of a gift card can use it.");
@@ -70,12 +77,15 @@ public sealed class GiftCard : AggregateRoot
         {
             throw new DomainException("The gift card has expired.");
         }
-
-        UsedAt = now;
     }
 
     public int DiscountOn(int totalPrice)
     {
         return Math.Min(Amount, totalPrice);
+    }
+
+    public int ForfeitedOn(int totalPrice)
+    {
+        return Amount - DiscountOn(totalPrice);
     }
 }

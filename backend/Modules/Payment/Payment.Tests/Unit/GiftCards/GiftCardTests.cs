@@ -123,6 +123,20 @@ public class GiftCardTests
         discount.Should().Be(expectedDiscount);
     }
 
+    [Theory]
+    [InlineData(120, 0)]
+    [InlineData(50, 0)]
+    [InlineData(30, 20)]
+    [InlineData(0, 50)]
+    public void Part_of_the_gift_card_above_the_price_is_forfeited(int totalPrice, int expectedForfeited)
+    {
+        var giftCard = CreateGiftCardForSecondExplorer();
+
+        var forfeited = giftCard.ForfeitedOn(totalPrice);
+
+        forfeited.Should().Be(expectedForfeited);
+    }
+
     private static GiftCard CreateGiftCardForSecondExplorer()
     {
         return new GiftCard(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer, 50, "Poruka", DateTime.UtcNow);

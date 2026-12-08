@@ -10,7 +10,7 @@ public sealed class CartCheckout
     {
         var totalPrice = cart.TotalPrice();
         var items = cart.Checkout(publishedTourIds);
-        if (giftCard is null)
+        if (giftCard is null || totalPrice == 0)
         {
             wallet.Purchase(items);
         }

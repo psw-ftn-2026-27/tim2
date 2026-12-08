@@ -23,9 +23,16 @@ export class Cart {
   // An empty giftCardId means "No gift card".
   protected readonly form = form(signal({ giftCardId: '' }));
 
+  // A gift card is offered only for a cart that costs something; an empty or free cart
+  // is bought without one.
+  protected readonly canUseGiftCard = computed(() => (this.cart.value()?.totalPrice ?? 0) > 0);
+  private readonly chosenGiftCardId = computed(() =>
+    this.canUseGiftCard() ? this.form.giftCardId().value() : '',
+  );
+
   // Asks for the new price only while a gift card is chosen.
   protected readonly cartWithGiftCard = httpResource<CartWithGiftCardDto>(() => {
-    const giftCardId = this.form.giftCardId().value();
+    const giftCardId = this.chosenGiftCardId();
     return giftCardId === '' ? undefined : `/api/payment/shopping/cart/gift-cards/${giftCardId}`;
   });
 
@@ -58,7 +65,7 @@ export class Cart {
     this.pending.set(true);
     this.purchased.set(false);
     this.purchaseError.set(null);
-    const giftCardId = this.form.giftCardId().value();
+    const giftCardId = this.chosenGiftCardId();
     try {
       await this.shopping.purchase({ giftCardId: giftCardId === '' ? null : giftCardId });
       this.purchased.set(true);

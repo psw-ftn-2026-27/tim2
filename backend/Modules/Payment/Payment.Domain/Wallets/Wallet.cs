@@ -57,6 +57,11 @@ public sealed class Wallet : AggregateRoot
 
     public void Purchase(IReadOnlyList<OrderItem> items, Guid giftCardId, int discount)
     {
+        if (discount <= 0 || discount > items.Sum(item => item.Price))
+        {
+            throw new DomainException("A gift card discount must be above 0 and at most the total price.");
+        }
+
         PurchaseItems(items, discount);
         _transactions.Add(new Transaction(giftCardId, "Gift card", discount));
     }

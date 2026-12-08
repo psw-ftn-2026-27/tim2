@@ -46,7 +46,7 @@ public sealed class CartPurchasingService
             throw new NotFoundException($"Cart of buyer {buyerId} does not exist.");
         }
 
-        var giftCard = await GetGiftCardAsync(dto.GiftCardId);
+        var giftCard = await GetGiftCardAsync(buyerId, dto.GiftCardId);
         var publishedTourIds = await GetPublishedTourIdsAsync(cart);
         var wallet = await _walletRepository.GetByUserIdAsync(buyerId);
         if (wallet is null)
@@ -63,17 +63,17 @@ public sealed class CartPurchasingService
         await _unitOfWork.SaveChangesAsync();
     }
 
-    private async Task<GiftCard?> GetGiftCardAsync(Guid? giftCardId)
+    private async Task<GiftCard?> GetGiftCardAsync(Guid buyerId, Guid? giftCardId)
     {
         if (giftCardId is null)
         {
             return null;
         }
 
-        var giftCard = await _giftCardRepository.GetByIdAsync(giftCardId.Value);
+        var giftCard = await _giftCardRepository.GetByIdAndRecipientAsync(giftCardId.Value, buyerId);
         if (giftCard is null)
         {
-            throw new NotFoundException($"Gift card {giftCardId} does not exist.");
+            throw new NotFoundException($"Gift card {giftCardId} of buyer {buyerId} does not exist.");
         }
         return giftCard;
     }

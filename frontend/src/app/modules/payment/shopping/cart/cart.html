@@ -48,24 +48,26 @@
 
     <p class="total">Total: <span class="amount">{{ cart.value()?.totalPrice ?? 0 }} EC</span></p>
 
-    @if (giftCards.isLoading()) {
-      <p>Loading your gift cards...</p>
-    } @else if (giftCards.error()) {
-      <p class="error">Could not load your gift cards.</p>
-    } @else if ((giftCards.value() ?? []).length === 0) {
-      <p class="meta">You have no gift cards.</p>
-    } @else {
-      <div class="field">
-        <label for="giftCardId">Gift card</label>
-        <select id="giftCardId" [formField]="form.giftCardId">
-          <option value="">No gift card</option>
-          @for (giftCard of giftCards.value() ?? []; track giftCard.id) {
-            <option [value]="giftCard.id">
-              {{ giftCard.amount }} EC, valid until {{ formatDate(giftCard.expiresAt) }}
-            </option>
-          }
-        </select>
-      </div>
+    @if (canUseGiftCard()) {
+      @if (giftCards.isLoading()) {
+        <p>Loading your gift cards...</p>
+      } @else if (giftCards.error()) {
+        <p class="error">Could not load your gift cards.</p>
+      } @else if ((giftCards.value() ?? []).length === 0) {
+        <p class="meta">You have no gift cards.</p>
+      } @else {
+        <div class="field">
+          <label for="giftCardId">Gift card</label>
+          <select id="giftCardId" [formField]="form.giftCardId">
+            <option value="">No gift card</option>
+            @for (giftCard of giftCards.value() ?? []; track giftCard.id) {
+              <option [value]="giftCard.id">
+                {{ giftCard.amount }} EC, valid until {{ formatDate(giftCard.expiresAt) }}
+              </option>
+            }
+          </select>
+        </div>
+      }
     }
 
     @if (cartWithGiftCard.isLoading()) {
