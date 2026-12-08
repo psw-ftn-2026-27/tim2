@@ -87,7 +87,7 @@ public class TreasureHuntAttemptTests
         var activation = () => attempt.ActivateLocationChallenge(LocationChallenges, FirstStart, 20, StartedAt.AddMinutes(5));
 
         activation.Should().Throw<DomainException>();
-        attempt.SearchRadiusInMeters.Should().BeNull();
+        attempt.LocationChallengeProgress.SearchRadiusInMeters.Should().BeNull();
     }
 
     [Fact]
@@ -123,5 +123,76 @@ public class TreasureHuntAttemptTests
 
         answer.Should().Throw<DomainException>();
         attempt.QuizProgress.AnsweredCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void Quiz_question_cannot_be_answered_out_of_order()
+    {
+        var attempt = CreateAttempt();
+
+        var answer = () => attempt.AnswerQuizQuestion(1, true, 2, StartedAt.AddMinutes(1));
+
+        answer.Should().Throw<DomainException>();
+        attempt.QuizProgress.AnsweredCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void Failed_quiz_does_not_accept_another_answer_before_it_is_retried()
+    {
+        var attempt = CreateAttemptWithFailedQuiz();
+
+        var answer = () => attempt.AnswerQuizQuestion(0, true, 2, StartedAt.AddMinutes(3));
+
+        answer.Should().Throw<DomainException>();
+        attempt.QuizProgress.Result.Should().Be(new QuizResult(0, 2));
+    }
+
+    [Fact]
+    public void Activated_location_challenge_cannot_be_activated_again()
+    {
+        var attempt = CreateAttemptWithLastChallengeActivated();
+        var searchRadius = attempt.LocationChallengeProgress.SearchRadiusInMeters;
+
+        var activation = () => attempt.ActivateLocationChallenge(LocationChallenges, SecondStart, 50, StartedAt.AddMinutes(35));
+
+        activation.Should().Throw<DomainException>();
+        attempt.LocationChallengeProgress.SearchRadiusInMeters.Should().Be(searchRadius);
+    }
+
+    [Fact]
+    public void Location_challenge_cannot_be_activated_outside_the_activation_range_of_its_start()
+    {
+        var attempt = CreateAttempt();
+        attempt.AnswerQuizQuestion(0, true, 1, StartedAt.AddMinutes(1));
+
+        var activation = () => attempt.ActivateLocationChallenge(LocationChallenges, FirstPoint, 20, StartedAt.AddMinutes(10));
+
+        activation.Should().Throw<DomainException>();
+        attempt.LocationChallengeProgress.SearchRadiusInMeters.Should().BeNull();
+    }
+
+    [Fact]
+    public void Position_cannot_be_checked_before_the_location_challenge_is_activated()
+    {
+        var attempt = CreateAttempt();
+        attempt.AnswerQuizQuestion(0, true, 1, StartedAt.AddMinutes(1));
+
+        var check = () => attempt.DiscoverPoints(LocationChallenges, FirstPoint, TreasureHuntXp, StartedAt.AddMinutes(10));
+
+        check.Should().Throw<DomainException>();
+        attempt.CurrentChallengeIndex.Should().Be(1);
+    }
+
+    [Fact]
+    public void Check_without_hidden_points_in_range_leaves_the_challenge_and_the_deadline_unchanged()
+    {
+        var attempt = CreateAttemptWithLastChallengeActivated();
+        var deadline = attempt.DeadlineAt;
+
+        attempt.DiscoverPoints(LocationChallenges, SecondStart, TreasureHuntXp, StartedAt.AddMinutes(35));
+
+        attempt.LocationChallengeProgress.DiscoveredPointNumbers.Should().BeEmpty();
+        attempt.CurrentChallengeIndex.Should().Be(2);
+        attempt.DeadlineAt.Should().Be(deadline);
     }
 }

@@ -22,10 +22,8 @@ public sealed class TreasureHuntAttempt : AggregateRoot
     public DateTime DeadlineAt { get; private set; }
     public IReadOnlyList<SolvedChallenge> SolvedChallenges => _solvedChallenges;
     public QuizProgress QuizProgress { get; private set; }
-    // Set when the current location challenge is activated, and cleared when the attempt moves to the next challenge.
-    public int? SearchRadiusInMeters { get; private set; }
-    // Ordinal numbers of the discovered hidden points of the current location challenge, counted from 1.
-    public List<int> DiscoveredPointNumbers { get; private set; }
+    // Cleared when the attempt moves to the next challenge.
+    public LocationChallengeProgress LocationChallengeProgress { get; private set; }
     public DateTime? CompletedAt { get; private set; }
     public DateTime? AbandonedAt { get; private set; }
     public int? AwardedXp { get; private set; }
@@ -33,7 +31,7 @@ public sealed class TreasureHuntAttempt : AggregateRoot
     private TreasureHuntAttempt()
     {
         QuizProgress = null!;
-        DiscoveredPointNumbers = null!;
+        LocationChallengeProgress = null!;
     }
 
     // Starting the treasure hunt activates its quiz, so the start is also the moment the first challenge is activated.
@@ -47,7 +45,7 @@ public sealed class TreasureHuntAttempt : AggregateRoot
         CurrentChallengeIndex = 0;
         DeadlineAt = startedAt + TimeToSolveNextChallenge;
         QuizProgress = QuizProgress.NotStarted();
-        DiscoveredPointNumbers = [];
+        LocationChallengeProgress = LocationChallengeProgress.NotActivated();
     }
 
     // An attempt whose deadline passed counts as abandoned, even before the Abandoned status is written.
@@ -91,31 +89,17 @@ public sealed class TreasureHuntAttempt : AggregateRoot
     {
         EnsureIsInProgress(now);
         var layout = CurrentLayout(locationChallenges);
-        if (SearchRadiusInMeters is not null)
-        {
-            throw new DomainException("You have already activated this location challenge.");
-        }
-        if (!layout.IsWithinActivationRange(position))
-        {
-            throw new DomainException($"You are outside the activation range. Come within {HiddenPointLayout.ActivationRangeInMeters} m of the start location to activate it.");
-        }
 
-        SearchRadiusInMeters = layout.SearchRadiusInMeters(extraRadiusInMeters);
+        LocationChallengeProgress = LocationChallengeProgress.Activate(layout, position, extraRadiusInMeters);
     }
 
-    // A check without points in range is an ordinary miss, not an error, so it leaves the attempt unchanged.
     public void DiscoverPoints(IReadOnlyList<HuntLocationChallenge> locationChallenges, Location position, int treasureHuntXp, DateTime now)
     {
         EnsureIsInProgress(now);
         var layout = CurrentLayout(locationChallenges);
-        if (SearchRadiusInMeters is null)
-        {
-            throw new DomainException("Activate this location challenge before you check your position.");
-        }
 
-        var newNumbers = layout.PointNumbersWithinDiscoveryRange(position).Except(DiscoveredPointNumbers).ToList();
-        DiscoveredPointNumbers.AddRange(newNumbers);
-        if (DiscoveredPointNumbers.Count == layout.HiddenPoints.Count)
+        LocationChallengeProgress = LocationChallengeProgress.WithDiscoveriesAt(layout, position);
+        if (LocationChallengeProgress.IsSolved(layout))
         {
             SolveCurrentChallenge(now);
             CompleteIfLastChallengeSolved(locationChallenges.Count, treasureHuntXp, now);
@@ -179,8 +163,7 @@ public sealed class TreasureHuntAttempt : AggregateRoot
         _solvedChallenges.Add(new SolvedChallenge(CurrentChallengeIndex, now));
         CurrentChallengeIndex++;
         DeadlineAt = now + TimeToSolveNextChallenge;
-        SearchRadiusInMeters = null;
-        DiscoveredPointNumbers.Clear();
+        LocationChallengeProgress = LocationChallengeProgress.NotActivated();
     }
 
     // The quiz is challenge 0, so the last location challenge is solved when the index moves past the count.

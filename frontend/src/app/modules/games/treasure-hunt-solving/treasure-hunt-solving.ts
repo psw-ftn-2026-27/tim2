@@ -25,7 +25,7 @@ export class TreasureHuntSolving {
   // No coordinates are sent: the server reads the saved position itself.
   async activateLocationChallenge(id: string): Promise<void> {
     await firstValueFrom(
-      this.http.post<void>(`${TREASURE_HUNTS_URL}/${id}/location-challenge-activation`, null),
+      this.http.post<void>(`${TREASURE_HUNTS_URL}/${id}/activate`, null),
     );
   }
 

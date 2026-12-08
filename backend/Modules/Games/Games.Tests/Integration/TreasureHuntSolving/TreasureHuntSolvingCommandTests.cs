@@ -15,10 +15,11 @@ public class TreasureHuntSolvingCommandTests : BaseIntegrationTest
     public TreasureHuntSolvingCommandTests(GamesApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task Player_in_the_quiz_range_starts_a_published_treasure_hunt_and_an_attempt_in_progress_with_a_twenty_four_hour_deadline_is_stored()
+    public async Task Player_whose_attempt_expired_starts_the_treasure_hunt_again_and_the_old_attempt_is_stored_as_expired_next_to_a_new_one_in_progress()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
         var treasureHunt = TreasureHuntSeed.PublishedSynagogueTrail;
+        var expiredAttempt = TreasureHuntAttemptSeed.ThirdExplorersSynagogueTrailPastItsDeadline;
 
         var response = await client.PostAsync($"/api/games/treasure-hunts/{treasureHunt.Id}/start", null);
 
@@ -28,9 +29,12 @@ public class TreasureHuntSolvingCommandTests : BaseIntegrationTest
             attempt.TreasureHuntId == treasureHunt.Id
             && attempt.PlayerId == WellKnownUsers.ThirdExplorer
             && attempt.Status == TreasureHuntAttemptStatus.InProgress);
-        stored.Id.Should().NotBe(TreasureHuntAttemptSeed.ThirdExplorersSynagogueTrailPastItsDeadline.Id);
+        stored.Id.Should().NotBe(expiredAttempt.Id);
         stored.CurrentChallengeIndex.Should().Be(0);
         stored.DeadlineAt.Should().Be(stored.StartedAt.AddHours(24));
+        var expired = assertContext.TreasureHuntAttempts.Single(attempt => attempt.Id == expiredAttempt.Id);
+        expired.Status.Should().Be(TreasureHuntAttemptStatus.Abandoned);
+        expired.AbandonReason.Should().Be(TreasureHuntAbandonReason.Expired);
     }
 
     [Fact]
@@ -219,12 +223,12 @@ public class TreasureHuntSolvingCommandTests : BaseIntegrationTest
         var attempt = TreasureHuntAttemptSeed.SecondExplorersKalemegdanTrailAfterSolvedQuiz;
         var layout = TreasureHuntSeed.PublishedKalemegdanTrail.LocationChallenges[0].Layout;
 
-        var response = await client.PostAsync($"/api/games/treasure-hunts/{attempt.TreasureHuntId}/location-challenge-activation", null);
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{attempt.TreasureHuntId}/activate", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.TreasureHuntAttempts.Single(saved => saved.Id == attempt.Id);
-        stored.SearchRadiusInMeters.Should().BeInRange(layout.SearchRadiusInMeters(0), layout.SearchRadiusInMeters(100));
+        stored.LocationChallengeProgress.SearchRadiusInMeters.Should().BeInRange(layout.SearchRadiusInMeters(0), layout.SearchRadiusInMeters(100));
     }
 
     [Fact]
@@ -233,7 +237,7 @@ public class TreasureHuntSolvingCommandTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var treasureHunt = TreasureHuntSeed.PublishedKalemegdanTrail;
 
-        var response = await client.PostAsync($"/api/games/treasure-hunts/{treasureHunt.Id}/location-challenge-activation", null);
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{treasureHunt.Id}/activate", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
@@ -247,11 +251,11 @@ public class TreasureHuntSolvingCommandTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
         var attempt = TreasureHuntAttemptSeed.ThirdExplorersRetiredCityParkAtQuiz;
 
-        var response = await client.PostAsync($"/api/games/treasure-hunts/{attempt.TreasureHuntId}/location-challenge-activation", null);
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{attempt.TreasureHuntId}/activate", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
-        assertContext.TreasureHuntAttempts.Single(saved => saved.Id == attempt.Id).SearchRadiusInMeters.Should().BeNull();
+        assertContext.TreasureHuntAttempts.Single(saved => saved.Id == attempt.Id).LocationChallengeProgress.SearchRadiusInMeters.Should().BeNull();
     }
 
     [Fact]
@@ -259,7 +263,7 @@ public class TreasureHuntSolvingCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsync($"/api/games/treasure-hunts/{TreasureHuntSeed.PublishedKalemegdanTrail.Id}/location-challenge-activation", null);
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{TreasureHuntSeed.PublishedKalemegdanTrail.Id}/activate", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -269,7 +273,7 @@ public class TreasureHuntSolvingCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
-        var response = await client.PostAsync($"/api/games/treasure-hunts/{TreasureHuntSeed.PublishedKalemegdanTrail.Id}/location-challenge-activation", null);
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{TreasureHuntSeed.PublishedKalemegdanTrail.Id}/activate", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -316,7 +320,7 @@ public class TreasureHuntSolvingCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.TreasureHuntAttempts.Single(saved => saved.Id == attempt.Id);
         stored.CurrentChallengeIndex.Should().Be(0);
-        stored.DiscoveredPointNumbers.Should().BeEmpty();
+        stored.LocationChallengeProgress.DiscoveredPointNumbers.Should().BeEmpty();
     }
 
     [Fact]

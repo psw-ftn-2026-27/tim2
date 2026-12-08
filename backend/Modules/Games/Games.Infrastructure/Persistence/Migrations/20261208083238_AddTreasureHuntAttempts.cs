@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -25,11 +24,10 @@ namespace Games.Infrastructure.Persistence.Migrations
                     StartedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     CurrentChallengeIndex = table.Column<int>(type: "integer", nullable: false),
                     DeadlineAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    SearchRadiusInMeters = table.Column<int>(type: "integer", nullable: true),
-                    DiscoveredPointNumbers = table.Column<List<int>>(type: "integer[]", nullable: false),
                     CompletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     AbandonedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     AwardedXp = table.Column<int>(type: "integer", nullable: true),
+                    LocationChallengeProgress = table.Column<string>(type: "jsonb", nullable: false),
                     QuizProgress = table.Column<string>(type: "jsonb", nullable: false),
                     SolvedChallenges = table.Column<string>(type: "jsonb", nullable: true)
                 },

@@ -41,7 +41,7 @@ public sealed class TreasureHuntSolvingController : ControllerBase
         return NoContent();
     }
 
-    [HttpPost("{id:guid}/location-challenge-activation")]
+    [HttpPost("{id:guid}/activate")]
     public async Task<ActionResult> ActivateLocationChallenge(Guid id)
     {
         await _solvingService.ActivateLocationChallengeAsync(id, User.GetUserId());

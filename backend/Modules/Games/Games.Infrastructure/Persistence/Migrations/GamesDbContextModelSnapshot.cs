@@ -270,15 +270,8 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("DeadlineAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.PrimitiveCollection<List<int>>("DiscoveredPointNumbers")
-                        .IsRequired()
-                        .HasColumnType("integer[]");
-
                     b.Property<Guid>("PlayerId")
                         .HasColumnType("uuid");
-
-                    b.Property<int?>("SearchRadiusInMeters")
-                        .HasColumnType("integer");
 
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("timestamp with time zone");
@@ -581,6 +574,27 @@ namespace Games.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Games.Domain.TreasureHuntAttempts.TreasureHuntAttempt", b =>
                 {
+                    b.OwnsOne("Games.Domain.TreasureHuntAttempts.LocationChallengeProgress", "LocationChallengeProgress", b1 =>
+                        {
+                            b1.Property<Guid>("TreasureHuntAttemptId");
+
+                            b1.PrimitiveCollection<string>("DiscoveredPointNumbers")
+                                .IsRequired();
+
+                            b1.Property<int?>("SearchRadiusInMeters");
+
+                            b1.HasKey("TreasureHuntAttemptId");
+
+                            b1.ToTable("TreasureHuntAttempts", "games");
+
+                            b1
+                                .ToJson("LocationChallengeProgress")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TreasureHuntAttemptId");
+                        });
+
                     b.OwnsOne("Games.Domain.TreasureHuntAttempts.QuizProgress", "QuizProgress", b1 =>
                         {
                             b1.Property<Guid>("TreasureHuntAttemptId");
@@ -641,6 +655,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("TreasureHuntAttemptId");
                         });
+
+                    b.Navigation("LocationChallengeProgress")
+                        .IsRequired();
 
                     b.Navigation("QuizProgress")
                         .IsRequired();

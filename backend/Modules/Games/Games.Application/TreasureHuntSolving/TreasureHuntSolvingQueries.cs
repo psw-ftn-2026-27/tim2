@@ -59,8 +59,9 @@ public sealed class TreasureHuntSolvingQueries
         {
             return TreasureHuntProgressPhase.InProgress;
         }
-        // Still stored as in progress after its deadline, or already marked as expired by a new start that failed later.
-        return attempt.Status == TreasureHuntAttemptStatus.InProgress || attempt.AbandonReason == TreasureHuntAbandonReason.Expired
+        // Still stored as in progress after its deadline. An attempt marked as expired is never the latest one, because
+        // only a new start marks it, and that start stores the new attempt in the same save.
+        return attempt.Status == TreasureHuntAttemptStatus.InProgress
             ? TreasureHuntProgressPhase.Expired
             : TreasureHuntProgressPhase.NotStarted;
     }
@@ -152,7 +153,7 @@ public sealed class TreasureHuntSolvingQueries
         return new ActiveLocationChallengeDto(
             attempt.CurrentChallengeIndex,
             new LocationDto(startLocation.Latitude, startLocation.Longitude),
-            attempt.SearchRadiusInMeters,
-            attempt.DiscoveredPointNumbers.ToList());
+            attempt.LocationChallengeProgress.SearchRadiusInMeters,
+            attempt.LocationChallengeProgress.DiscoveredPointNumbers.ToList());
     }
 }

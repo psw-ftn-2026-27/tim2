@@ -34,5 +34,8 @@ internal static class TreasureHuntAttemptConfiguration
             quizProgress.OwnsOne(progress => progress.Result);
         });
         builder.Navigation(attempt => attempt.QuizProgress).IsRequired();
+
+        builder.OwnsOne(attempt => attempt.LocationChallengeProgress, progress => progress.ToJson());
+        builder.Navigation(attempt => attempt.LocationChallengeProgress).IsRequired();
     }
 }

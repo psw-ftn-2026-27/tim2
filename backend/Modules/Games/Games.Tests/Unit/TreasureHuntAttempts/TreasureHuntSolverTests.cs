@@ -103,4 +103,21 @@ public class TreasureHuntSolverTests
         attempt.CurrentChallengeIndex.Should().Be(1);
         attempt.SolvedChallenges.Should().ContainSingle(solved => solved.Index == 0);
     }
+
+    // The quiz has one question with two answer options.
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(1, 0)]
+    [InlineData(0, -1)]
+    [InlineData(0, 2)]
+    public void Answer_to_a_question_or_an_option_the_quiz_does_not_have_is_rejected(int questionIndex, int optionIndex)
+    {
+        var treasureHunt = CreatePublishedTreasureHunt();
+        var attempt = new TreasureHuntAttempt(treasureHunt.Id, _playerId, Now.AddHours(-1));
+
+        var answer = () => _solver.AnswerQuestion(treasureHunt, attempt, questionIndex, optionIndex, Now);
+
+        answer.Should().Throw<DomainException>();
+        attempt.QuizProgress.AnsweredCount.Should().Be(0);
+    }
 }

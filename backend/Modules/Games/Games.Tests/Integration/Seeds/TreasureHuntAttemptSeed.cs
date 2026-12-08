@@ -12,6 +12,7 @@ internal static class TreasureHuntAttemptSeed
     public static readonly TreasureHuntAttempt ExplorersNorthTrailWithLastChallengeActivated;
     public static readonly TreasureHuntAttempt SecondExplorersKalemegdanTrailAfterSolvedQuiz;
     public static readonly TreasureHuntAttempt ThirdExplorersRetiredCityParkAtQuiz;
+    public static readonly TreasureHuntAttempt SecondExplorersCompletedFortress;
 
     static TreasureHuntAttemptSeed()
     {
@@ -53,11 +54,26 @@ internal static class TreasureHuntAttemptSeed
             TreasureHuntSeed.RetiredCityPark.Id,
             WellKnownUsers.ThirdExplorer,
             DateTime.UtcNow.AddHours(-1));
+
+        // Started three days ago and completed 95 minutes later, standing on each start location and then on each hidden point.
+        SecondExplorersCompletedFortress = new(
+            TreasureHuntSeed.PublishedFortress.Id,
+            WellKnownUsers.SecondExplorer,
+            DateTime.UtcNow.AddDays(-3));
+        SecondExplorersCompletedFortress.AnswerQuizQuestion(0, true, 1, DateTime.UtcNow.AddDays(-3).AddMinutes(5));
+        SecondExplorersCompletedFortress.ActivateLocationChallenge(
+            TreasureHuntSeed.PublishedFortress.LocationChallenges, new Location(45.2530, 19.8640), 20, DateTime.UtcNow.AddDays(-3).AddMinutes(20));
+        SecondExplorersCompletedFortress.DiscoverPoints(
+            TreasureHuntSeed.PublishedFortress.LocationChallenges, new Location(45.2539, 19.8640), TreasureHuntSeed.PublishedFortress.Xp, DateTime.UtcNow.AddDays(-3).AddMinutes(40));
+        SecondExplorersCompletedFortress.ActivateLocationChallenge(
+            TreasureHuntSeed.PublishedFortress.LocationChallenges, new Location(45.2515, 19.8650), 20, DateTime.UtcNow.AddDays(-3).AddMinutes(70));
+        SecondExplorersCompletedFortress.DiscoverPoints(
+            TreasureHuntSeed.PublishedFortress.LocationChallenges, new Location(45.2506, 19.8650), TreasureHuntSeed.PublishedFortress.Xp, DateTime.UtcNow.AddDays(-3).AddMinutes(95));
     }
 
     public static TreasureHuntAttempt[] All =>
     [
         ThirdExplorersSynagogueTrailPastItsDeadline, SecondExplorersSynagogueTrailWithFailedQuiz, ExplorersNorthTrailWithLastChallengeActivated,
-        SecondExplorersKalemegdanTrailAfterSolvedQuiz, ThirdExplorersRetiredCityParkAtQuiz
+        SecondExplorersKalemegdanTrailAfterSolvedQuiz, ThirdExplorersRetiredCityParkAtQuiz, SecondExplorersCompletedFortress
     ];
 }
