@@ -35,6 +35,19 @@ public class DiscountManagementQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task My_discounts_show_the_last_day_each_one_applies()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var endedEarly = DiscountSeed.ExplorerEndedEarlyBridges;
+        var scheduled = DiscountSeed.ExplorerScheduledVineyards;
+
+        var discounts = (await client.GetFromJsonAsync<List<DiscountDto>>("/api/payment/discounts", JsonOptions))!;
+
+        discounts.Single(discount => discount.Id == endedEarly.Id).LastDay.Should().Be(endedEarly.AppliedPeriod().EndsOn);
+        discounts.Single(discount => discount.Id == scheduled.Id).LastDay.Should().Be(scheduled.Period.EndsOn);
+    }
+
+    [Fact]
     public async Task An_ended_discount_shows_the_sales_during_it_and_in_the_same_number_of_days_before_it()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
@@ -48,8 +61,8 @@ public class DiscountManagementQueryTests : BaseIntegrationTest
         var discounts = (await client.GetFromJsonAsync<List<DiscountDto>>("/api/payment/discounts", JsonOptions))!;
 
         discounts.Single(discount => discount.Id == ended.Id).Sales.Should().Be(new DiscountSalesDto(
-            bridgesPurchaseDays.Count(comparison.During.Contains),
-            bridgesPurchaseDays.Count(comparison.Before.Contains)));
+            bridgesPurchaseDays.Count(day => comparison.During.StartsOn <= day && day <= comparison.During.EndsOn),
+            bridgesPurchaseDays.Count(day => comparison.Before.StartsOn <= day && day <= comparison.Before.EndsOn)));
     }
 
     [Fact]

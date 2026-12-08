@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Payment.Application.DiscountManagement;
 using Payment.Application.Discounts;
 using Payment.Domain.Discounts;
-using Shared.Domain;
 
 namespace Payment.Infrastructure.Persistence.Discounts;
 
@@ -15,8 +14,8 @@ internal sealed class DiscountReadRepository : IDiscountReadRepository
         _dbContext = dbContext;
     }
 
-    // Product names are filled in by the queries class; the status mirrors Discount.Status:
-    // a discount ended early no longer applies from the day it was ended.
+    // Product names are filled in by the queries class. The status and the last day mirror
+    // Discount.Status and AppliedPeriod(): a discount ended early no longer applies from the day it was ended.
     public Task<List<DiscountDto>> GetByOwnerAsync(Guid ownerId, DateOnly today)
     {
         return _dbContext.Discounts
@@ -34,29 +33,25 @@ internal sealed class DiscountReadRepository : IDiscountReadRepository
                 discount.Products
                     .Select(product => new DiscountProductDto(product.ProductEntityId, string.Empty))
                     .ToList(),
+                discount.EndedOn != null ? discount.EndedOn.Value.AddDays(-1) : discount.Period.EndsOn,
                 null))
             .ToListAsync();
     }
 
-    // The page lists tours, so it is paged over products, not discounts. Products live in a JSON
-    // column the database cannot unnest, so the active discounts are projected to their percent and
-    // products in one query and the products are flattened, ordered and paged here; a discount lasts
-    // at most two weeks, so the active ones stay few. Ties in the percent are ordered by product ID
-    // so that paging stays stable; names live in another module.
-    public async Task<PageResult<ActiveDiscountDto>> GetActiveAsync(DateOnly today, bool biggestFirst, int page, int pageSize)
+    // Every product on discount today with the percent of its discount. Products live in a JSON
+    // column: the database can search it (see GetActiveForProductAsync) but cannot unnest it, so the
+    // active discounts are projected in one query and their products are flattened here. A discount
+    // lasts at most two weeks, so the active ones stay few.
+    public async Task<List<ActiveDiscountDto>> GetActiveAsync(DateOnly today)
     {
         var discounts = await ActiveOn(today)
             .AsNoTracking()
             .Select(discount => new { discount.Percent, discount.Products })
             .ToListAsync();
-        var products = discounts
+
+        return discounts
             .SelectMany(discount => discount.Products.Select(product => new ActiveDiscountDto(product.ProductEntityId, discount.Percent)))
             .ToList();
-        var ordered = biggestFirst
-            ? products.OrderByDescending(product => product.DiscountPercent).ThenBy(product => product.ProductEntityId)
-            : products.OrderBy(product => product.DiscountPercent).ThenBy(product => product.ProductEntityId);
-
-        return new PageResult<ActiveDiscountDto>(ordered.Skip((page - 1) * pageSize).Take(pageSize).ToList(), products.Count);
     }
 
     // A product is in at most one discount at a time, because overlapping discounts are rejected.

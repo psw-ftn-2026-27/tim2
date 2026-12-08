@@ -72,18 +72,6 @@ public class DiscountPeriodTests
         period.DurationDays().Should().Be(7);
     }
 
-    [Theory]
-    [InlineData(-1, false)]
-    [InlineData(0, true)]
-    [InlineData(5, true)]
-    [InlineData(6, false)]
-    public void Period_contains_its_days_and_no_others(int daysFromStart, bool expected)
-    {
-        var period = new DiscountPeriod(Tomorrow, Tomorrow.AddDays(5), Today);
-
-        period.Contains(Tomorrow.AddDays(daysFromStart)).Should().Be(expected);
-    }
-
     [Fact]
     public void Days_before_a_period_are_as_many_as_it_lasts_and_end_the_day_before_it_starts()
     {

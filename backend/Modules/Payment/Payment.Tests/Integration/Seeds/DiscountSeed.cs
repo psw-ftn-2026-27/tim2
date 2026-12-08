@@ -12,6 +12,7 @@ internal static class DiscountSeed
     public static readonly Discount ExplorerEndedEarlyBridges;
     public static readonly Discount SecondExplorerScheduledLakeside;
     public static readonly Discount SecondExplorerActiveMountain;
+    public static readonly Discount SecondExplorerActiveSynagogue;
     // The tour was archived after the discount was made; the discount stays, the tour cannot be bought.
     public static readonly Discount ExplorerActiveArchivedCastle;
 
@@ -31,8 +32,11 @@ internal static class DiscountSeed
 
         SecondExplorerActiveMountain = new(WellKnownUsers.SecondExplorer, [new DiscountedProduct(TourSeed.PublishedExpensiveMountain.Id, TourSeed.PublishedExpensiveMountain.AuthorId)], 25, new DiscountPeriod(today, today.AddDays(3), today));
 
+        // The same percent as the Mountain discount, so the two are told apart by name.
+        SecondExplorerActiveSynagogue = new(WellKnownUsers.SecondExplorer, [new DiscountedProduct(TourSeed.PublishedSynagogueWithSecretOnVisibleKeyPoint.Id, TourSeed.PublishedSynagogueWithSecretOnVisibleKeyPoint.AuthorId)], 25, new DiscountPeriod(today, today.AddDays(3), today));
+
         ExplorerActiveArchivedCastle = new(WellKnownUsers.Explorer, [new DiscountedProduct(TourSeed.ArchivedCastle.Id, TourSeed.ArchivedCastle.AuthorId)], 5, new DiscountPeriod(today, today.AddDays(3), today));
     }
 
-    public static Discount[] All => [ExplorerScheduledVineyards, ExplorerActiveMonasteries, ExplorerEndedEarlyBridges, SecondExplorerScheduledLakeside, SecondExplorerActiveMountain, ExplorerActiveArchivedCastle];
+    public static Discount[] All => [ExplorerScheduledVineyards, ExplorerActiveMonasteries, ExplorerEndedEarlyBridges, SecondExplorerScheduledLakeside, SecondExplorerActiveMountain, SecondExplorerActiveSynagogue, ExplorerActiveArchivedCastle];
 }

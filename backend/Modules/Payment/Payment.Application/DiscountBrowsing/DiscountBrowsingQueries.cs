@@ -16,17 +16,27 @@ public sealed class DiscountBrowsingQueries
         _explorationApi = explorationApi;
     }
 
-    // One page of the tours on discount today. A tour that is no longer published is left out,
-    // because it cannot be bought. Each tour of the page is asked from Exploration one by one until
-    // its contract offers a lookup by several IDs, so a page costs at most pageSize calls.
+    // The tours on discount today, biggest or smallest discount first and by name within the same
+    // percent, one page at a time. A tour that is no longer published cannot be bought, so it is
+    // left out before the page and the total are taken.
     public async Task<PageResult<DiscountedTourDto>> GetDiscountedToursAsync(bool biggestFirst, int page, int pageSize)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
-        var discounts = await _discountReadRepository.GetActiveAsync(DiscountCalendar.Today(), biggestFirst, page, pageSize);
+        var tours = await GetPublishedDiscountedToursAsync();
+        var ordered = biggestFirst
+            ? tours.OrderByDescending(tour => tour.DiscountPercent).ThenBy(tour => tour.Name)
+            : tours.OrderBy(tour => tour.DiscountPercent).ThenBy(tour => tour.Name);
 
+        return new PageResult<DiscountedTourDto>(ordered.Skip((page - 1) * pageSize).Take(pageSize).ToList(), tours.Count);
+    }
+
+    // Each product is asked from Exploration one by one until its contract offers a lookup by
+    // several IDs; a discount lasts at most two weeks, so the products on discount stay few.
+    private async Task<List<DiscountedTourDto>> GetPublishedDiscountedToursAsync()
+    {
         var tours = new List<DiscountedTourDto>();
-        foreach (var discount in discounts.Items)
+        foreach (var discount in await _discountReadRepository.GetActiveAsync(DiscountCalendar.Today()))
         {
             var tour = await _explorationApi.GetPublishedTourAsync(discount.ProductEntityId);
             if (tour is not null)
@@ -35,6 +45,6 @@ public sealed class DiscountBrowsingQueries
             }
         }
 
-        return new PageResult<DiscountedTourDto>(tours, discounts.TotalCount);
+        return tours;
     }
 }

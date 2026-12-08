@@ -37,11 +37,6 @@ public sealed record DiscountPeriod
         return EndsOn.DayNumber - StartsOn.DayNumber + 1;
     }
 
-    public bool Contains(DateOnly day)
-    {
-        return StartsOn <= day && day <= EndsOn;
-    }
-
     // The same number of days right before this period, ending the day before it starts.
     public DiscountPeriod DaysBefore()
     {

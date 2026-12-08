@@ -249,7 +249,7 @@ public class DiscountTests
     [InlineData(25, 3000, 2250)]
     [InlineData(33, 100, 67)]
     [InlineData(99, 1, 1)]
-    public void Discount_applies_its_percent_to_a_price_rounding_down_to_whole_credits(int percent, int price, int expected)
+    public void Discount_applies_its_percent_cutting_the_discount_amount_to_whole_credits(int percent, int price, int expected)
     {
         var discount = CreateDiscount([OwnProduct(TourId)], percent, Tomorrow, Tomorrow.AddDays(3));
 

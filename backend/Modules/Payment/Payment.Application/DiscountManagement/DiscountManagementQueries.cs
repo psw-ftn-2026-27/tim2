@@ -1,6 +1,5 @@
 using Exploration.Contracts;
 using Payment.Application.Discounts;
-using Payment.Application.PurchaseViewing;
 using Payment.Application.TourPurchaseTokens;
 using Payment.Domain.Discounts;
 
@@ -46,36 +45,26 @@ public sealed class DiscountManagementQueries
             .ToList();
     }
 
-    // Which days count is the aggregate's to say, so the owner's discounts are loaded for it; the
-    // purchases of their products over all those days are then read in one query and counted here.
+    // Which days count is the aggregate's to say, so the owner's discounts are loaded for it. The
+    // purchases of each window are then counted in the database: two counts per ended discount,
+    // each over at most two weeks of that discount's products.
     private async Task<Dictionary<Guid, DiscountSalesDto>> CountSalesAsync(Guid ownerId, DateOnly today)
     {
-        var discounts = await _discountRepository.GetByOwnerAsync(ownerId);
-        var comparisons = discounts
-            .Select(discount => (Discount: discount, Comparison: discount.SalesComparison(today)))
-            .Where(pair => pair.Comparison is not null)
-            .ToList();
-        if (comparisons.Count == 0)
+        var sales = new Dictionary<Guid, DiscountSalesDto>();
+        foreach (var discount in await _discountRepository.GetByOwnerAsync(ownerId))
         {
-            return [];
+            var comparison = discount.SalesComparison(today);
+            if (comparison is null)
+            {
+                continue;
+            }
+
+            var tourIds = discount.Products.Select(product => product.ProductEntityId).ToList();
+            sales[discount.Id] = new DiscountSalesDto(
+                await _tokenReadRepository.CountPurchasesAsync(tourIds, comparison.During.StartsOn, comparison.During.EndsOn),
+                await _tokenReadRepository.CountPurchasesAsync(tourIds, comparison.Before.StartsOn, comparison.Before.EndsOn));
         }
 
-        var tourIds = comparisons.SelectMany(pair => pair.Discount.Products.Select(product => product.ProductEntityId)).Distinct().ToList();
-        var from = comparisons.Min(pair => pair.Comparison!.Before.StartsOn);
-        var to = comparisons.Max(pair => pair.Comparison!.During.EndsOn);
-        var purchases = await _tokenReadRepository.GetPurchasesOfToursAsync(tourIds, from, to);
-
-        return comparisons.ToDictionary(
-            pair => pair.Discount.Id,
-            pair => new DiscountSalesDto(
-                CountPurchases(purchases, pair.Discount, pair.Comparison!.During),
-                CountPurchases(purchases, pair.Discount, pair.Comparison.Before)));
-    }
-
-    private static int CountPurchases(List<PurchasedTourDto> purchases, Discount discount, DiscountPeriod period)
-    {
-        return purchases.Count(purchase =>
-            discount.Products.Any(product => product.ProductEntityId == purchase.TourId)
-            && period.Contains(DateOnly.FromDateTime(purchase.PurchasedAt)));
+        return sales;
     }
 }

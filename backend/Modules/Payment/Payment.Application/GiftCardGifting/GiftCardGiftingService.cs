@@ -1,4 +1,5 @@
 using Identity.Contracts;
+using Notifications.Contracts;
 using Payment.Application.GiftCards;
 using Payment.Application.Wallets;
 using Payment.Domain.GiftCards;
@@ -13,17 +14,20 @@ public sealed class GiftCardGiftingService
     private readonly IWalletRepository _walletRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IIdentityApi _identityApi;
+    private readonly INotificationsApi _notificationsApi;
 
     public GiftCardGiftingService(
         IGiftCardRepository giftCardRepository,
         IWalletRepository walletRepository,
         IUnitOfWork unitOfWork,
-        IIdentityApi identityApi)
+        IIdentityApi identityApi,
+        INotificationsApi notificationsApi)
     {
         _giftCardRepository = giftCardRepository;
         _walletRepository = walletRepository;
         _unitOfWork = unitOfWork;
         _identityApi = identityApi;
+        _notificationsApi = notificationsApi;
     }
 
     public async Task<Guid> PurchaseAsync(Guid senderId, PurchaseGiftCardDto dto)
@@ -45,6 +49,13 @@ public sealed class GiftCardGiftingService
         wallet.PayGiftCard(giftCard.Id, giftCard.Amount);
         _giftCardRepository.Add(giftCard);
         await _unitOfWork.SaveChangesAsync();
+
+        await _notificationsApi.SendAsync(
+            recipient.UserId,
+            NotificationType.Payment,
+            "You received a gift card",
+            $"You received a gift card worth {giftCard.Amount} EC.",
+            "/payment/gift-cards");
 
         return giftCard.Id;
     }

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth/auth';
+import { UnreadNotifications } from './core/notifications/unread-notifications';
 import { Analytics } from './shared/analytics/analytics';
 import { ConsentBanner } from './shared/analytics/consent-banner/consent-banner';
 
@@ -14,10 +15,16 @@ export class App {
   protected readonly auth = inject(Auth);
   protected readonly analytics = inject(Analytics);
   private readonly router = inject(Router);
+  private readonly unreadNotifications = inject(UnreadNotifications);
 
   protected readonly isExplorer = computed(
     () => this.auth.user()?.roles.includes('explorer') ?? false,
   );
+
+  protected readonly unreadCount = computed(() => {
+    const unread = this.unreadNotifications.count;
+    return unread.hasValue() ? unread.value().count : 0;
+  });
 
   // Whether "Cookie settings" opened the banner again; view state, not a service operation.
   private readonly settingsOpen = signal(false);

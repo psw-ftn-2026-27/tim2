@@ -40,7 +40,13 @@
             <td>{{ productNames(discount) }}</td>
             <td>{{ discount.percent }}%</td>
             <td>{{ formatDate(discount.startsOn) }}</td>
-            <td>{{ formatDate(discount.endedOn ?? discount.endsOn) }}</td>
+            <td>
+              @if (discount.lastDay < discount.startsOn) {
+                <span class="meta">Ended before it started</span>
+              } @else {
+                {{ formatDate(discount.lastDay) }}
+              }
+            </td>
             <td>
               <span class="badge" [class.badge--muted]="discount.status !== 'Active'">
                 {{ discount.status }}
@@ -138,7 +144,7 @@
 
       <div class="field">
         <label for="startsOn">Valid from</label>
-        <input id="startsOn" type="date" [min]="minDate" [formField]="form.startsOn" />
+        <input id="startsOn" type="date" [min]="minDate()" [formField]="form.startsOn" />
         @if (form.startsOn().touched()) {
           @for (message of form.startsOn().errors(); track $index) {
             <p class="error">{{ message.message }}</p>
@@ -148,7 +154,7 @@
 
       <div class="field">
         <label for="endsOn">Valid until (at most two weeks from the start)</label>
-        <input id="endsOn" type="date" [min]="minDate" [formField]="form.endsOn" />
+        <input id="endsOn" type="date" [min]="minDate()" [formField]="form.endsOn" />
         @if (form.endsOn().touched()) {
           @for (message of form.endsOn().errors(); track $index) {
             <p class="error">{{ message.message }}</p>
