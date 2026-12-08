@@ -19,7 +19,7 @@
       <thead>
         <tr>
           <th scope="col">Tour</th>
-          <th scope="col">Price</th>
+          <th scope="col">Paid</th>
           <th scope="col">Purchased</th>
           <th scope="col">Refund</th>
           <th scope="col">Actions</th>
@@ -29,7 +29,7 @@
         @for (tour of tours.value()?.items ?? []; track tour.tourId) {
           <tr>
             <td>{{ tour.name }}</td>
-            <td><span class="amount">{{ tour.price }} EC</span></td>
+            <td><span class="amount">{{ tour.paidPrice }} EC</span></td>
             <td>{{ formatTime(tour.purchasedAt) }}</td>
             <td>
               @switch (refundState(tour)) {
@@ -47,7 +47,7 @@
                 }
                 @case ('refundable') {
                   @if (confirmingTourId() === tour.tourId) {
-                    <p>Refund for <span class="amount">{{ tour.price }} EC</span>?</p>
+                    <p>Refund for <span class="amount">{{ tour.paidPrice }} EC</span>?</p>
                     <button class="button" type="button" [disabled]="pending()" (click)="refund(tour.tourId)">
                       Confirm
                     </button>
