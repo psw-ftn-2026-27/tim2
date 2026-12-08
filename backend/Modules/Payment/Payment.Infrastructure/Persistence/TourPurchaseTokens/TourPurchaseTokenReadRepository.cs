@@ -40,10 +40,16 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             .AnyAsync(token => token.BuyerId == buyerId && token.TourId == tourId);
     }
 
-    // Purchases of the given tours made from `from` (included) to `to` (excluded).
-    public Task<int> CountAsync(IReadOnlyList<Guid> tourIds, DateTime from, DateTime to)
+    // Purchases of the given tours on the given days, both included; a day runs from UTC midnight
+    // to the next, like every timestamp in the backend.
+    public Task<List<PurchasedTourDto>> GetPurchasesOfToursAsync(IReadOnlyList<Guid> tourIds, DateOnly from, DateOnly to)
     {
+        var start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
         return _dbContext.TourPurchaseTokens
-            .CountAsync(token => tourIds.Contains(token.TourId) && token.PurchasedAt >= from && token.PurchasedAt < to);
+            .Where(token => tourIds.Contains(token.TourId) && token.PurchasedAt >= start && token.PurchasedAt < end)
+            .Select(token => new PurchasedTourDto(token.TourId, token.Name, token.Price, token.PurchasedAt))
+            .ToListAsync();
     }
 }

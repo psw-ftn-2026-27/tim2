@@ -2,8 +2,7 @@ using Payment.Domain.Discounts;
 
 namespace Payment.Application.DiscountManagement;
 
-// SalesDuring and SalesBefore are set only for an ended discount: the purchases of its products
-// during the discount and during the same number of days right before it started.
+// Sales are known for an ended discount only.
 public sealed record DiscountDto(
     Guid Id,
     int Percent,
@@ -12,5 +11,4 @@ public sealed record DiscountDto(
     DateOnly? EndedOn,
     DiscountStatus Status,
     List<DiscountProductDto> Products,
-    int? SalesDuring,
-    int? SalesBefore);
+    DiscountSalesDto? Sales);

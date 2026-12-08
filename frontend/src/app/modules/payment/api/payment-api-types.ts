@@ -126,14 +126,18 @@ export interface DiscountDto {
   endedOn: string | null;
   status: DiscountStatus;
   products: DiscountProductDto[];
-  salesDuring: number | null;
-  salesBefore: number | null;
+  sales: DiscountSalesDto | null;
+}
+
+export interface DiscountSalesDto {
+  during: number;
+  before: number;
 }
 
 export interface DiscountedTourDto {
   tourId: string;
   name: string;
   price: number;
+  discountPercent: number;
   discountedPrice: number;
-  percent: number;
 }

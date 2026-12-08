@@ -15,6 +15,13 @@ internal static class DiscountConfiguration
     {
         builder.HasIndex(discount => discount.OwnerId);
 
+        builder.OwnsOne(discount => discount.Period, period =>
+        {
+            period.Property(p => p.StartsOn).HasColumnName("StartsOn");
+            period.Property(p => p.EndsOn).HasColumnName("EndsOn");
+        });
+        builder.Navigation(discount => discount.Period).IsRequired();
+
         builder.OwnsMany(discount => discount.Products, products =>
         {
             products.ToJson();

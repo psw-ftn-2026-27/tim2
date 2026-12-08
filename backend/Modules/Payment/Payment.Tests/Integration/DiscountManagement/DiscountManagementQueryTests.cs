@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Payment.Application.DiscountManagement;
+using Payment.Application.Discounts;
 using Payment.Domain.Discounts;
 using Payment.Tests.Integration.Seeds;
 using Shared.Tests;
@@ -34,19 +35,30 @@ public class DiscountManagementQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task An_ended_discount_shows_the_sales_during_it_and_in_the_same_number_of_days_before_while_other_discounts_show_none()
+    public async Task An_ended_discount_shows_the_sales_during_it_and_in_the_same_number_of_days_before_it()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var ended = DiscountSeed.ExplorerEndedEarlyBridges;
-        var purchasesDuring = TourPurchaseTokenSeed.All.Count(token => token.TourId == TourSeed.PublishedBridgesWithTwoKeyPoints.Id);
+        var comparison = ended.SalesComparison(DiscountCalendar.Today())!;
+        var bridgesPurchaseDays = TourPurchaseTokenSeed.All
+            .Where(token => token.TourId == TourSeed.PublishedBridgesWithTwoKeyPoints.Id)
+            .Select(token => DateOnly.FromDateTime(token.PurchasedAt))
+            .ToList();
 
         var discounts = (await client.GetFromJsonAsync<List<DiscountDto>>("/api/payment/discounts", JsonOptions))!;
 
-        var endedDto = discounts.Single(discount => discount.Id == ended.Id);
-        endedDto.SalesDuring.Should().Be(purchasesDuring);
-        endedDto.SalesBefore.Should().Be(0);
-        var scheduledDto = discounts.Single(discount => discount.Id == DiscountSeed.ExplorerScheduledVineyards.Id);
-        scheduledDto.SalesDuring.Should().BeNull();
-        scheduledDto.SalesBefore.Should().BeNull();
+        discounts.Single(discount => discount.Id == ended.Id).Sales.Should().Be(new DiscountSalesDto(
+            bridgesPurchaseDays.Count(comparison.During.Contains),
+            bridgesPurchaseDays.Count(comparison.Before.Contains)));
+    }
+
+    [Fact]
+    public async Task A_discount_that_has_not_ended_shows_no_sales()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var discounts = (await client.GetFromJsonAsync<List<DiscountDto>>("/api/payment/discounts", JsonOptions))!;
+
+        discounts.Single(discount => discount.Id == DiscountSeed.ExplorerActiveMonasteries.Id).Sales.Should().BeNull();
     }
 }

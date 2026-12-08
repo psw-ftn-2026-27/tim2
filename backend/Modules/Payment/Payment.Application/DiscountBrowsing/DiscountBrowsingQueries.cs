@@ -1,40 +1,40 @@
 using Exploration.Contracts;
 using Payment.Application.Discounts;
+using Payment.Domain.Discounts;
+using Shared.Domain;
 
 namespace Payment.Application.DiscountBrowsing;
 
 public sealed class DiscountBrowsingQueries
 {
-    private readonly IDiscountRepository _discountRepository;
+    private readonly IDiscountReadRepository _discountReadRepository;
     private readonly IExplorationApi _explorationApi;
 
-    public DiscountBrowsingQueries(IDiscountRepository discountRepository, IExplorationApi explorationApi)
+    public DiscountBrowsingQueries(IDiscountReadRepository discountReadRepository, IExplorationApi explorationApi)
     {
-        _discountRepository = discountRepository;
+        _discountReadRepository = discountReadRepository;
         _explorationApi = explorationApi;
     }
 
-    // Every tour that is on discount today, with the biggest discount first. A tour that is no
-    // longer published is left out, because it cannot be bought.
-    public async Task<List<DiscountedTourDto>> GetDiscountedToursAsync()
+    // One page of the tours on discount today. A tour that is no longer published is left out,
+    // because it cannot be bought. Each tour of the page is asked from Exploration one by one until
+    // its contract offers a lookup by several IDs, so a page costs at most pageSize calls.
+    public async Task<PageResult<DiscountedTourDto>> GetDiscountedToursAsync(bool biggestFirst, int page, int pageSize)
     {
-        var discounts = await _discountRepository.GetActiveAsync(DateOnly.FromDateTime(DateTime.UtcNow));
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var discounts = await _discountReadRepository.GetActiveAsync(DiscountCalendar.Today(), biggestFirst, page, pageSize);
+
         var tours = new List<DiscountedTourDto>();
-        foreach (var discount in discounts)
+        foreach (var discount in discounts.Items)
         {
-            foreach (var product in discount.Products)
+            var tour = await _explorationApi.GetPublishedTourAsync(discount.ProductEntityId);
+            if (tour is not null)
             {
-                var tour = await _explorationApi.GetPublishedTourAsync(product.EntityId);
-                if (tour is not null)
-                {
-                    tours.Add(new DiscountedTourDto(tour.TourId, tour.Name, tour.Price, discount.Apply(tour.Price), discount.Percent));
-                }
+                tours.Add(new DiscountedTourDto(tour.TourId, tour.Name, tour.Price, discount.DiscountPercent, Discount.Apply(discount.DiscountPercent, tour.Price)));
             }
         }
 
-        return tours
-            .OrderByDescending(tour => tour.Percent)
-            .ThenBy(tour => tour.Name)
-            .ToList();
+        return new PageResult<DiscountedTourDto>(tours, discounts.TotalCount);
     }
 }

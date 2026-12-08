@@ -25,14 +25,6 @@ internal sealed class DiscountRepository : IDiscountRepository
             .ToListAsync();
     }
 
-    // The same condition as Discount.Status(today) == Active, written so the database filters the rows.
-    public Task<List<Discount>> GetActiveAsync(DateOnly today)
-    {
-        return _dbContext.Discounts
-            .Where(discount => discount.EndedOn == null && discount.StartsOn <= today && today <= discount.EndsOn)
-            .ToListAsync();
-    }
-
     public void Add(Discount discount)
     {
         _dbContext.Discounts.Add(discount);

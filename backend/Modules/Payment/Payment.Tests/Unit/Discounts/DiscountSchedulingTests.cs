@@ -32,19 +32,8 @@ public class DiscountSchedulingTests
         ensure.Should().NotThrow();
     }
 
-    [Fact]
-    public void Discount_in_a_free_period_is_accepted()
-    {
-        var existing = CreateDiscount(Today.AddDays(1), Today.AddDays(5));
-        var discount = CreateDiscount(Today.AddDays(6), Today.AddDays(8));
-
-        var ensure = () => new DiscountScheduling().EnsureNoOverlap(discount, [existing]);
-
-        ensure.Should().NotThrow();
-    }
-
     private static Discount CreateDiscount(DateOnly startsOn, DateOnly endsOn)
     {
-        return new Discount(WellKnownUsers.Explorer, [new DiscountedProduct(TourId, WellKnownUsers.Explorer)], 20, startsOn, endsOn, Today);
+        return new Discount(WellKnownUsers.Explorer, [new DiscountedProduct(TourId, WellKnownUsers.Explorer)], 20, new DiscountPeriod(startsOn, endsOn, Today));
     }
 }

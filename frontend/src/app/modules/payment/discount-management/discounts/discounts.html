@@ -47,8 +47,8 @@
               </span>
             </td>
             <td>
-              @if (discount.salesDuring !== null) {
-                {{ discount.salesDuring }} / {{ discount.salesBefore }}
+              @if (discount.sales; as sales) {
+                {{ sales.during }} / {{ sales.before }}
               } @else {
                 <span class="meta">After it ends</span>
               }
