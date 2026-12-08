@@ -52,6 +52,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<ICouponRepository, CouponRepository>();
         services.AddScoped<ICouponReadRepository, CouponReadRepository>();
         services.AddScoped<IDiscountRepository, DiscountRepository>();
+        services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
 
         services.AddScoped<CartCheckout>();
         services.AddScoped<DiscountScheduling>();

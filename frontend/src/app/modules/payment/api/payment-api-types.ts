@@ -132,6 +132,6 @@ export interface DiscountedTourDto {
   tourId: string;
   name: string;
   price: number;
+  discountPercent: number;
   discountedPrice: number;
-  percent: number;
 }

@@ -3,7 +3,10 @@ using System.Net.Http.Json;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Payment.Application.DiscountBrowsing;
+using Payment.Application.Discounts;
+using Payment.Domain.Discounts;
 using Payment.Tests.Integration.Seeds;
+using Shared.Domain;
 using Shared.Tests;
 using Xunit;
 
@@ -22,13 +25,49 @@ public class DiscountBrowsingQueryTests : BaseIntegrationTest
         var mountain = TourSeed.PublishedExpensiveMountain;
         var discount = DiscountSeed.SecondExplorerActiveMountain;
 
-        var tours = (await client.GetFromJsonAsync<List<DiscountedTourDto>>(Url, JsonOptions))!;
+        var page = (await client.GetFromJsonAsync<PageResult<DiscountedTourDto>>(Url, JsonOptions))!;
 
-        tours.Select(tour => tour.TourId).Should().Contain([mountain.Id, TourSeed.PublishedMonasteries.Id]);
-        tours.Select(tour => tour.TourId).Should().NotContain([TourSeed.PublishedVineyards.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.Id]);
-        tours.Should().BeInDescendingOrder(tour => tour.Percent);
-        var discounted = tours.Single(tour => tour.TourId == mountain.Id);
-        discounted.Should().Be(new DiscountedTourDto(mountain.Id, mountain.Name, mountain.Price, discount.Apply(mountain.Price), discount.Percent));
+        page.Items.Select(tour => tour.TourId).Should().Contain([mountain.Id, TourSeed.PublishedMonasteries.Id]);
+        page.Items.Select(tour => tour.TourId).Should().NotContain([TourSeed.PublishedVineyards.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.Id]);
+        page.Items.Should().BeInDescendingOrder(tour => tour.DiscountPercent);
+        page.Items.Single(tour => tour.TourId == mountain.Id).Should()
+            .Be(new DiscountedTourDto(mountain.Id, mountain.Name, mountain.Price, discount.Percent, discount.Apply(mountain.Price)));
+    }
+
+    [Fact]
+    public async Task Discounted_tours_can_be_listed_with_the_smallest_discount_first()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var page = (await client.GetFromJsonAsync<PageResult<DiscountedTourDto>>($"{Url}?biggestFirst=false", JsonOptions))!;
+
+        page.Items.Should().HaveCountGreaterThan(1);
+        page.Items.Should().BeInAscendingOrder(tour => tour.DiscountPercent);
+    }
+
+    [Fact]
+    public async Task Discounted_tours_are_paged_over_every_product_on_discount_today()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var today = DiscountCalendar.Today();
+        var productsOnDiscount = DiscountSeed.All
+            .Where(discount => discount.Status(today) == DiscountStatus.Active)
+            .Sum(discount => discount.Products.Count);
+
+        var page = (await client.GetFromJsonAsync<PageResult<DiscountedTourDto>>($"{Url}?page=1&pageSize=1", JsonOptions))!;
+
+        page.Items.Should().HaveCount(1);
+        page.TotalCount.Should().Be(productsOnDiscount);
+    }
+
+    [Fact]
+    public async Task A_tour_that_is_no_longer_published_is_not_listed_although_its_discount_is_active()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var page = (await client.GetFromJsonAsync<PageResult<DiscountedTourDto>>($"{Url}?pageSize=100", JsonOptions))!;
+
+        page.Items.Select(tour => tour.TourId).Should().NotContain(TourSeed.ArchivedCastle.Id);
     }
 
     [Fact]
@@ -39,5 +78,15 @@ public class DiscountBrowsingQueryTests : BaseIntegrationTest
         var response = await client.GetAsync(Url);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_see_discounted_tours()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync(Url);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

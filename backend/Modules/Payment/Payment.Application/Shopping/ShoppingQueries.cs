@@ -1,6 +1,7 @@
 using Exploration.Contracts;
 using Payment.Application.Discounts;
 using Payment.Application.ShoppingCarts;
+using Payment.Domain.Discounts;
 using Shared.Domain.Exceptions;
 
 namespace Payment.Application.Shopping;
@@ -8,16 +9,16 @@ namespace Payment.Application.Shopping;
 public sealed class ShoppingQueries
 {
     private readonly IShoppingCartReadRepository _cartReadRepository;
-    private readonly IDiscountRepository _discountRepository;
+    private readonly IDiscountReadRepository _discountReadRepository;
     private readonly IExplorationApi _explorationApi;
 
     public ShoppingQueries(
         IShoppingCartReadRepository cartReadRepository,
-        IDiscountRepository discountRepository,
+        IDiscountReadRepository discountReadRepository,
         IExplorationApi explorationApi)
     {
         _cartReadRepository = cartReadRepository;
-        _discountRepository = discountRepository;
+        _discountReadRepository = discountReadRepository;
         _explorationApi = explorationApi;
     }
 
@@ -29,11 +30,13 @@ public sealed class ShoppingQueries
             throw new NotFoundException($"Published tour {tourId} does not exist.");
         }
 
-        // A product is in at most one active discount, because overlapping discounts are rejected.
-        var discounts = await _discountRepository.GetActiveAsync(DateOnly.FromDateTime(DateTime.UtcNow));
-        var discount = discounts.FirstOrDefault(discount => discount.Products.Any(product => product.EntityId == tourId));
+        var discount = await _discountReadRepository.GetActiveForProductAsync(tourId, DiscountCalendar.Today());
+        if (discount is null)
+        {
+            return new TourOfferDto(tour.TourId, tour.Name, tour.Price, null, null);
+        }
 
-        return new TourOfferDto(tour.TourId, tour.Name, tour.Price, discount?.Percent, discount?.Apply(tour.Price));
+        return new TourOfferDto(tour.TourId, tour.Name, tour.Price, discount.DiscountPercent, Discount.Apply(discount.DiscountPercent, tour.Price));
     }
 
     public async Task<CartDto> GetCartAsync(Guid buyerId)
