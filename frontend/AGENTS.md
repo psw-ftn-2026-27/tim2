@@ -36,6 +36,8 @@ frontend/src/
     core/                    auth (state, interceptor, login, register), home,
                              map-demo (live example of shared/map for the team),
                              my-position (sets the explorer's simulated position),
+                             notifications (the user's notifications page and the
+                             unread count shown in the header),
                              app.routes.ts                                    [platform]
     shared/
       util/
@@ -155,7 +157,12 @@ construct means adding a lesson, so treat it as a platform decision.
 - HTTP: `httpResource()` in the page for reads (it carries loading and error state as
   signals, and a fresh one is created on every visit); `HttpClient` with
   `firstValueFrom` in the group's service for writes. Functional interceptors
-  (`HttpInterceptorFn`, `withInterceptors`) in `core/`.
+  (`HttpInterceptorFn`, `withInterceptors`) in `core/`. The one read outside a page is
+  the unread notification count in `core/notifications/unread-notifications.ts`: the
+  header shows it on every page, so a `providedIn: 'root'` service holds its
+  `httpResource`, whose address reads `Auth.user()` so it reloads on login and stops on
+  logout; the notifications page calls `reload()` after each of its commands. Modules
+  never place a read in a service.
 - Forms: Signal Forms (`form()`, `FormField`, validators from
   `@angular/forms/signals`). No Reactive Forms, no template-driven forms.
   A form with a variable number of items (a quiz's questions, each with its answers) keeps

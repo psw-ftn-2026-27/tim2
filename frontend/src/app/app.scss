@@ -42,6 +42,25 @@ nav a:hover {
   font-size: var(--font-size-sm);
 }
 
+// The notifications link is a bell; the unread count sits on its top right corner.
+.bell {
+  display: inline-flex;
+  position: relative;
+}
+
+.nav-user .bell-count {
+  background: var(--color-accent);
+  border-radius: var(--radius);
+  color: var(--color-accent-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0 var(--space-1);
+  position: absolute;
+  right: calc(-1 * var(--space-2));
+  top: calc(-1 * var(--space-2));
+}
+
 // The page fills the window, so the footer and the banner sit at its bottom.
 // The clip hides what a full-width section (the landing page photo) pushes under the
 // vertical scrollbar, so the page never scrolls sideways.

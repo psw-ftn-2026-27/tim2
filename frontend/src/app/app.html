@@ -11,6 +11,17 @@
 
     <span class="nav-user">
       @if (auth.user(); as user) {
+        <a class="bell" routerLink="/notifications" aria-label="Notifications" title="Notifications">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5a6 6 0 0 0-5-5.91V4a1 1 0 0 0-2 0v1.09A6 6 0 0 0 6 11v5l-2 2v1h16v-1z"
+            />
+          </svg>
+          @if (unreadCount() > 0) {
+            <span class="bell-count">{{ unreadCount() }}</span>
+          }
+        </a>
         <span>{{ user.email }}</span>
         <button class="button" type="button" (click)="logout()">Logout</button>
       } @else {
