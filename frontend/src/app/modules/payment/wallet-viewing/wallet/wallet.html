@@ -35,6 +35,9 @@
               @if (transaction.isCancelled) {
                 <span class="badge badge--muted">Cancelled</span>
               }
+              @if (transaction.isRefund) {
+                <span class="badge">Refund</span>
+              }
             </td>
           </tr>
         } @empty {
