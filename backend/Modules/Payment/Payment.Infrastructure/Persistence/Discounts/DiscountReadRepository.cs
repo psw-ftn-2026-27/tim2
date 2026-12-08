@@ -14,8 +14,8 @@ internal sealed class DiscountReadRepository : IDiscountReadRepository
         _dbContext = dbContext;
     }
 
-    // Product names are filled in by the queries class; the status mirrors Discount.Status:
-    // a discount ended early no longer applies from the day it was ended.
+    // Product names are filled in by the queries class. The status and the last day mirror
+    // Discount.Status and AppliedPeriod(): a discount ended early no longer applies from the day it was ended.
     public Task<List<DiscountDto>> GetByOwnerAsync(Guid ownerId, DateOnly today)
     {
         return _dbContext.Discounts
@@ -32,7 +32,8 @@ internal sealed class DiscountReadRepository : IDiscountReadRepository
                     : today < discount.Period.StartsOn ? DiscountStatus.Scheduled : DiscountStatus.Active,
                 discount.Products
                     .Select(product => new DiscountProductDto(product.ProductEntityId, string.Empty))
-                    .ToList()))
+                    .ToList(),
+                discount.EndedOn != null ? discount.EndedOn.Value.AddDays(-1) : discount.Period.EndsOn))
             .ToListAsync();
     }
 }
