@@ -1,7 +1,9 @@
 using Exploration.Contracts;
+using Payment.Application.GiftCards;
 using Payment.Application.ShoppingCarts;
 using Payment.Application.TourPurchaseTokens;
 using Payment.Application.Wallets;
+using Payment.Domain.GiftCards;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.Wallets;
 using Shared.Domain.Exceptions;
@@ -13,6 +15,7 @@ public sealed class CartPurchasingService
     private readonly IShoppingCartRepository _cartRepository;
     private readonly IWalletRepository _walletRepository;
     private readonly ITourPurchaseTokenRepository _tokenRepository;
+    private readonly IGiftCardRepository _giftCardRepository;
     private readonly CartCheckout _cartCheckout;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IExplorationApi _explorationApi;
@@ -21,6 +24,7 @@ public sealed class CartPurchasingService
         IShoppingCartRepository cartRepository,
         IWalletRepository walletRepository,
         ITourPurchaseTokenRepository tokenRepository,
+        IGiftCardRepository giftCardRepository,
         CartCheckout cartCheckout,
         IUnitOfWork unitOfWork,
         IExplorationApi explorationApi)
@@ -28,12 +32,13 @@ public sealed class CartPurchasingService
         _cartRepository = cartRepository;
         _walletRepository = walletRepository;
         _tokenRepository = tokenRepository;
+        _giftCardRepository = giftCardRepository;
         _cartCheckout = cartCheckout;
         _unitOfWork = unitOfWork;
         _explorationApi = explorationApi;
     }
 
-    public async Task PurchaseAsync(Guid buyerId)
+    public async Task PurchaseAsync(Guid buyerId, PurchaseCartDto dto)
     {
         var cart = await _cartRepository.GetByBuyerIdAsync(buyerId);
         if (cart is null)
@@ -41,6 +46,7 @@ public sealed class CartPurchasingService
             throw new NotFoundException($"Cart of buyer {buyerId} does not exist.");
         }
 
+        var giftCard = await GetGiftCardAsync(buyerId, dto.GiftCardId);
         var publishedTourIds = await GetPublishedTourIdsAsync(cart);
         var wallet = await _walletRepository.GetByUserIdAsync(buyerId);
         if (wallet is null)
@@ -49,12 +55,27 @@ public sealed class CartPurchasingService
             _walletRepository.Add(wallet);
         }
 
-        var tokens = _cartCheckout.Checkout(cart, wallet, publishedTourIds);
+        var tokens = _cartCheckout.Checkout(cart, wallet, publishedTourIds, giftCard, DateTime.UtcNow);
         foreach (var token in tokens)
         {
             _tokenRepository.Add(token);
         }
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<GiftCard?> GetGiftCardAsync(Guid buyerId, Guid? giftCardId)
+    {
+        if (giftCardId is null)
+        {
+            return null;
+        }
+
+        var giftCard = await _giftCardRepository.GetByIdAndRecipientAsync(giftCardId.Value, buyerId);
+        if (giftCard is null)
+        {
+            throw new NotFoundException($"Gift card {giftCardId} of buyer {buyerId} does not exist.");
+        }
+        return giftCard;
     }
 
     private async Task<List<Guid>> GetPublishedTourIdsAsync(ShoppingCart cart)
