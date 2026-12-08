@@ -116,6 +116,12 @@
           <p class="meta">You have no published tours.</p>
         }
       </fieldset>
+      @if (unpublishedCount() > 0) {
+        <p class="meta">
+          {{ unpublishedCount() }} tour(s) of this discount are no longer published and will be
+          left out when you save.
+        </p>
+      }
       @if (!hasSelectedProduct()) {
         <p class="meta">Select at least one tour.</p>
       }
