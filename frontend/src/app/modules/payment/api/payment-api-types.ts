@@ -33,6 +33,8 @@ export interface TourOfferDto {
   tourId: string;
   name: string;
   price: number;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export interface CartItemDto {
@@ -124,4 +126,12 @@ export interface DiscountDto {
   endedOn: string | null;
   status: DiscountStatus;
   products: DiscountProductDto[];
+}
+
+export interface DiscountedTourDto {
+  tourId: string;
+  name: string;
+  price: number;
+  discountedPrice: number;
+  percent: number;
 }

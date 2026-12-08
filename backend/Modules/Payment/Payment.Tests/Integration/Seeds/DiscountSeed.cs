@@ -10,6 +10,7 @@ internal static class DiscountSeed
     public static readonly Discount ExplorerActiveMonasteries;
     public static readonly Discount ExplorerEndedEarlyBridges;
     public static readonly Discount SecondExplorerScheduledLakeside;
+    public static readonly Discount SecondExplorerActiveMountain;
 
     static DiscountSeed()
     {
@@ -23,7 +24,9 @@ internal static class DiscountSeed
         ExplorerEndedEarlyBridges.EndEarly(today);
 
         SecondExplorerScheduledLakeside = new(WellKnownUsers.SecondExplorer, [new DiscountedProduct(TourSeed.PublishedLakeside.Id, TourSeed.PublishedLakeside.AuthorId)], 15, today.AddDays(2), today.AddDays(4), today);
+
+        SecondExplorerActiveMountain = new(WellKnownUsers.SecondExplorer, [new DiscountedProduct(TourSeed.PublishedExpensiveMountain.Id, TourSeed.PublishedExpensiveMountain.AuthorId)], 25, today, today.AddDays(3), today);
     }
 
-    public static Discount[] All => [ExplorerScheduledVineyards, ExplorerActiveMonasteries, ExplorerEndedEarlyBridges, SecondExplorerScheduledLakeside];
+    public static Discount[] All => [ExplorerScheduledVineyards, ExplorerActiveMonasteries, ExplorerEndedEarlyBridges, SecondExplorerScheduledLakeside, SecondExplorerActiveMountain];
 }
