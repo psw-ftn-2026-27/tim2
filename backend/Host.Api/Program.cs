@@ -11,6 +11,8 @@ using Images.Api;
 using Images.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Notifications.Api;
+using Notifications.Infrastructure;
 using Payment.Api;
 using Payment.Infrastructure;
 using Positions.Api;
@@ -31,6 +33,7 @@ builder.Services.AddControllers()
     .AddSocialControllers()
     .AddPaymentControllers()
     .AddPositionsControllers()
+    .AddNotificationsControllers()
     .AddImagesControllers();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -53,6 +56,7 @@ builder.Services
     .AddSocialModule(builder.Configuration)
     .AddPaymentModule(builder.Configuration)
     .AddPositionsModule(builder.Configuration)
+    .AddNotificationsModule(builder.Configuration)
     .AddImagesModule(builder.Configuration);
 
 var app = builder.Build();

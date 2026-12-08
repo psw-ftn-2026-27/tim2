@@ -1,0 +1,81 @@
+<div class="stack">
+  <header class="page-header">
+    <h1>Notifications</h1>
+    <button class="button" type="button" [disabled]="pending()" (click)="markAllAsRead()">
+      Mark all as read
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (notifications.isLoading()) {
+    <p>Loading your notifications...</p>
+  } @else if (notifications.error()) {
+    <p class="error">Could not load your notifications. Log in and try again.</p>
+  } @else {
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Status</th>
+          <th scope="col">Notification</th>
+          <th scope="col">Received</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (notification of notifications.value()?.items ?? []; track notification.id) {
+          <tr>
+            <td>
+              @if (notification.isRead) {
+                <span class="badge badge--muted">Read</span>
+              } @else {
+                <span class="badge">Unread</span>
+              }
+            </td>
+            <td>
+              <strong>{{ notification.title }}</strong>
+              <p class="meta">{{ notification.text }}</p>
+            </td>
+            <td>{{ formatTime(notification.createdAt) }}</td>
+            <td>
+              <div class="row">
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="open(notification)"
+                >
+                  Open
+                </button>
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="delete(notification.id)"
+                >
+                  Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4" class="meta">You have no notifications.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <p class="paging">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+        Previous
+      </button>
+      <span class="meta">Page {{ page() }}</span>
+      <button class="button" type="button" [disabled]="!hasNextPage()" (click)="nextPage()">
+        Next
+      </button>
+    </p>
+  }
+</div>
