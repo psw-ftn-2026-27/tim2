@@ -36,7 +36,7 @@ export interface SocialChallengeDto {
   location: LocationDto | null;
 }
 
-export type ChallengeType = 'SocialChallenge' | 'Quiz' | 'LocationChallenge';
+export type ChallengeType = 'SocialChallenge' | 'Quiz' | 'LocationChallenge' | 'TreasureHunt';
 
 export interface ChallengeDto {
   id: string;
@@ -139,12 +139,20 @@ export interface NearbyChallengeDto {
   isSolved: boolean;
   earnedXp: number | null;
   social: NearbySocialChallengeDto | null;
+  treasureHunt: NearbyTreasureHuntDto | null;
 }
 
 export interface NearbySocialChallengeDto {
   requiredParticipants: number;
   windowStart: string;
   isWindowOpen: boolean;
+}
+
+export interface NearbyTreasureHuntDto {
+  description: string;
+  challengeCount: number;
+  solvedChallengeCount: number | null;
+  deadlineAt: string | null;
 }
 
 export interface AnswerQuizDto {
@@ -202,4 +210,98 @@ export interface SocialChallengeProgressDto {
   completionMessage: string | null;
   earnedXp: number | null;
   solvedAt: string | null;
+}
+
+export type TreasureHuntStatus = 'Draft' | 'Published' | 'Retired' | 'Archived';
+
+export interface HuntQuizDto {
+  name: string;
+  instructions: string;
+  questions: QuestionDto[];
+  location: QuizLocationDto;
+}
+
+export interface HuntLocationChallengeDto {
+  name: string;
+  startLocation: LocationDto;
+  hiddenPoints: HiddenPointDto[];
+}
+
+export interface CreateTreasureHuntDto {
+  name: string;
+  description: string;
+  xp: number;
+  quiz: HuntQuizDto;
+  locationChallenges: HuntLocationChallengeDto[];
+}
+
+export interface UpdateTreasureHuntDto {
+  name: string;
+  description: string;
+  xp: number;
+  quiz: HuntQuizDto;
+  locationChallenges: HuntLocationChallengeDto[];
+}
+
+export interface TreasureHuntDto {
+  id: string;
+  name: string;
+  description: string;
+  xp: number;
+  status: TreasureHuntStatus;
+  quiz: HuntQuizDto;
+  locationChallenges: HuntLocationChallengeDto[];
+}
+
+export interface TreasureHuntSummaryDto {
+  id: string;
+  name: string;
+  status: TreasureHuntStatus;
+  challengeCount: number;
+}
+
+export type TreasureHuntProgressPhase = 'NotStarted' | 'InProgress' | 'Completed' | 'Expired';
+
+export type TreasureHuntStepState = 'Solved' | 'Active' | 'Locked';
+
+export interface TreasureHuntStepDto {
+  index: number;
+  name: string;
+  state: TreasureHuntStepState;
+  imageUrls: string[] | null;
+}
+
+export interface HuntQuizProgressDto {
+  name: string;
+  instructions: string;
+  questionCount: number;
+  currentQuestion: CurrentQuestionDto | null;
+  correctCount: number | null;
+  percentage: number | null;
+  isSolved: boolean | null;
+}
+
+export interface ActiveLocationChallengeDto {
+  index: number;
+  startLocation: LocationDto;
+  searchRadiusInMeters: number | null;
+  discoveredPointNumbers: number[];
+}
+
+export interface TreasureHuntProgressDto {
+  treasureHuntId: string;
+  name: string;
+  description: string;
+  xp: number;
+  challengeCount: number;
+  phase: TreasureHuntProgressPhase;
+  metersToRange: number | null;
+  startedAt: string | null;
+  deadlineAt: string | null;
+  elapsedMinutes: number | null;
+  completedAt: string | null;
+  awardedXp: number | null;
+  steps: TreasureHuntStepDto[];
+  quiz: HuntQuizProgressDto | null;
+  activeLocationChallenge: ActiveLocationChallengeDto | null;
 }

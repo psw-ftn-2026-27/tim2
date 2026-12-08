@@ -11,6 +11,10 @@ import { NearbyChallengeList } from './nearby-challenges/nearby-challenge-list/n
 import { SolveQuiz } from './quiz-solving/solve-quiz/solve-quiz';
 import { SolveLocationChallenge } from './location-challenge-solving/solve-location-challenge/solve-location-challenge';
 import { SolveSocialChallenge } from './social-challenge-solving/solve-social-challenge/solve-social-challenge';
+import { TreasureHuntList } from './treasure-hunt-management/treasure-hunt-list/treasure-hunt-list';
+import { CreateTreasureHunt } from './treasure-hunt-management/create-treasure-hunt/create-treasure-hunt';
+import { TreasureHuntDetails } from './treasure-hunt-management/treasure-hunt-details/treasure-hunt-details';
+import { SolveTreasureHunt } from './treasure-hunt-solving/solve-treasure-hunt/solve-treasure-hunt';
 
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome },
@@ -21,8 +25,12 @@ export const gamesRoutes: Routes = [
   { path: 'challenges/quiz/:id', component: QuizDetails },
   { path: 'challenges/location/create', component: CreateLocationChallenge },
   { path: 'challenges/location/:id', component: LocationChallengeDetails },
+  { path: 'treasure-hunts', component: TreasureHuntList },
+  { path: 'treasure-hunts/create', component: CreateTreasureHunt },
+  { path: 'treasure-hunts/:id', component: TreasureHuntDetails },
   { path: 'play', component: NearbyChallengeList },
   { path: 'play/quiz/:id', component: SolveQuiz },
   { path: 'play/location/:id', component: SolveLocationChallenge },
   { path: 'play/social/:id', component: SolveSocialChallenge },
+  { path: 'play/treasure-hunts/:id', component: SolveTreasureHunt },
 ];

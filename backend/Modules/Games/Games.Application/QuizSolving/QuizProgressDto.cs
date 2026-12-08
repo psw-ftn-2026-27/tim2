@@ -1,3 +1,5 @@
+using Games.Application.Questions;
+
 namespace Games.Application.QuizSolving;
 
 // While the attempt is in progress, CurrentQuestion holds the first unanswered question and the result fields are null.

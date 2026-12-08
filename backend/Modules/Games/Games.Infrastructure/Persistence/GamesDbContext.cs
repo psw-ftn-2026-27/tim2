@@ -5,12 +5,16 @@ using Games.Domain.QuizAttempts;
 using Games.Domain.Quizzes;
 using Games.Domain.SocialChallengeRuns;
 using Games.Domain.SocialChallenges;
+using Games.Domain.TreasureHuntAttempts;
+using Games.Domain.TreasureHunts;
 using Games.Infrastructure.Persistence.LocationChallengeAttempts;
 using Games.Infrastructure.Persistence.LocationChallenges;
 using Games.Infrastructure.Persistence.QuizAttempts;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallengeRuns;
 using Games.Infrastructure.Persistence.SocialChallenges;
+using Games.Infrastructure.Persistence.TreasureHuntAttempts;
+using Games.Infrastructure.Persistence.TreasureHunts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Games.Infrastructure.Persistence;
@@ -25,6 +29,8 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
     public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
     public DbSet<LocationChallengeAttempt> LocationChallengeAttempts => Set<LocationChallengeAttempt>();
     public DbSet<SocialChallengeRun> SocialChallengeRuns => Set<SocialChallengeRun>();
+    public DbSet<TreasureHunt> TreasureHunts => Set<TreasureHunt>();
+    public DbSet<TreasureHuntAttempt> TreasureHuntAttempts => Set<TreasureHuntAttempt>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -35,5 +41,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
         builder.ConfigureQuizAttempts();
         builder.ConfigureLocationChallengeAttempts();
         builder.ConfigureSocialChallengeRuns();
+        builder.ConfigureTreasureHunts();
+        builder.ConfigureTreasureHuntAttempts();
     }
 }

@@ -5,6 +5,20 @@
     <h1>Play</h1>
   </header>
 
+  <!-- An expired attempt is not counted by the server, so it never shows here. -->
+  @for (hunt of huntsInProgress(); track hunt.id) {
+    <section class="card stack">
+      <h2>Continue treasure hunt: {{ hunt.name }}</h2>
+      <p>Solved {{ hunt.treasureHunt?.solvedChallengeCount }}/{{ hunt.treasureHunt?.challengeCount }}</p>
+      @if (hunt.treasureHunt?.deadlineAt; as deadlineAt) {
+        <p>Solve the next challenge by {{ formatTime(deadlineAt) }}</p>
+      }
+      <div class="row">
+        <a class="button button--primary" [routerLink]="['/games/play/treasure-hunts', hunt.id]">Continue</a>
+      </div>
+    </section>
+  }
+
   <app-map
     [locations]="challengePins()"
     [pickLocation]="true"
@@ -37,10 +51,12 @@
       <thead>
         <tr>
           <th scope="col">Name</th>
+          <th scope="col">Description</th>
           <th scope="col">Type</th>
           <th scope="col">Distance (m)</th>
           <th scope="col">XP</th>
           <th scope="col">Players needed</th>
+          <th scope="col">Challenges</th>
           <th scope="col">Status</th>
           <th scope="col">Actions</th>
         </tr>
@@ -49,6 +65,7 @@
         @for (challenge of challenges.value() ?? []; track challenge.id) {
           <tr>
             <td>{{ challenge.name }}</td>
+            <td>{{ challenge.treasureHunt?.description }}</td>
             <td>
               @switch (challenge.type) {
                 @case ('SocialChallenge') {
@@ -60,20 +77,41 @@
                 @case ('LocationChallenge') {
                   Location challenge
                 }
+                @case ('TreasureHunt') {
+                  Treasure hunt
+                }
               }
             </td>
             <td>{{ challenge.distanceInMeters.toFixed(0) }}</td>
             <td><span class="amount">{{ challenge.xp }} XP</span></td>
             <td>{{ challenge.social?.requiredParticipants }}</td>
+            <td>{{ challenge.treasureHunt?.challengeCount }}</td>
             <td>
-              @if (challenge.isSolved) {
+              @if (challenge.type === 'TreasureHunt') {
+                @if (challenge.isSolved) {
+                  <span class="badge">Completed</span>
+                } @else if (challenge.isStarted) {
+                  <span class="badge">In progress</span>
+                } @else {
+                  <span class="badge badge--muted">Not started</span>
+                }
+              } @else if (challenge.isSolved) {
                 <span class="badge">Solved</span>
               } @else if (challenge.type === 'SocialChallenge' && challenge.isStarted) {
                 <span class="badge">In run</span>
               }
             </td>
             <td>
-              @if (challenge.isSolved) {
+              @if (challenge.type === 'TreasureHunt') {
+                <!-- A completed hunt shows only its status; one in progress opens wherever the player is. -->
+                @if (!challenge.isSolved) {
+                  @if (challenge.isStarted || challenge.metersToRange === 0) {
+                    <a class="button" [routerLink]="['/games/play/treasure-hunts', challenge.id]">Open</a>
+                  } @else {
+                    <span class="meta">Get {{ challenge.metersToRange }} m closer</span>
+                  }
+                }
+              } @else if (challenge.isSolved) {
                 <span class="meta">Earned <span class="amount">{{ challenge.earnedXp }} XP</span></span>
               } @else if (challenge.type === 'Quiz') {
                 @if (challenge.isStarted) {
@@ -127,7 +165,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="7">There are no challenges near you.</td>
+            <td colspan="9">There are no challenges near you.</td>
           </tr>
         }
       </tbody>

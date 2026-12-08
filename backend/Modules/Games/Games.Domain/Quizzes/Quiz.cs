@@ -1,4 +1,6 @@
 using Games.Domain.Locations;
+using Games.Domain.Questions;
+using Games.Domain.QuizLocations;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -11,8 +13,6 @@ public sealed class Quiz : AggregateRoot
     private const int MaximumInstructionsLength = 1000;
     private const int MinimumXp = 1;
     private const int MaximumXp = 1000;
-    private const int MinimumQuestionCount = 1;
-    private const int MaximumQuestionCount = 15;
 
     private readonly List<Question> _questions = [];
 
@@ -32,12 +32,13 @@ public sealed class Quiz : AggregateRoot
     public Quiz(string name, string instructions, int xp, List<Question> questions, QuizLocation? location)
         : base(Guid.NewGuid())
     {
-        Validate(name, instructions, xp, questions);
+        Validate(name, instructions, xp);
+        var validatedQuestions = new QuizQuestions(questions);
 
         Name = name.Trim();
         Instructions = instructions.Trim();
         Xp = xp;
-        _questions.AddRange(questions);
+        _questions.AddRange(validatedQuestions.Items);
         Location = location;
         Status = QuizStatus.Draft;
     }
@@ -49,13 +50,14 @@ public sealed class Quiz : AggregateRoot
             throw new DomainException("Only a draft quiz can be changed.");
         }
 
-        Validate(name, instructions, xp, questions);
+        Validate(name, instructions, xp);
+        var validatedQuestions = new QuizQuestions(questions);
 
         Name = name.Trim();
         Instructions = instructions.Trim();
         Xp = xp;
         _questions.Clear();
-        _questions.AddRange(questions);
+        _questions.AddRange(validatedQuestions.Items);
         Location = location;
     }
 
@@ -125,12 +127,11 @@ public sealed class Quiz : AggregateRoot
         }
     }
 
-    private static void Validate(string name, string instructions, int xp, List<Question> questions)
+    private static void Validate(string name, string instructions, int xp)
     {
         ValidateName(name);
         ValidateInstructions(instructions);
         ValidateXp(xp);
-        ValidateQuestions(questions);
     }
 
     private static void ValidateName(string name)
@@ -160,15 +161,6 @@ public sealed class Quiz : AggregateRoot
         if (xp < MinimumXp || xp > MaximumXp)
         {
             throw new DomainException($"A quiz must carry from {MinimumXp} to {MaximumXp} XP.");
-        }
-    }
-
-    private static void ValidateQuestions(List<Question> questions)
-    {
-        var questionCount = questions?.Count ?? 0;
-        if (questionCount < MinimumQuestionCount || questionCount > MaximumQuestionCount)
-        {
-            throw new DomainException($"A quiz must have from {MinimumQuestionCount} to {MaximumQuestionCount} questions.");
         }
     }
 }

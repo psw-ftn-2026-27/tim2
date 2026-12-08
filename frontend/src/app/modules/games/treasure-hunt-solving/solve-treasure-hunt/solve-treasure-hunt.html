@@ -1,0 +1,207 @@
+<div class="stack">
+  <p><a routerLink="/games/play">Back to challenges</a></p>
+
+  @if (progress.isLoading()) {
+    <p>Loading the treasure hunt...</p>
+  } @else if (progress.error()) {
+    <p class="error">Could not load the treasure hunt. It may not exist, or you are not logged in as an explorer.</p>
+  } @else {
+    @if (progress.value(); as current) {
+      <header class="page-header">
+        <h1>{{ current.name }}</h1>
+        <span class="amount">{{ current.xp }} XP</span>
+      </header>
+
+      @switch (current.phase) {
+        @case ('InProgress') {
+          <!-- A short progress strip: the active challenge below is the main part of the page. -->
+          <ol class="progress">
+            @for (step of current.steps; track step.index) {
+              <li class="progress__step" [class.progress__step--active]="step.state === 'Active'">
+                <span class="progress__number">{{ step.index + 1 }}</span>
+                @switch (step.state) {
+                  @case ('Solved') {
+                    <span class="badge">Solved</span>
+                  }
+                  @case ('Active') {
+                    <span class="badge">Active</span>
+                  }
+                  @case ('Locked') {
+                    <span class="badge badge--muted">Locked</span>
+                  }
+                }
+              </li>
+            }
+          </ol>
+
+          @if (error()) {
+            <p class="error">{{ error() }}</p>
+          }
+
+          @if (showSolvedQuiz() && current.quiz?.isSolved) {
+            <section class="card stack">
+              <h2>Quiz solved</h2>
+              <p>Correct answers: {{ current.quiz?.correctCount }} of {{ current.quiz?.questionCount }}</p>
+              <p>Score: {{ current.quiz?.percentage }}%</p>
+              @if (activeStep(); as next) {
+                <h3>Unlocked: {{ next.name }}</h3>
+                <div class="grid">
+                  @for (imageUrl of next.imageUrls ?? []; track $index) {
+                    <img class="photo" alt="Photo of point {{ $index + 1 }}" [src]="imageUrl" />
+                  }
+                </div>
+              }
+              <div class="row">
+                <button class="button button--primary" type="button" (click)="nextChallenge()">Next challenge</button>
+              </div>
+            </section>
+          } @else if (current.activeLocationChallenge; as active) {
+            <section class="card stack">
+              <h2>{{ activeStep()?.name }}</h2>
+              <p>Discovered {{ active.discoveredPointNumbers.length }} of {{ activeStep()?.imageUrls?.length ?? 0 }}</p>
+
+              @if (active.searchRadiusInMeters === null) {
+                <p>Go to the start (S) and activate the challenge.</p>
+                <div class="row">
+                  <button class="button button--primary" type="button" [disabled]="pending()" (click)="activate()">
+                    Activate
+                  </button>
+                </div>
+              } @else {
+                <p>The hidden points are within {{ active.searchRadiusInMeters }} m of the start (S).</p>
+                <div class="row">
+                  <button class="button button--primary" type="button" [disabled]="pending()" (click)="check()">
+                    @if (pending()) {
+                      Checking...
+                    } @else {
+                      Check
+                    }
+                  </button>
+                </div>
+              }
+
+              <app-map
+                [locations]="pins()"
+                [circle]="searchArea()"
+                [pickLocation]="true"
+                [selectedLocation]="youAreHere()"
+                (locationPicked)="save($event)"
+              />
+              <p class="meta">
+                S is the start of this challenge, where you activate it. Click on the map to move. The hidden points are
+                not shown: find the places in the photos below and press Check when you think you are there.
+              </p>
+
+              @if (saving()) {
+                <p>Saving position...</p>
+              }
+              @if (saved()) {
+                <p>Position saved</p>
+              }
+              @if (failed()) {
+                <p class="error">Position could not be saved</p>
+              }
+
+              <!-- The discovered numbers count from 1, in the order of the step's photos. -->
+              <ol class="steps">
+                @for (imageUrl of activeStep()?.imageUrls ?? []; track $index) {
+                  <li class="card stack">
+                    <p>
+                      @if (isDiscovered($index + 1)) {
+                        <span class="badge">Discovered</span>
+                      } @else {
+                        <span class="badge badge--muted">Not discovered</span>
+                      }
+                    </p>
+                    <img class="photo" alt="Photo of point {{ $index + 1 }}" [src]="imageUrl" />
+                  </li>
+                }
+              </ol>
+            </section>
+          } @else if (current.quiz; as quiz) {
+            @if (quiz.currentQuestion; as question) {
+              <section class="card stack">
+                <h2>{{ quiz.name }}</h2>
+                <p>{{ quiz.instructions }}</p>
+                <p class="meta">Question {{ question.index + 1 }}/{{ quiz.questionCount }}</p>
+                <h3>{{ question.text }}</h3>
+                <div class="stack">
+                  @for (option of question.options; track $index; let optionIndex = $index) {
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="answer(question.index, optionIndex, quiz.questionCount)"
+                    >
+                      {{ option }}
+                    </button>
+                  }
+                </div>
+              </section>
+            } @else if (quiz.correctCount !== null) {
+              <section class="card stack">
+                <h2>Quiz not solved</h2>
+                <p>Correct answers: {{ quiz.correctCount }} of {{ quiz.questionCount }}</p>
+                <p>Score: {{ quiz.percentage }}%</p>
+                <p class="meta">You need at least 50% to solve the quiz. The hunt time keeps running while you retry.</p>
+                <div class="row">
+                  <button class="button button--primary" type="button" [disabled]="pending()" (click)="retryQuiz()">
+                    Retry quiz
+                  </button>
+                </div>
+              </section>
+            }
+          }
+
+          <section class="card stack">
+            <p>Elapsed: {{ formatDuration(current.elapsedMinutes ?? 0) }}</p>
+            @if (current.deadlineAt !== null) {
+              <p>Solve the next challenge by {{ formatTime(current.deadlineAt) }}</p>
+            }
+            <div class="row">
+              @if (confirmingAbandon()) {
+                <button class="button button--danger" type="button" [disabled]="pending()" (click)="abandon()">
+                  Confirm abandon
+                </button>
+                <button class="button" type="button" [disabled]="pending()" (click)="cancelAbandon()">Cancel</button>
+              } @else {
+                <button class="button button--danger" type="button" (click)="askToAbandon()">Abandon</button>
+              }
+            </div>
+          </section>
+        }
+        @case ('Completed') {
+          <section class="card stack">
+            <h2>Treasure hunt completed</h2>
+            <p>Duration: {{ formatDuration(current.elapsedMinutes ?? 0) }}</p>
+            <p>Earned: <span class="amount">{{ current.awardedXp }} XP</span></p>
+            <p><a routerLink="/games/play">Back to play</a></p>
+          </section>
+        }
+        @default {
+          @if (current.phase === 'Expired') {
+            <p class="error">Attempt abandoned because the deadline passed</p>
+          }
+          <p>{{ current.description }}</p>
+          <p class="meta">{{ current.challengeCount }} challenges, solved in order</p>
+
+          @if (error()) {
+            <p class="error">{{ error() }}</p>
+          }
+
+          @if (current.metersToRange === null) {
+            <p>Set your position on the <a routerLink="/games/play">play page</a> to start the treasure hunt.</p>
+          } @else if (current.metersToRange > 0) {
+            <p class="meta">Get {{ current.metersToRange }} m closer</p>
+          } @else {
+            <div class="row">
+              <button class="button button--primary" type="button" [disabled]="pending()" (click)="start()">
+                Start
+              </button>
+            </div>
+          }
+        }
+      }
+    }
+  }
+</div>

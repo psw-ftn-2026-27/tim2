@@ -16,10 +16,16 @@ using Games.Application.SocialChallengeLifecycle;
 using Games.Application.SocialChallengeManagement;
 using Games.Application.SocialChallengeRuns;
 using Games.Application.SocialChallenges;
+using Games.Application.TreasureHuntAttempts;
+using Games.Application.TreasureHuntLifecycle;
+using Games.Application.TreasureHuntManagement;
+using Games.Application.TreasureHunts;
+using Games.Application.TreasureHuntSolving;
 using Games.Domain.LocationChallengeAttempts;
 using Games.Application.SocialChallengeSolving;
 using Games.Domain.QuizAttempts;
 using Games.Domain.SocialChallengeRuns;
+using Games.Domain.TreasureHuntAttempts;
 using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.Challenges;
 using Games.Infrastructure.Persistence.LocationChallengeAttempts;
@@ -28,6 +34,8 @@ using Games.Infrastructure.Persistence.QuizAttempts;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallengeRuns;
 using Games.Infrastructure.Persistence.SocialChallenges;
+using Games.Infrastructure.Persistence.TreasureHuntAttempts;
+using Games.Infrastructure.Persistence.TreasureHunts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
@@ -57,6 +65,8 @@ public static class GamesModuleExtensions
         services.AddScoped<IQuizAttemptRepository, QuizAttemptRepository>();
         services.AddScoped<ILocationChallengeAttemptRepository, LocationChallengeAttemptRepository>();
         services.AddScoped<ISocialChallengeRunRepository, SocialChallengeRunRepository>();
+        services.AddScoped<ITreasureHuntRepository, TreasureHuntRepository>();
+        services.AddScoped<ITreasureHuntAttemptRepository, TreasureHuntAttemptRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<GamesDbContext>());
         services.AddScoped<IQuizReadRepository, QuizReadRepository>();
         services.AddScoped<ILocationChallengeReadRepository, LocationChallengeReadRepository>();
@@ -66,6 +76,7 @@ public static class GamesModuleExtensions
         services.AddScoped<IQuizAttemptReadRepository, QuizAttemptReadRepository>();
         services.AddScoped<ILocationChallengeAttemptReadRepository, LocationChallengeAttemptReadRepository>();
         services.AddScoped<ISocialChallengeRunReadRepository, SocialChallengeRunReadRepository>();
+        services.AddScoped<ITreasureHuntReadRepository, TreasureHuntReadRepository>();
     }
 
     private static void AddServices(IServiceCollection services)
@@ -74,6 +85,8 @@ public static class GamesModuleExtensions
         services.AddScoped<LocationChallengeSolver>();
         services.AddScoped<LocationChallengeRemover>();
         services.AddScoped<SocialChallengeSolver>();
+        services.AddScoped<TreasureHuntSolver>();
+        services.AddScoped<TreasureHuntArchiver>();
         services.AddScoped<SocialChallengeManagementService>();
         services.AddScoped<SocialChallengeLifecycleService>();
         services.AddScoped<QuizManagementService>();
@@ -83,6 +96,9 @@ public static class GamesModuleExtensions
         services.AddScoped<QuizSolvingService>();
         services.AddScoped<LocationChallengeSolvingService>();
         services.AddScoped<SocialChallengeSolvingService>();
+        services.AddScoped<TreasureHuntManagementService>();
+        services.AddScoped<TreasureHuntLifecycleService>();
+        services.AddScoped<TreasureHuntSolvingService>();
     }
 
     private static void AddQueries(IServiceCollection services)
@@ -95,5 +111,7 @@ public static class GamesModuleExtensions
         services.AddScoped<QuizSolvingQueries>();
         services.AddScoped<LocationChallengeSolvingQueries>();
         services.AddScoped<SocialChallengeSolvingQueries>();
+        services.AddScoped<TreasureHuntManagementQueries>();
+        services.AddScoped<TreasureHuntSolvingQueries>();
     }
 }
