@@ -29,6 +29,7 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
                 token.TourId,
                 token.Name,
                 token.Price,
+                token.Price - token.GiftCardAmount,
                 token.PurchasedAt,
                 token.PurchasedAt.AddDays(TourPurchaseToken.RefundDays),
                 token.RefundedAt,

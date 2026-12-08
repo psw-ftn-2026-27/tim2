@@ -13,7 +13,7 @@ public class TourPurchaseTokenTests
     [InlineData(TourPurchaseToken.RefundDays)]
     public void Tour_that_is_not_started_is_refunded_within_the_refund_days_and_the_refund_time_is_kept(int daysAfterPurchase)
     {
-        var token = CreateToken(false);
+        var token = CreateToken();
         var now = token.PurchasedAt.AddDays(daysAfterPurchase);
 
         token.Refund(false, now);
@@ -24,7 +24,7 @@ public class TourPurchaseTokenTests
     [Fact]
     public void Refund_after_the_refund_days_is_rejected()
     {
-        var token = CreateToken(false);
+        var token = CreateToken();
 
         var refund = () => token.Refund(false, token.RefundDeadline().AddSeconds(1));
 
@@ -34,7 +34,7 @@ public class TourPurchaseTokenTests
     [Fact]
     public void Refund_of_a_started_tour_is_rejected()
     {
-        var token = CreateToken(false);
+        var token = CreateToken();
 
         var refund = () => token.Refund(true, token.PurchasedAt.AddDays(1));
 
@@ -44,7 +44,7 @@ public class TourPurchaseTokenTests
     [Fact]
     public void Refund_of_an_already_refunded_purchase_is_rejected()
     {
-        var token = CreateToken(false);
+        var token = CreateToken();
         token.Refund(false, token.PurchasedAt.AddDays(1));
 
         var refund = () => token.Refund(false, token.PurchasedAt.AddDays(2));
@@ -55,15 +55,15 @@ public class TourPurchaseTokenTests
     [Fact]
     public void Refund_of_a_tour_bought_at_a_reduced_price_is_rejected()
     {
-        var token = CreateToken(true);
+        var token = TourPurchaseToken.AtReducedPrice(WellKnownUsers.Explorer, Guid.NewGuid(), "Kalemegdan", 100);
 
         var refund = () => token.Refund(false, token.PurchasedAt.AddDays(1));
 
         refund.Should().Throw<DomainException>();
     }
 
-    private static TourPurchaseToken CreateToken(bool isReducedPrice)
+    private static TourPurchaseToken CreateToken()
     {
-        return new TourPurchaseToken(WellKnownUsers.Explorer, Guid.NewGuid(), "Kalemegdan", 100, isReducedPrice);
+        return new TourPurchaseToken(WellKnownUsers.Explorer, Guid.NewGuid(), "Kalemegdan", 100);
     }
 }

@@ -170,6 +170,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("BuyerId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("GiftCardAmount")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("IsReducedPrice")
                         .HasColumnType("boolean");
 

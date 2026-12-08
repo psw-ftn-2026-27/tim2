@@ -13,15 +13,29 @@ public sealed class CartCheckout
         if (giftCard is null || totalPrice == 0)
         {
             wallet.Purchase(items);
-        }
-        else
-        {
-            giftCard.Use(cart.BuyerId, now);
-            wallet.Purchase(items, giftCard.Id, giftCard.DiscountOn(totalPrice));
+            return items
+                .Select(item => new TourPurchaseToken(cart.BuyerId, item.EntityId, item.Name, item.Price))
+                .ToList();
         }
 
-        return items
-            .Select(item => new TourPurchaseToken(cart.BuyerId, item.EntityId, item.Name, item.Price, isReducedPrice: false))
-            .ToList();
+        giftCard.Use(cart.BuyerId, now);
+        var discount = giftCard.DiscountOn(totalPrice);
+        wallet.Purchase(items, giftCard.Id, discount);
+        return PaidWithGiftCard(cart.BuyerId, items, discount);
+    }
+
+    // The gift card pays the items in cart order until its discount is used up, so each purchase
+    // knows how much of its price came from the wallet, which is what a refund returns.
+    private static List<TourPurchaseToken> PaidWithGiftCard(Guid buyerId, IReadOnlyList<OrderItem> items, int discount)
+    {
+        var tokens = new List<TourPurchaseToken>();
+        var remaining = discount;
+        foreach (var item in items)
+        {
+            var giftCardAmount = Math.Min(item.Price, remaining);
+            remaining -= giftCardAmount;
+            tokens.Add(TourPurchaseToken.PaidWithGiftCard(buyerId, item.EntityId, item.Name, item.Price, giftCardAmount));
+        }
+        return tokens;
     }
 }

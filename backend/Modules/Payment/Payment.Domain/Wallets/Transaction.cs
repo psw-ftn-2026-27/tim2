@@ -23,18 +23,18 @@ public sealed class Transaction : Entity
         IsCancelled = false;
     }
 
-    public Transaction(Guid entityId, string name, int amount) : this(entityId, name, amount, false)
-    {
-    }
-
-    public Transaction(Guid entityId, string name, int amount, bool isRefund) : base(Guid.NewGuid())
+    public Transaction(Guid entityId, string name, int amount) : base(Guid.NewGuid())
     {
         EntityId = entityId;
         Name = name;
         Amount = amount;
         CreatedAt = DateTime.UtcNow;
         IsCancelled = false;
-        IsRefund = isRefund;
+    }
+
+    public static Transaction Refund(Guid tourId, string name, int amount)
+    {
+        return new Transaction(tourId, name, amount) { IsRefund = true };
     }
 
     public void Cancel(Guid adminId, DateTime now)

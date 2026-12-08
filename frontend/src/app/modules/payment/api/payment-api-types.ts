@@ -51,6 +51,7 @@ export interface PurchasedTourDto {
   tourId: string;
   name: string;
   price: number;
+  paidPrice: number;
   purchasedAt: string;
   refundDeadline: string;
   refundedAt: string | null;
