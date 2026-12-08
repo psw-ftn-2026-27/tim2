@@ -12,7 +12,7 @@ using Payment.Infrastructure.Persistence;
 namespace Payment.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(PaymentDbContext))]
-    [Migration("20261208210241_AddPurchaseRefunds")]
+    [Migration("20261208215038_AddPurchaseRefunds")]
     partial class AddPurchaseRefunds
     {
         /// <inheritdoc />
@@ -172,6 +172,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("BuyerId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("GiftCardAmount")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("IsReducedPrice")
                         .HasColumnType("boolean");

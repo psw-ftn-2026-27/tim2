@@ -136,6 +136,18 @@ public class WalletTests
     }
 
     [Fact]
+    public void Refund_of_a_negative_amount_is_rejected_and_the_balance_stays_the_same()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+
+        var refund = () => wallet.Refund(Guid.NewGuid(), "Tura", -10);
+
+        refund.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
+    }
+
+    [Fact]
     public void Purchase_with_a_gift_card_discount_lowers_the_balance_only_by_the_price_minus_the_discount()
     {
         var wallet = CreateWalletWithDeposits();
