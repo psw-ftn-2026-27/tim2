@@ -151,6 +151,22 @@ public class SurveyManagementCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_deletes_their_own_closed_survey_and_its_answers_are_removed_too()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
+        var answerCountBefore = arrangeContext.SurveyAnswers.Count();
+        var closedSurveyAnswerCount = arrangeContext.SurveyAnswers.Count(answer => answer.SurveyId == SurveySeed.ClosedTourLength.Id);
+
+        var response = await client.DeleteAsync($"/api/exploration/surveys/{SurveySeed.ClosedTourLength.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.SurveyAnswers.Count().Should().Be(answerCountBefore - closedSurveyAnswerCount);
+        assertContext.SurveyAnswers.Should().NotContain(answer => answer.SurveyId == SurveySeed.ClosedTourLength.Id);
+    }
+
+    [Fact]
     public async Task Deleting_a_published_survey_is_rejected_and_the_survey_stays()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

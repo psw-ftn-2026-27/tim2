@@ -136,4 +136,34 @@ public class SurveyTests
 
         deletion.Should().Throw<DomainException>();
     }
+
+    [Fact]
+    public void Published_survey_accepts_answers()
+    {
+        var survey = CreatePublishedSurvey();
+
+        var accepting = () => survey.EnsureAcceptsAnswers();
+
+        accepting.Should().NotThrow();
+    }
+
+    [Fact]
+    public void Draft_survey_does_not_accept_answers()
+    {
+        var survey = CreateDraftSurvey();
+
+        var accepting = () => survey.EnsureAcceptsAnswers();
+
+        accepting.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Closed_survey_does_not_accept_answers()
+    {
+        var survey = CreateClosedSurvey();
+
+        var accepting = () => survey.EnsureAcceptsAnswers();
+
+        accepting.Should().Throw<DomainException>();
+    }
 }

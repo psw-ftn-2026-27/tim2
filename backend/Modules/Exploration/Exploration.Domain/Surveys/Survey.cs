@@ -54,6 +54,14 @@ public sealed class Survey : AggregateRoot
         Status = SurveyStatus.Closed;
     }
 
+    public void EnsureAcceptsAnswers()
+    {
+        if (Status != SurveyStatus.Published)
+        {
+            throw new DomainException("Only a published survey accepts answers.");
+        }
+    }
+
     public void EnsureCanBeDeleted()
     {
         if (Status != SurveyStatus.Closed)
