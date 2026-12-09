@@ -2,17 +2,20 @@ import { httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormField, form, max, maxLength, min, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { WalletBalanceDto } from '../../api/payment-api-types';
 import { GiftCardGifting } from '../gift-card-gifting';
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, LoginRequired, RouterLink],
   selector: 'app-buy-gift-card',
   styleUrl: './buy-gift-card.scss',
   templateUrl: './buy-gift-card.html',
 })
 export class BuyGiftCard {
+  protected readonly auth = inject(Auth);
   private readonly giftCardGifting = inject(GiftCardGifting);
   private readonly router = inject(Router);
 
