@@ -74,6 +74,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ILocationChallengeReadRepository, LocationChallengeReadRepository>();
         services.AddScoped<ISocialChallengeReadRepository, SocialChallengeReadRepository>();
         services.AddScoped<IChallengeReadRepository, ChallengeReadRepository>();
+        services.AddScoped<NearbySocialChallengeReader>();
         services.AddScoped<NearbyTreasureHuntReader>();
         services.AddScoped<INearbyChallengeReadRepository, NearbyChallengeReadRepository>();
         services.AddScoped<IXpHistoryReadRepository, XpHistoryReadRepository>();

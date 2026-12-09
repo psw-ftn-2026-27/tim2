@@ -4,8 +4,6 @@ using Games.Domain.HiddenPoints;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
 using Games.Domain.Quizzes;
-using Games.Domain.SocialChallengeRuns;
-using Games.Domain.SocialChallenges;
 using Microsoft.EntityFrameworkCore;
 
 namespace Games.Infrastructure.Persistence.Challenges;
@@ -13,11 +11,16 @@ namespace Games.Infrastructure.Persistence.Challenges;
 internal sealed class NearbyChallengeReadRepository : INearbyChallengeReadRepository
 {
     private readonly GamesDbContext _dbContext;
+    private readonly NearbySocialChallengeReader _socialChallengeReader;
     private readonly NearbyTreasureHuntReader _treasureHuntReader;
 
-    public NearbyChallengeReadRepository(GamesDbContext dbContext, NearbyTreasureHuntReader treasureHuntReader)
+    public NearbyChallengeReadRepository(
+        GamesDbContext dbContext,
+        NearbySocialChallengeReader socialChallengeReader,
+        NearbyTreasureHuntReader treasureHuntReader)
     {
         _dbContext = dbContext;
+        _socialChallengeReader = socialChallengeReader;
         _treasureHuntReader = treasureHuntReader;
     }
 
@@ -26,14 +29,14 @@ internal sealed class NearbyChallengeReadRepository : INearbyChallengeReadReposi
     public async Task<List<NearbyChallengeDto>> GetNearbyAsync(Guid playerId, double latitude, double longitude, DateTime now)
     {
         var quizRows = await FindQuizRowsAsync(playerId);
-        var socialChallenges = await LoadSocialChallengesAsync(playerId, now);
+        var socialChallenges = await _socialChallengeReader.GetNearbyAsync(playerId, latitude, longitude, now);
         var locationChallengeRows = await FindLocationChallengeRowsAsync(playerId);
         var treasureHunts = await _treasureHuntReader.GetNearbyAsync(playerId, latitude, longitude, now);
 
         return quizRows
             .Concat(locationChallengeRows)
             .Select(row => ToDto(row, latitude, longitude))
-            .Concat(socialChallenges.Select(row => ToDto(row, latitude, longitude, now)))
+            .Concat(socialChallenges)
             .Concat(treasureHunts)
             .OrderBy(challenge => challenge.DistanceInMeters)
             .ThenBy(challenge => challenge.Id)
@@ -62,64 +65,6 @@ internal sealed class NearbyChallengeReadRepository : INearbyChallengeReadReposi
                     .FirstOrDefault()
             })
             .ToListAsync();
-    }
-
-    // Three short queries instead of one with two subqueries: the challenges, then the player's part in their runs.
-    private async Task<List<NearbySocialChallengeRow>> LoadSocialChallengesAsync(Guid playerId, DateTime now)
-    {
-        var challenges = await LoadPublishedSocialChallengesAsync();
-        var inActiveRun = await LoadChallengeIdsInActiveRunAsync(playerId, now);
-        var earnedXp = await LoadEarnedXpByChallengeAsync(playerId);
-
-        foreach (var challenge in challenges)
-        {
-            challenge.IsInActiveRun = inActiveRun.Contains(challenge.Id);
-            challenge.EarnedXp = earnedXp.GetValueOrDefault(challenge.Id);
-        }
-        return challenges;
-    }
-
-    private async Task<List<NearbySocialChallengeRow>> LoadPublishedSocialChallengesAsync()
-    {
-        return await _dbContext.SocialChallenges
-            .Where(challenge => challenge.Status == SocialChallengeStatus.Published && challenge.Location != null)
-            .Select(challenge => new NearbySocialChallengeRow
-            {
-                Id = challenge.Id,
-                Name = challenge.Name,
-                Xp = challenge.Xp,
-                Latitude = challenge.Location!.Latitude,
-                Longitude = challenge.Location.Longitude,
-                RangeInMeters = challenge.RangeInMeters,
-                RequiredParticipants = challenge.RequiredParticipants,
-                WindowStart = challenge.Window.Start,
-                WindowDuration = challenge.Window.Duration
-            })
-            .ToListAsync();
-    }
-
-    private async Task<HashSet<Guid>> LoadChallengeIdsInActiveRunAsync(Guid playerId, DateTime now)
-    {
-        var challengeIds = await _dbContext.SocialChallengeRuns
-            .Where(run => run.Status == SocialChallengeRunStatus.Active
-                && run.EndsAt > now
-                && run.Participants.Any(participant => participant.PlayerId == playerId))
-            .Select(run => run.ChallengeId)
-            .ToListAsync();
-        return challengeIds.ToHashSet();
-    }
-
-    // A challenge solved more than once (after it was repeated) shows the XP of the latest solution.
-    private async Task<Dictionary<Guid, int?>> LoadEarnedXpByChallengeAsync(Guid playerId)
-    {
-        var solvedRuns = await _dbContext.SocialChallengeRuns
-            .Where(run => run.Status == SocialChallengeRunStatus.Solved
-                && run.Participants.Any(participant => participant.PlayerId == playerId))
-            .Select(run => new SolvedRunRow { ChallengeId = run.ChallengeId, SolvedAt = run.SolvedAt, EarnedXp = run.EarnedXp })
-            .ToListAsync();
-        return solvedRuns
-            .GroupBy(run => run.ChallengeId)
-            .ToDictionary(group => group.Key, group => group.OrderByDescending(run => run.SolvedAt).First().EarnedXp);
     }
 
     // Only an attempt from the current round counts, so an attempt solved in an earlier round neither marks the row
@@ -170,30 +115,7 @@ internal sealed class NearbyChallengeReadRepository : INearbyChallengeReadReposi
             null);
     }
 
-    // A social challenge counts as started while the player is in its active run; EarnedXp is set only by a solved run.
-    private static NearbyChallengeDto ToDto(NearbySocialChallengeRow row, double latitude, double longitude, DateTime now)
-    {
-        var distance = DistanceInMeters(row.Latitude, row.Longitude, latitude, longitude);
-        return new NearbyChallengeDto(
-            row.Id,
-            ChallengeType.SocialChallenge,
-            row.Name,
-            row.Xp,
-            row.Latitude,
-            row.Longitude,
-            distance,
-            MetersToRange(distance, row.RangeInMeters),
-            row.IsInActiveRun,
-            row.EarnedXp is not null,
-            row.EarnedXp,
-            new NearbySocialChallengeDto(
-                row.RequiredParticipants,
-                row.WindowStart,
-                new TimeWindow(row.WindowStart, row.WindowDuration).Contains(now)),
-            null);
-    }
-
-    // Internal so that NearbyTreasureHuntReader computes the distance and the range the same way.
+    // Internal so that NearbySocialChallengeReader and NearbyTreasureHuntReader compute the distance and the range the same way.
     internal static double DistanceInMeters(double fromLatitude, double fromLongitude, double toLatitude, double toLongitude)
     {
         return new Location(fromLatitude, fromLongitude).DistanceInMetersTo(new Location(toLatitude, toLongitude));
@@ -215,29 +137,6 @@ internal sealed class NearbyChallengeReadRepository : INearbyChallengeReadReposi
         public double Longitude { get; init; }
         public int RangeInMeters { get; init; }
         public bool IsStarted { get; init; }
-        public int? EarnedXp { get; init; }
-    }
-
-    private sealed class NearbySocialChallengeRow
-    {
-        public Guid Id { get; init; }
-        public string Name { get; init; } = null!;
-        public int Xp { get; init; }
-        public double Latitude { get; init; }
-        public double Longitude { get; init; }
-        public int RangeInMeters { get; init; }
-        public int RequiredParticipants { get; init; }
-        public TimeOnly WindowStart { get; init; }
-        public TimeSpan WindowDuration { get; init; }
-        // Filled after loading, from the player's runs.
-        public bool IsInActiveRun { get; set; }
-        public int? EarnedXp { get; set; }
-    }
-
-    private sealed class SolvedRunRow
-    {
-        public Guid ChallengeId { get; init; }
-        public DateTime? SolvedAt { get; init; }
         public int? EarnedXp { get; init; }
     }
 }
