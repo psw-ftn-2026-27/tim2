@@ -64,34 +64,44 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
     // its refunds are the refunds made that day, whenever their purchase was made.
     public async Task<List<DailySalesDto>> GetDailySalesAsync(SalesPeriod period, IReadOnlyList<Guid> tourIds)
     {
+        var purchaseDays = await GetPurchaseDaysAsync(period, tourIds);
+        var refundDays = await GetRefundDaysAsync(period, tourIds);
+
+        return purchaseDays.Concat(refundDays)
+            .GroupBy(day => day.Day)
+            .OrderBy(day => day.Key)
+            .Select(day => new DailySalesDto(
+                day.Key,
+                day.Sum(part => part.Earnings),
+                day.Sum(part => part.SalesCount),
+                day.Sum(part => part.RefundsCount)))
+            .ToList();
+    }
+
+    // Each day with purchases, without its refunds.
+    private Task<List<DailySalesDto>> GetPurchaseDaysAsync(SalesPeriod period, IReadOnlyList<Guid> tourIds)
+    {
         var start = period.Start();
         var end = period.End();
 
-        var purchaseDays = await _dbContext.TourPurchaseTokens
+        return _dbContext.TourPurchaseTokens
             .Where(token => tourIds.Contains(token.TourId) && token.PurchasedAt >= start && token.PurchasedAt < end)
             .GroupBy(token => DateOnly.FromDateTime(token.PurchasedAt))
-            .Select(day => new
-            {
-                Day = day.Key,
-                Earnings = day.Sum(token => token.RefundedAt == null ? token.Price : 0),
-                SalesCount = day.Count(),
-            })
+            .Select(day => new DailySalesDto(day.Key, day.Sum(token => token.RefundedAt == null ? token.Price : 0), day.Count(), 0))
             .ToListAsync();
-        var refundDays = await _dbContext.TourPurchaseTokens
+    }
+
+    // Each day with refunds, without its purchases.
+    private Task<List<DailySalesDto>> GetRefundDaysAsync(SalesPeriod period, IReadOnlyList<Guid> tourIds)
+    {
+        var start = period.Start();
+        var end = period.End();
+
+        return _dbContext.TourPurchaseTokens
             .Where(token => tourIds.Contains(token.TourId) && token.RefundedAt >= start && token.RefundedAt < end)
             .GroupBy(token => DateOnly.FromDateTime(token.RefundedAt!.Value))
-            .Select(day => new { Day = day.Key, RefundsCount = day.Count() })
+            .Select(day => new DailySalesDto(day.Key, 0, 0, day.Count()))
             .ToListAsync();
-
-        return purchaseDays.Select(day => day.Day)
-            .Union(refundDays.Select(day => day.Day))
-            .Order()
-            .Select(day => new DailySalesDto(
-                day,
-                purchaseDays.SingleOrDefault(purchases => purchases.Day == day)?.Earnings ?? 0,
-                purchaseDays.SingleOrDefault(purchases => purchases.Day == day)?.SalesCount ?? 0,
-                refundDays.SingleOrDefault(refunds => refunds.Day == day)?.RefundsCount ?? 0))
-            .ToList();
     }
 
     public Task<List<TourSalesDto>> GetTourSalesAsync(SalesPeriod period, IReadOnlyList<Guid> tourIds)
