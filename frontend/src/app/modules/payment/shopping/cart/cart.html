@@ -5,144 +5,148 @@
     <h1>My cart</h1>
   </header>
 
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
+  @if (auth.isLoggedIn()) {
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
 
-  @if (cart.isLoading()) {
-    <p>Loading the cart...</p>
-  } @else if (cart.error()) {
-    <p class="error">Could not load the cart. Log in and try again.</p>
-  } @else {
-    <table class="table">
-      <thead>
-        <tr>
-          <th scope="col">Tour</th>
-          <th scope="col">Price</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (item of cart.value()?.items ?? []; track item.tourId) {
+    @if (cart.isLoading()) {
+      <p>Loading the cart...</p>
+    } @else if (cart.error()) {
+      <p class="error">Could not load the cart. Log in and try again.</p>
+    } @else {
+      <table class="table">
+        <thead>
           <tr>
-            <td>{{ item.name }}</td>
-            <td>
-              @if (item.discountedPrice !== null) {
-                <div class="row">
-                  <s class="meta">{{ item.price }} EC</s>
-                  <span class="amount">{{ item.discountedPrice }} EC</span>
-                  <span class="badge">-{{ item.discountPercent }}%</span>
-                </div>
-              } @else {
-                <span class="amount">{{ item.price }} EC</span>
-              }
-            </td>
-            <td>
-              <button
-                class="button button--danger"
-                type="button"
-                [disabled]="pending()"
-                (click)="removeFromCart(item.tourId)"
-              >
-                Remove
-              </button>
-            </td>
+            <th scope="col">Tour</th>
+            <th scope="col">Price</th>
+            <th scope="col">Actions</th>
           </tr>
-        } @empty {
-          <tr>
-            <td colspan="3" class="meta">Your cart is empty.</td>
-          </tr>
+        </thead>
+        <tbody>
+          @for (item of cart.value()?.items ?? []; track item.tourId) {
+            <tr>
+              <td>{{ item.name }}</td>
+              <td>
+                @if (item.discountedPrice !== null) {
+                  <div class="row">
+                    <s class="meta">{{ item.price }} EC</s>
+                    <span class="amount">{{ item.discountedPrice }} EC</span>
+                    <span class="badge">-{{ item.discountPercent }}%</span>
+                  </div>
+                } @else {
+                  <span class="amount">{{ item.price }} EC</span>
+                }
+              </td>
+              <td>
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="removeFromCart(item.tourId)"
+                >
+                  Remove
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3" class="meta">Your cart is empty.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <p class="total">Total: <span class="amount">{{ cart.value()?.totalPrice ?? 0 }} EC</span></p>
+
+      <div class="field">
+        <label for="couponCode">Coupon code</label>
+        <input id="couponCode" type="text" [formField]="form.couponCode" />
+        @if (isCouponCodeNotApplied()) {
+          <p class="meta">Apply the coupon or clear the field.</p>
         }
-      </tbody>
-    </table>
-
-    <p class="total">Total: <span class="amount">{{ cart.value()?.totalPrice ?? 0 }} EC</span></p>
-
-    <div class="field">
-      <label for="couponCode">Coupon code</label>
-      <input id="couponCode" type="text" [formField]="form.couponCode" />
-      @if (isCouponCodeNotApplied()) {
-        <p class="meta">Apply the coupon or clear the field.</p>
-      }
-    </div>
-    <div class="row">
-      <button
-        class="button"
-        type="button"
-        [disabled]="pending() || form.couponCode().value().trim() === ''"
-        (click)="applyCoupon()"
-      >
-        Apply coupon
-      </button>
-      @if (hasAppliedCoupon()) {
-        <button class="button" type="button" [disabled]="pending()" (click)="removeCoupon()">
-          Remove coupon
+      </div>
+      <div class="row">
+        <button
+          class="button"
+          type="button"
+          [disabled]="pending() || form.couponCode().value().trim() === ''"
+          (click)="applyCoupon()"
+        >
+          Apply coupon
         </button>
-      }
-    </div>
+        @if (hasAppliedCoupon()) {
+          <button class="button" type="button" [disabled]="pending()" (click)="removeCoupon()">
+            Remove coupon
+          </button>
+        }
+      </div>
 
-    @if (cartWithCoupon.isLoading()) {
-      <p>Applying the coupon...</p>
-    } @else if (couponError()) {
-      <p class="error">{{ couponError() }}</p>
-      <p class="meta">Clear the field to buy without the coupon.</p>
-    } @else if (cartWithCoupon.value(); as withCoupon) {
-      <p>
-        Coupon: <span class="amount">−{{ withCoupon.discount }} EC</span> on
-        {{ withCoupon.tourName }}
-      </p>
-      <p class="total">New total: <span class="amount">{{ withCoupon.newTotalPrice }} EC</span></p>
+      @if (cartWithCoupon.isLoading()) {
+        <p>Applying the coupon...</p>
+      } @else if (couponError()) {
+        <p class="error">{{ couponError() }}</p>
+        <p class="meta">Clear the field to buy without the coupon.</p>
+      } @else if (cartWithCoupon.value(); as withCoupon) {
+        <p>
+          Coupon: <span class="amount">−{{ withCoupon.discount }} EC</span> on
+          {{ withCoupon.tourName }}
+        </p>
+        <p class="total">New total: <span class="amount">{{ withCoupon.newTotalPrice }} EC</span></p>
+      }
+
+      @if (canUseGiftCard()) {
+        @if (giftCards.isLoading()) {
+          <p>Loading your gift cards...</p>
+        } @else if (giftCards.error()) {
+          <p class="error">Could not load your gift cards.</p>
+        } @else if ((giftCards.value() ?? []).length === 0) {
+          <p class="meta">You have no gift cards.</p>
+        } @else {
+          <div class="field">
+            <label for="giftCardId">Gift card</label>
+            <select id="giftCardId" [formField]="form.giftCardId">
+              <option value="">No gift card</option>
+              @for (giftCard of giftCards.value() ?? []; track giftCard.id) {
+                <option [value]="giftCard.id">
+                  {{ giftCard.amount }} EC, valid until {{ formatDate(giftCard.expiresAt) }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+      }
+
+      @if (cartWithGiftCard.isLoading()) {
+        <p>Calculating the new total...</p>
+      } @else if (cartWithGiftCard.error()) {
+        <p class="error">Could not apply the gift card.</p>
+      } @else if (cartWithGiftCard.value(); as withGiftCard) {
+        <p>Gift card: <span class="amount">−{{ withGiftCard.discount }} EC</span></p>
+        <p class="total">New total: <span class="amount">{{ withGiftCard.newTotalPrice }} EC</span></p>
+        @if (withGiftCard.forfeitedAmount > 0) {
+          <p>Forfeited: <span class="amount">{{ withGiftCard.forfeitedAmount }} EC</span></p>
+        }
+      }
+
+      <div class="row">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="pending() || isEmpty() || hasUnappliedCouponCode()"
+          (click)="purchase()"
+        >
+          Buy
+        </button>
+        @if (purchased()) {
+          <p>Purchase successful.</p>
+        }
+        @if (purchaseError()) {
+          <p class="error">{{ purchaseError() }}</p>
+        }
+      </div>
     }
-
-    @if (canUseGiftCard()) {
-      @if (giftCards.isLoading()) {
-        <p>Loading your gift cards...</p>
-      } @else if (giftCards.error()) {
-        <p class="error">Could not load your gift cards.</p>
-      } @else if ((giftCards.value() ?? []).length === 0) {
-        <p class="meta">You have no gift cards.</p>
-      } @else {
-        <div class="field">
-          <label for="giftCardId">Gift card</label>
-          <select id="giftCardId" [formField]="form.giftCardId">
-            <option value="">No gift card</option>
-            @for (giftCard of giftCards.value() ?? []; track giftCard.id) {
-              <option [value]="giftCard.id">
-                {{ giftCard.amount }} EC, valid until {{ formatDate(giftCard.expiresAt) }}
-              </option>
-            }
-          </select>
-        </div>
-      }
-    }
-
-    @if (cartWithGiftCard.isLoading()) {
-      <p>Calculating the new total...</p>
-    } @else if (cartWithGiftCard.error()) {
-      <p class="error">Could not apply the gift card.</p>
-    } @else if (cartWithGiftCard.value(); as withGiftCard) {
-      <p>Gift card: <span class="amount">−{{ withGiftCard.discount }} EC</span></p>
-      <p class="total">New total: <span class="amount">{{ withGiftCard.newTotalPrice }} EC</span></p>
-      @if (withGiftCard.forfeitedAmount > 0) {
-        <p>Forfeited: <span class="amount">{{ withGiftCard.forfeitedAmount }} EC</span></p>
-      }
-    }
-
-    <div class="row">
-      <button
-        class="button button--primary"
-        type="button"
-        [disabled]="pending() || isEmpty() || hasUnappliedCouponCode()"
-        (click)="purchase()"
-      >
-        Buy
-      </button>
-      @if (purchased()) {
-        <p>Purchase successful.</p>
-      }
-      @if (purchaseError()) {
-        <p class="error">{{ purchaseError() }}</p>
-      }
-    </div>
+  } @else {
+    <app-login-required />
   }
 </div>

@@ -1,6 +1,8 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { UserPositionDto } from '../../../../shared/api/user-position';
 import { MapCircle, MapLocation, MapView } from '../../../../shared/map/map';
 import { Positions } from '../../../../shared/positions/positions';
@@ -9,12 +11,13 @@ import { LocationChallengeProgressDto } from '../../api/games-api-types';
 import { LocationChallengeSolving } from '../location-challenge-solving';
 
 @Component({
-  imports: [MapView, RouterLink],
+  imports: [LoginRequired, MapView, RouterLink],
   selector: 'app-solve-location-challenge',
   styleUrl: './solve-location-challenge.scss',
   templateUrl: './solve-location-challenge.html',
 })
 export class SolveLocationChallenge {
+  protected readonly auth = inject(Auth);
   private readonly positions = inject(Positions);
   private readonly solving = inject(LocationChallengeSolving);
 

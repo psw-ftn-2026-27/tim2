@@ -3,3 +3,30 @@
   font-size: var(--font-size-xl);
   margin-top: var(--space-1);
 }
+
+// The coloured mark of an arrival percentage band in the legend next to the map. It has the
+// colour of the pins, and the legend names each band, so the colour is never the only signal.
+.band {
+  border-radius: 50%;
+  display: inline-block;
+  height: var(--space-3);
+  margin-right: var(--space-2);
+  vertical-align: middle;
+  width: var(--space-3);
+}
+
+.band--high {
+  background: var(--color-map-high);
+}
+
+.band--medium {
+  background: var(--color-map-medium);
+}
+
+.band--low {
+  background: var(--color-map-low);
+}
+
+.legend {
+  font-size: var(--font-size-sm);
+}

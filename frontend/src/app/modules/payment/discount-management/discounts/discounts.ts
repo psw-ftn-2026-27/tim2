@@ -2,6 +2,8 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, max, min, required, validate } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { CouponProductDto, CreateDiscountDto, DiscountDto } from '../../api/payment-api-types';
 import { DiscountManagement } from '../discount-management';
@@ -52,12 +54,13 @@ function durationDays(startsOn: string, endsOn: string): number {
 }
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, LoginRequired, RouterLink],
   selector: 'app-discounts',
   styleUrl: './discounts.scss',
   templateUrl: './discounts.html',
 })
 export class Discounts {
+  protected readonly auth = inject(Auth);
   private readonly discountManagement = inject(DiscountManagement);
 
   protected readonly discounts = httpResource<DiscountDto[]>(() => '/api/payment/discounts');
