@@ -120,6 +120,35 @@ public class TourStatisticsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Statistics_of_a_tour_with_reviews_average_only_its_ratings_overall_and_in_the_current_month()
+    {
+        var tour = TourSeed.PublishedLakeside;
+        var expectedAverage = TourReviewSeed.All.Where(review => review.TourId == tour.Id).Average(review => review.Rating);
+        var now = DateTime.UtcNow;
+        var client = Factory.CreateClientFor(tour.AuthorId, "explorer");
+
+        var statistics = await client.GetFromJsonAsync<TourStatisticsDto>($"/api/exploration/tours/{tour.Id}/statistics", JsonOptions);
+
+        statistics!.AverageRating.Should().Be(expectedAverage);
+        statistics.MonthlyRatings.Should().ContainSingle(month => month.Year == now.Year && month.Month == now.Month)
+            .Which.AverageRating.Should().Be(expectedAverage);
+    }
+
+    [Fact]
+    public async Task Statistics_of_a_published_tour_without_reviews_have_no_average_rating_and_no_value_for_the_current_month()
+    {
+        var tour = TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade;
+        var now = DateTime.UtcNow;
+        var client = Factory.CreateClientFor(tour.AuthorId, "explorer");
+
+        var statistics = await client.GetFromJsonAsync<TourStatisticsDto>($"/api/exploration/tours/{tour.Id}/statistics", JsonOptions);
+
+        statistics!.AverageRating.Should().BeNull();
+        statistics.MonthlyRatings.Should().ContainSingle(month => month.Year == now.Year && month.Month == now.Month)
+            .Which.AverageRating.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Author_does_not_get_the_statistics_of_another_authors_tour()
     {
         var othersTour = TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade;

@@ -8,9 +8,11 @@ namespace Exploration.Infrastructure.Persistence.TourSessions;
 internal static class TourStatisticsCalculator
 {
     // All sessions count as started (P2).
-    public static TourStatisticsDto Calculate(TourStatisticsTourRow tour, List<TourStatisticsSessionRow> sessions)
+    public static TourStatisticsDto Calculate(TourStatisticsTourRow tour, List<TourStatisticsSessionRow> sessions,
+        List<TourStatisticsReviewRow> reviews)
     {
         var abandonmentPoints = AbandonmentPoints(tour, sessions);
+        var ratings = RatingStatistics(tour, reviews);
 
         return new TourStatisticsDto(
             tour.Name,
@@ -20,7 +22,18 @@ internal static class TourStatisticsCalculator
             sessions.Count(session => session.Status == TourSessionStatus.Active),
             AverageCompletionSeconds(sessions),
             abandonmentPoints.Count(keyPointId => keyPointId is null),
-            KeyPointStatistics(tour, sessions, abandonmentPoints));
+            KeyPointStatistics(tour, sessions, abandonmentPoints),
+            ratings.AverageRating,
+            ratings.MonthlyRatings);
+    }
+
+    // The months run from the month of publishing to the current month, or to the month of archiving;
+    // a draft was never published, so it has neither months nor reviews.
+    private static TourRatingStatistics RatingStatistics(TourStatisticsTourRow tour, List<TourStatisticsReviewRow> reviews)
+    {
+        return tour.PublishedAt is null
+            ? new TourRatingStatistics(null, [])
+            : TourRatingCalculator.Calculate(reviews, tour.PublishedAt.Value, tour.ArchivedAt ?? DateTime.UtcNow);
     }
 
     // An abandoned session is abandoned after the last key point it reached, or before the first one (P7, P10).

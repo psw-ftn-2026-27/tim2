@@ -48,6 +48,7 @@ export interface AuthoredTourDto {
   lengthKm: number | null;
   totalSessions: number | null;
   completionRate: number | null;
+  averageRating: number | null;
 }
 
 export type SortDirection = 'None' | 'Ascending' | 'Descending';
@@ -225,6 +226,12 @@ export interface TourStatisticsKeyPointDto {
   isMostCommonAbandonmentPoint: boolean;
 }
 
+export interface TourStatisticsMonthlyRatingDto {
+  year: number;
+  month: number;
+  averageRating: number | null;
+}
+
 export interface TourStatisticsDto {
   tourName: string;
   startedCount: number;
@@ -234,6 +241,8 @@ export interface TourStatisticsDto {
   averageCompletionSeconds: number | null;
   abandonedBeforeFirstKeyPointCount: number;
   keyPoints: TourStatisticsKeyPointDto[];
+  averageRating: number | null;
+  monthlyRatings: TourStatisticsMonthlyRatingDto[];
 }
 
 export type SurveyStatus = 'Draft' | 'Published' | 'Closed';

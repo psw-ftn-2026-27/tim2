@@ -44,6 +44,13 @@
                       Not enough data yet.
                     }
                   </p>
+                  <p class="meta">
+                    @if (tour.averageRating !== null) {
+                      Average rating: {{ tour.averageRating.toFixed(1) }} / 5
+                    } @else {
+                      No ratings yet.
+                    }
+                  </p>
                 }
               </td>
               <td>{{ tour.difficulty }}</td>

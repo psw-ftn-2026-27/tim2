@@ -45,6 +45,16 @@
       </section>
 
       <section class="stack">
+        <h2>Rating statistics</h2>
+        @if (current.averageRating !== null) {
+          <p>Average rating: {{ current.averageRating.toFixed(1) }} / 5</p>
+          <app-rating-chart [months]="current.monthlyRatings" />
+        } @else {
+          <p class="meta">No ratings yet.</p>
+        }
+      </section>
+
+      <section class="stack">
         <h2>Map</h2>
         <div class="row row--wide legend">
           <span><span class="band band--high"></span>75% or more arrived</span>

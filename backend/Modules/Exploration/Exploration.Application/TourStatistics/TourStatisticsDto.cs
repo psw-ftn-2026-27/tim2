@@ -8,4 +8,6 @@ public sealed record TourStatisticsDto(
     int ActiveCount,
     double? AverageCompletionSeconds,
     int AbandonedBeforeFirstKeyPointCount,
-    List<TourStatisticsKeyPointDto> KeyPoints);
+    List<TourStatisticsKeyPointDto> KeyPoints,
+    double? AverageRating,
+    List<TourStatisticsMonthlyRatingDto> MonthlyRatings);

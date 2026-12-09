@@ -4,7 +4,8 @@ using Exploration.Domain.Tours;
 namespace Exploration.Application.TourAuthoring;
 
 // A tour on the author's own list, with the indicators that let the author compare their tours.
-// Both indicators are null for a draft, and the completion rate also when no session has a known outcome.
+// All indicators are null for a draft, the completion rate also when no session has a known outcome,
+// and the average rating also when the tour has no reviews (P4).
 public sealed record AuthoredTourDto(
     Guid Id,
     Guid AuthorId,
@@ -20,4 +21,5 @@ public sealed record AuthoredTourDto(
     DateTime? ArchivedAt,
     double? LengthKm,
     int? TotalSessions,
-    double? CompletionRate);
+    double? CompletionRate,
+    double? AverageRating);

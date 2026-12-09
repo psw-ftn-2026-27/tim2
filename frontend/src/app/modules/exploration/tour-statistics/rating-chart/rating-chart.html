@@ -1,0 +1,25 @@
+<div class="chart">
+  <div class="scale" aria-hidden="true">
+    @for (step of steps; track step) {
+      <span class="step" [style.bottom.%]="height(step)">{{ step }}</span>
+    }
+  </div>
+
+  <div class="months">
+    @for (month of months(); track month.year * 100 + month.month) {
+      <div class="month">
+        <div class="plot">
+          @if (month.averageRating !== null) {
+            <span class="bar" [style.height.%]="height(month.averageRating)"></span>
+            <span class="value" [style.bottom.%]="height(month.averageRating)">
+              {{ month.averageRating.toFixed(1) }}
+            </span>
+          } @else {
+            <span class="value" [style.bottom.%]="0">–</span>
+          }
+        </div>
+        <span class="month-label">{{ label(month) }}</span>
+      </div>
+    }
+  </div>
+</div>
