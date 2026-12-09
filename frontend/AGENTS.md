@@ -36,17 +36,11 @@ frontend/src/
     core/                    auth (state, interceptor, login, register), home,
                              map-demo (live example of shared/map for the team),
                              my-position (sets the explorer's simulated position),
-<<<<<<< HEAD
-                             notifications (the user's notifications page and the
-                             unread count shown in the header),
-                             cart (the explorer's cart item count shown in the
-                             header), app.routes.ts                           [platform]
-=======
                              notifications (the user's notifications page, the
                              unread count shown in the header, and the live
                              connection that delivers new notifications),
-                             app.routes.ts                                    [platform]
->>>>>>> origin/development
+                             cart (the explorer's cart item count shown in the
+                             header), app.routes.ts                           [platform]
     shared/
       util/
       api/                   shared types (PageResult, ProblemDetails, UploadedImageDto,
