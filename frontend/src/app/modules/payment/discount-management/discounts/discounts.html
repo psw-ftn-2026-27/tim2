@@ -1,0 +1,177 @@
+<div class="stack">
+  <p><a routerLink="/payment">Back to payment</a></p>
+
+  <header class="page-header">
+    <h1>Discounts</h1>
+    <button
+      class="button button--primary"
+      type="button"
+      [disabled]="!products.hasValue() || formOpen()"
+      (click)="startCreate()"
+    >
+      New discount
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (discounts.isLoading()) {
+    <p>Loading discounts...</p>
+  } @else if (discounts.error()) {
+    <p class="error">Could not load the discounts. Log in as an explorer and try again.</p>
+  } @else {
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Tours</th>
+          <th scope="col">Discount</th>
+          <th scope="col">From</th>
+          <th scope="col">Until</th>
+          <th scope="col">Status</th>
+          <th scope="col">Sales during / before</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (discount of discounts.value() ?? []; track discount.id) {
+          <tr>
+            <td>{{ productNames(discount) }}</td>
+            <td>{{ discount.percent }}%</td>
+            <td>{{ formatDate(discount.startsOn) }}</td>
+            <td>
+              @if (discount.lastDay < discount.startsOn) {
+                <span class="meta">Ended before it started</span>
+              } @else {
+                {{ formatDate(discount.lastDay) }}
+              }
+            </td>
+            <td>
+              <span class="badge" [class.badge--muted]="discount.status !== 'Active'">
+                {{ discount.status }}
+              </span>
+            </td>
+            <td>
+              @if (discount.sales; as sales) {
+                {{ sales.during }} / {{ sales.before }}
+              } @else {
+                <span class="meta">After it ends</span>
+              }
+            </td>
+            <td>
+              <div class="row">
+                @if (confirming()?.id === discount.id) {
+                  <button
+                    class="button button--danger"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="confirm()"
+                  >
+                    {{ confirming()?.action === 'delete' ? 'Confirm delete' : 'Confirm end' }}
+                  </button>
+                  <button class="button" type="button" [disabled]="pending()" (click)="cancelConfirm()">
+                    Cancel
+                  </button>
+                } @else {
+                  @if (discount.status === 'Scheduled') {
+                    <button class="button" type="button" (click)="startEdit(discount)">Edit</button>
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      (click)="askToConfirm(discount.id, 'delete')"
+                    >
+                      Delete
+                    </button>
+                  }
+                  @if (discount.status === 'Active') {
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      (click)="askToConfirm(discount.id, 'end')"
+                    >
+                      End now
+                    </button>
+                  }
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="meta">No discounts yet.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (formOpen()) {
+    <form class="card stack" (submit)="save($event)">
+      <h2>{{ editingId() === null ? 'New discount' : 'Change discount' }}</h2>
+
+      @if (formError()) {
+        <p class="error">{{ formError() }}</p>
+      }
+
+      <fieldset class="field checkbox-group">
+        <legend>Tours</legend>
+        @for (product of form.products; track $index) {
+          <label><input type="checkbox" [formField]="product.selected" /> {{ product.name().value() }}</label>
+        } @empty {
+          <p class="meta">You have no published tours.</p>
+        }
+      </fieldset>
+      @if (unpublishedCount() > 0) {
+        <p class="meta">
+          {{ unpublishedCount() }} tour(s) of this discount are no longer published and will be
+          left out when you save.
+        </p>
+      }
+      @if (!hasSelectedProduct()) {
+        <p class="meta">Select at least one tour.</p>
+      }
+
+      <div class="field">
+        <label for="percent">Discount in percent</label>
+        <input id="percent" type="number" step="1" [formField]="form.percent" />
+        @if (form.percent().touched()) {
+          @for (message of form.percent().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="startsOn">Valid from</label>
+        <input id="startsOn" type="date" [min]="minDate()" [formField]="form.startsOn" />
+        @if (form.startsOn().touched()) {
+          @for (message of form.startsOn().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="endsOn">Valid until (at most two weeks from the start)</label>
+        <input id="endsOn" type="date" [min]="minDate()" [formField]="form.endsOn" />
+        @if (form.endsOn().touched()) {
+          @for (message of form.endsOn().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="row">
+        <button
+          class="button button--primary"
+          type="submit"
+          [disabled]="!form().valid() || !hasSelectedProduct() || pending()"
+        >
+          Save
+        </button>
+        <button class="button" type="button" [disabled]="pending()" (click)="cancelForm()">Cancel</button>
+      </div>
+    </form>
+  }
+</div>

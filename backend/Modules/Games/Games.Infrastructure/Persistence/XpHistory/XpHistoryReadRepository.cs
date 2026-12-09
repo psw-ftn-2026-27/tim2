@@ -5,7 +5,7 @@ using Games.Domain.TreasureHuntAttempts;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
 
-namespace Games.Infrastructure.Persistence.Challenges;
+namespace Games.Infrastructure.Persistence.XpHistory;
 
 internal sealed class XpHistoryReadRepository : IXpHistoryReadRepository
 {
@@ -16,7 +16,7 @@ internal sealed class XpHistoryReadRepository : IXpHistoryReadRepository
         _dbContext = dbContext;
     }
 
-    // The total, the count and the page are read from the same rows, so they all count only solutions that brought XP.
+    // The total, the count and the page are three queries built on the same filter, so they all count only solutions that brought XP.
     public async Task<XpHistoryDto> GetAsync(Guid playerId, int page, int pageSize)
     {
         var gains = SelectGains(playerId);

@@ -51,15 +51,25 @@
         }
       </tbody>
     </table>
-
-    <p class="paging">
-      <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
-        Previous
-      </button>
-      <span class="meta">Page {{ page() }}</span>
-      <button class="button" type="button" [disabled]="!hasNextPage()" (click)="nextPage()">
-        Next
-      </button>
-    </p>
   }
+
+  <p class="paging">
+    <button
+      class="button"
+      type="button"
+      [disabled]="page() === 1 || history.isLoading()"
+      (click)="previousPage()"
+    >
+      Previous
+    </button>
+    <span class="meta">Page {{ page() }}</span>
+    <button
+      class="button"
+      type="button"
+      [disabled]="!hasNextPage() || history.isLoading()"
+      (click)="nextPage()"
+    >
+      Next
+    </button>
+  </p>
 </div>
