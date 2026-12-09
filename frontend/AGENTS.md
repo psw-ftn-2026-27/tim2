@@ -33,7 +33,8 @@ frontend/src/
   environments/              environment.ts (production) and environment.development.ts,
                              swapped by fileReplacements; the GA4 measurement ID   [platform]
   app/
-    core/                    auth (state, interceptor, login, register), home,
+    core/                    auth (state, interceptor, login, register, the
+                             login-required message), home,
                              map-demo (live example of shared/map for the team),
                              my-position (sets the explorer's simulated position),
                              notifications (the user's notifications page, the
@@ -198,7 +199,11 @@ construct means adding a lesson, so treat it as a platform decision.
   which reads `lastSuccessfulNavigation` and the route template from `Router`, because a
   page view is tied to the route; modules never read the router this way.
 - No RxJS in student code. `Observable` appears only as the return type of `HttpClient`
-  writes, immediately awaited. No NgRx, no facades.
+  writes, immediately awaited. No NgRx, no facades. The one operator is `tap` in
+  `core/auth/auth-interceptor.ts`: it watches every response for a 401, so a signed-in user
+  whose login has expired is logged out and sent to `/login` (see the login-required page
+  in Conventions). The one use of `Location` from `@angular/common` is in `Auth`, which
+  reads the address bar to remember the page the user returns to after logging in.
 
 ## Styling
 
@@ -439,6 +444,30 @@ assigned to the platform team, and misalignment is an accepted learning experien
   ```ts
   await this.tourAuthoring.publish(tourId);
   this.analytics.logEvent({ name: 'tour_published', params: { tour_id: tourId } });
+  ```
+- A page that shows the signed-in user's own things (a cart, my tours, my wallet) is a
+  page that requires login. It injects `Auth` from `core/auth` as a `protected` member and
+  wraps everything below its back link and page header in one `@if`; while no user is
+  signed in it renders `app-login-required` from `core/auth/login-required` in place of the
+  content. A link or button in the page header that only works signed in (Create blog)
+  gets its own `@if (auth.isLoggedIn())`, so a signed-out user sees only the message. That component shows "You need to log in to see this page." and a "Log in"
+  button, remembers the page, and after login or registration the user returns to it. A
+  page that works without login stays as it is. The page does nothing about an expired
+  login: the interceptor logs the user out on any 401 and the login page says the session
+  has expired.
+
+  ```html
+  @if (auth.isLoggedIn()) {
+    <!-- the page's states and content, as before -->
+  } @else {
+    <app-login-required />
+  }
+  ```
+
+  ```ts
+  @Component({ imports: [LoginRequired, RouterLink], ... })
+  export class Cart {
+    protected readonly auth = inject(Auth);
   ```
 - Do not produce Vitest tests unless specifically instructed. Frontend testing is not
   taught; it is a platform-team assignment.
