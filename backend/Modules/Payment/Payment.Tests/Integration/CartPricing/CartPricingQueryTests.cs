@@ -85,6 +85,21 @@ public class CartPricingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Coupon_discounts_the_tour_at_its_price_after_the_discount_of_the_day()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var coupon = CouponSeed.SecondExplorerAllToursCoupon;
+        var discountedTour = ProductSeed.Synagogue;
+        var priceOfTheDay = DiscountSeed.SecondExplorerActiveSynagogue.Apply(discountedTour.Price);
+        var couponDiscount = priceOfTheDay * coupon.Percent / 100;
+        var totalOfTheDay = priceOfTheDay + ProductSeed.CheapGallery.Price;
+
+        var cart = await client.GetFromJsonAsync<CartWithCouponDto>($"/api/payment/shopping/cart/coupons/{coupon.Code}", JsonOptions);
+
+        cart.Should().BeEquivalentTo(new CartWithCouponDto(discountedTour.EntityId, discountedTour.Name, couponDiscount, totalOfTheDay - couponDiscount));
+    }
+
+    [Fact]
     public async Task Explorer_sees_the_discount_for_a_coupon_code_typed_in_small_letters()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

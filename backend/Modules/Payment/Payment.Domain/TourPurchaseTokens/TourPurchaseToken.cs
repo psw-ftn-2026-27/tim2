@@ -92,7 +92,7 @@ public sealed class TourPurchaseToken : AggregateRoot
         }
         if (IsReducedPrice)
         {
-            throw new DomainException("A tour bought in a bundle or at a discount cannot be refunded.");
+            throw new DomainException("A tour bought in a bundle, at a discount or with a coupon cannot be refunded.");
         }
         if (isTourStarted)
         {
