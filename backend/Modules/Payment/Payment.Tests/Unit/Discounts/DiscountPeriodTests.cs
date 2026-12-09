@@ -65,6 +65,24 @@ public class DiscountPeriodTests
     }
 
     [Fact]
+    public void Period_lasts_from_its_first_to_its_last_day_both_included()
+    {
+        var period = new DiscountPeriod(Tomorrow, Tomorrow.AddDays(6), Today);
+
+        period.DurationDays().Should().Be(7);
+    }
+
+    [Fact]
+    public void Days_before_a_period_are_as_many_as_it_lasts_and_end_the_day_before_it_starts()
+    {
+        var period = new DiscountPeriod(Tomorrow, Tomorrow.AddDays(6), Today);
+
+        var before = period.DaysBefore();
+
+        before.Should().Be(new DiscountPeriod(Tomorrow.AddDays(-7), Today, Today.AddDays(-7)));
+    }
+
+    [Fact]
     public void Period_ended_early_has_its_last_day_before_the_day_it_was_ended()
     {
         var period = new DiscountPeriod(Today, Today.AddDays(10), Today);

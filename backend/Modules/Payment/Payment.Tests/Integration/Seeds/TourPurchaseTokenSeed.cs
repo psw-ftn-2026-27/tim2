@@ -1,4 +1,5 @@
 using Exploration.Tests.Integration.Seeds;
+using Payment.Application.Discounts;
 using Payment.Domain.TourPurchaseTokens;
 using Shared.Tests;
 
@@ -15,11 +16,23 @@ internal static class TourPurchaseTokenSeed
     public static readonly TourPurchaseToken ThirdExplorersSkadarlijaPaidPartlyWithGiftCard = TourPurchaseToken.PaidWithGiftCard(WellKnownUsers.ThirdExplorer, TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Id, TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Name, TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Price, GiftCardSeed.SecondExplorerToThirdExplorer.Amount);
     public static readonly TourPurchaseToken ThirdExplorersStartedKalemegdan = new(WellKnownUsers.ThirdExplorer, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Id, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Name, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Price);
 
+    // Purchases of the Bridges tour around its discount, which applied from three days ago until
+    // yesterday: one in those days, one in the three days before them, one earlier than both. A buyer
+    // owns a tour once, so each is by a different buyer.
+    public static readonly TourPurchaseToken WealthyBuyersBridgesDuringEndedDiscount = new(WalletSeed.WealthyBuyer, TourSeed.PublishedBridgesWithTwoKeyPoints.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.Name, TourSeed.PublishedBridgesWithTwoKeyPoints.Price, Noon(-2));
+    public static readonly TourPurchaseToken ArchivedTourBuyersBridgesBeforeEndedDiscount = new(WalletSeed.BuyerOfArchivedTour, TourSeed.PublishedBridgesWithTwoKeyPoints.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.Name, TourSeed.PublishedBridgesWithTwoKeyPoints.Price, Noon(-5));
+    public static readonly TourPurchaseToken SecondExplorersBridgesLongBeforeEndedDiscount = new(WellKnownUsers.SecondExplorer, TourSeed.PublishedBridgesWithTwoKeyPoints.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.Name, TourSeed.PublishedBridgesWithTwoKeyPoints.Price, Noon(-7));
+
     static TourPurchaseTokenSeed()
     {
         ThirdExplorersRefundedMountain.Refund(false, DateTime.UtcNow);
         WealthyBuyersRefundedGallery.Refund(false, DateTime.UtcNow);
     }
 
-    public static TourPurchaseToken[] All => [WealthyBuyersKalemegdan, WealthyBuyersSkadarlija, BuyerOfArchivedToursAvala, ThirdExplorersRefundedMountain, WealthyBuyersRefundedGallery, ThirdExplorersSkadarlijaPaidPartlyWithGiftCard, ThirdExplorersStartedKalemegdan];
+    public static TourPurchaseToken[] All => [WealthyBuyersKalemegdan, WealthyBuyersSkadarlija, BuyerOfArchivedToursAvala, ThirdExplorersRefundedMountain, WealthyBuyersRefundedGallery, ThirdExplorersSkadarlijaPaidPartlyWithGiftCard, ThirdExplorersStartedKalemegdan, WealthyBuyersBridgesDuringEndedDiscount, ArchivedTourBuyersBridgesBeforeEndedDiscount, SecondExplorersBridgesLongBeforeEndedDiscount];
+
+    private static DateTime Noon(int daysFromToday)
+    {
+        return DiscountCalendar.Today().AddDays(daysFromToday).ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+    }
 }
