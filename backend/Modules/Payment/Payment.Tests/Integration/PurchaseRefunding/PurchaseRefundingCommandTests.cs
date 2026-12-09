@@ -28,9 +28,36 @@ public class PurchaseRefundingCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         assertContext.TourPurchaseTokens.Single(stored => stored.Id == token.Id).RefundedAt.Should().NotBeNull();
         var wallet = assertContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer);
-        wallet.Balance().Should().Be(balance + token.Price);
+        wallet.Balance().Should().Be(balance + token.PaidPrice());
         wallet.Transactions.Should().ContainSingle(transaction => transaction.IsRefund && transaction.EntityId == token.TourId)
-            .Which.Amount.Should().Be(token.Price);
+            .Which.Amount.Should().Be(token.PaidPrice());
+    }
+
+    // Whichever request saves second is turned away: by the concurrency check (409) if both loaded
+    // the purchase before either saved, otherwise because the purchase is already refunded (404).
+    // Which of the two happens depends on timing, so this test guards the outcome, a single payout,
+    // and not the concurrency token itself; ExceptionHandlingMiddlewareTests covers the 409.
+    [Fact]
+    public async Task Two_simultaneous_refunds_of_a_purchase_return_its_price_to_the_wallet_once()
+    {
+        var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
+        var token = TourPurchaseTokenSeed.WealthyBuyersSkadarlija;
+        int balance;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            balance = arrangeContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer).Balance();
+        }
+
+        var responses = await Task.WhenAll(
+            client.PostAsync($"/api/payment/purchases/tours/{token.TourId}/refund", null),
+            client.PostAsync($"/api/payment/purchases/tours/{token.TourId}/refund", null));
+
+        responses.Select(response => response.StatusCode).Should().ContainSingle(status => status == HttpStatusCode.NoContent)
+            .And.ContainSingle(status => status == HttpStatusCode.Conflict || status == HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        var wallet = assertContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer);
+        wallet.Balance().Should().Be(balance + token.PaidPrice());
+        wallet.Transactions.Should().ContainSingle(transaction => transaction.IsRefund && transaction.EntityId == token.TourId);
     }
 
     [Fact]

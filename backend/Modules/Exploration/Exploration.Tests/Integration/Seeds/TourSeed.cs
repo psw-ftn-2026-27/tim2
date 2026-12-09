@@ -63,6 +63,7 @@ internal static class TourSeed
         PublishedLakeside = new(WellKnownUsers.SecondExplorer, "Staza oko Palićkog jezera", "Staza obilazi Palićko jezero od Velike terase do Ženskog štranda, pored Vodotornja i Muzičkog paviljona, uz odmor u parku kraj obale.", TourDifficulty.Easy, ["priroda", "jezero"]);
         PublishedLakeside.ChangeRecommendedGroupSize(2, 20);
         PublishedLakeside.AddTransportTime(TransportMode.Walking, 120);
+        PublishedLakeside.AddTransportTime(TransportMode.Bicycle, 45);
         PublishedLakeside.AddKeyPoint("Velika terasa", "Polazna tačka na obali jezera.", "/images/velika-terasa.jpg", new Location(46.1005, 19.7633), null, true);
         PublishedLakeside.AddKeyPoint("Ženski štrand", "Plaža na severnoj obali jezera.", "/images/zenski-strand.jpg", new Location(46.1037, 19.7676), null, true);
         PublishedLakeside.SetCalculatedLength(3.1);

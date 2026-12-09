@@ -211,3 +211,17 @@ export interface TourStatisticsDto {
   abandonedBeforeFirstKeyPointCount: number;
   keyPoints: TourStatisticsKeyPointDto[];
 }
+
+export type SurveyStatus = 'Draft' | 'Published' | 'Closed';
+
+export interface SurveyDto {
+  id: string;
+  name: string;
+  description: string;
+  status: SurveyStatus;
+}
+
+export interface CreateSurveyDto {
+  name: string;
+  description: string;
+}
