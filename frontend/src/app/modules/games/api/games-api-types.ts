@@ -1,3 +1,5 @@
+import { PageResult } from '../../../shared/api/page-result';
+
 export interface CreateSocialChallengeDto {
   name: string;
   start: string;
@@ -304,4 +306,16 @@ export interface TreasureHuntProgressDto {
   steps: TreasureHuntStepDto[];
   quiz: HuntQuizProgressDto | null;
   activeLocationChallenge: ActiveLocationChallengeDto | null;
+}
+
+export interface XpGainDto {
+  source: ChallengeType;
+  challengeName: string | null;
+  xp: number;
+  earnedAt: string;
+}
+
+export interface XpHistoryDto {
+  totalXp: number;
+  gains: PageResult<XpGainDto>;
 }

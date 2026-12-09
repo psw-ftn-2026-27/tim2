@@ -11,6 +11,7 @@ import { Auth } from '../../../core/auth/auth';
 
       @if (isExplorer()) {
         <p><a routerLink="/games/play">Play</a></p>
+        <p><a routerLink="/games/xp-history">XP history</a></p>
       }
 
       @if (isAdministrator()) {
