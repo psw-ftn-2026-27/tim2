@@ -178,3 +178,15 @@
   font-weight: 600;
   justify-content: center;
 }
+
+.map-label--low {
+  background: var(--color-map-low);
+}
+
+.map-label--medium {
+  background: var(--color-map-medium);
+}
+
+.map-label--high {
+  background: var(--color-map-high);
+}
