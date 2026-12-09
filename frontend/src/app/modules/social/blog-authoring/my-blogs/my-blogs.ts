@@ -2,18 +2,21 @@ import { httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { BlogDto } from '../../api/social-api-types';
 import { BlogAuthoring } from '../blog-authoring';
 import { ImageList } from '../image-list/image-list';
 
 @Component({
-  imports: [FormField, ImageList, RouterLink],
+  imports: [FormField, ImageList, LoginRequired, RouterLink],
   selector: 'app-my-blogs',
   styleUrl: './my-blogs.scss',
   templateUrl: './my-blogs.html',
 })
 export class MyBlogs {
+  protected readonly auth = inject(Auth);
   private readonly blogAuthoring = inject(BlogAuthoring);
 
   protected readonly blogs = httpResource<BlogDto[]>(() => '/api/social/blogs/mine');

@@ -36,9 +36,9 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
 
         analytics.SalesCount.Should().Be(purchases.Count);
         analytics.RefundsCount.Should().Be(refunded);
-        analytics.Earnings.Should().Be(kept.Sum(purchase => purchase.Price));
+        analytics.Earnings.Should().Be(kept.Sum(purchase => Earned(purchase)));
         analytics.RefundedPercent.Should().Be(Math.Round(100.0 * refunded / purchases.Count, 1));
-        analytics.AveragePaidPrice.Should().Be(Math.Round((double)kept.Sum(purchase => purchase.Price) / kept.Count, 2));
+        analytics.AveragePaidPrice.Should().Be(Math.Round((double)kept.Sum(purchase => Earned(purchase)) / kept.Count, 2));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
         analytics.Days.Select(chartDay => chartDay.Day).Should().Equal(new SalesPeriod(From, To).Days());
         analytics.Days.Single(chartDay => chartDay.Day == day).Should().Be(new DailySalesDto(
             day,
-            boughtThatDay.Where(purchase => purchase.RefundedAt is null).Sum(purchase => purchase.Price),
+            boughtThatDay.Where(purchase => purchase.RefundedAt is null).Sum(purchase => Earned(purchase)),
             boughtThatDay.Count,
             purchases.Count(purchase => purchase.RefundedAt is not null && DateOnly.FromDateTime(purchase.RefundedAt.Value) == day)));
     }
@@ -94,15 +94,15 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
     {
         var client = AuthorsClient();
         var kept = PurchasesOfToursBy(Author).Where(purchase => purchase.RefundedAt is null).ToList();
-        var cheap = kept.Where(purchase => purchase.Price <= 1000).ToList();
-        var expensive = kept.Where(purchase => purchase.Price > 1000).ToList();
+        var cheap = kept.Where(purchase => Earned(purchase) <= 1000).ToList();
+        var expensive = kept.Where(purchase => Earned(purchase) > 1000).ToList();
 
         var analytics = (await client.GetFromJsonAsync<SalesAnalyticsDto>(
             $"/api/payment/sales-analytics?{PeriodQuery}&ranges[0].from=0&ranges[0].to=1000&ranges[1].from=1001&ranges[1].to=1000000", JsonOptions))!;
 
         analytics.PriceRanges.Should().Equal(
-            new PriceRangeSalesDto(0, 1000, cheap.Count, cheap.Sum(purchase => purchase.Price)),
-            new PriceRangeSalesDto(1001, 1000000, expensive.Count, expensive.Sum(purchase => purchase.Price)));
+            new PriceRangeSalesDto(0, 1000, cheap.Count, cheap.Sum(purchase => Earned(purchase))),
+            new PriceRangeSalesDto(1001, 1000000, expensive.Count, expensive.Sum(purchase => Earned(purchase))));
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
         var client = AuthorsClient();
         var keptWithGroup = PurchasesOfToursBy(Author)
             .Where(purchase => purchase.RefundedAt is null)
-            .Select(purchase => (purchase.Price, Group: DurationGroup.For(TourSeed.All.Single(tour => tour.Id == purchase.TourId).TransportTimes.Min(time => time.Minutes))))
+            .Select(purchase => (Price: Earned(purchase), Group: DurationGroup.For(TourSeed.All.Single(tour => tour.Id == purchase.TourId).TransportTimes.Min(time => time.Minutes))))
             .ToList();
 
         var analytics = (await client.GetFromJsonAsync<SalesAnalyticsDto>($"/api/payment/sales-analytics?{PeriodQuery}", JsonOptions))!;
@@ -193,6 +193,21 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Tour_bought_with_a_coupon_earns_its_price_after_the_coupon()
+    {
+        var client = AuthorsClient();
+        var withCoupon = TourPurchaseTokenSeed.ThirdExplorersFortressWithCoupon;
+        var keptOfThatTour = PurchasesOfToursBy(Author)
+            .Where(purchase => purchase.TourId == withCoupon.TourId && purchase.RefundedAt is null)
+            .ToList();
+
+        var analytics = (await client.GetFromJsonAsync<SalesAnalyticsDto>($"/api/payment/sales-analytics?{PeriodQuery}", JsonOptions))!;
+
+        analytics.TopTours.Single(tour => tour.TourId == withCoupon.TourId).Earnings
+            .Should().Be(keptOfThatTour.Sum(purchase => purchase.Price) - withCoupon.CouponDiscount!.Value);
+    }
+
+    [Fact]
     public async Task Price_range_starting_below_zero_is_rejected()
     {
         var client = AuthorsClient();
@@ -215,6 +230,12 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
     private HttpClient AuthorsClient()
     {
         return Factory.CreateClientFor(Author, "explorer");
+    }
+
+    // What a purchase earns the author: its price after the coupon. The part a gift card paid counts.
+    private static int Earned(TourPurchaseToken purchase)
+    {
+        return purchase.Price - (purchase.CouponDiscount ?? 0);
     }
 
     // The purchases of the author's tours made in the period of these tests.

@@ -33,6 +33,43 @@ public class TourBrowsingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Published_tour_on_an_active_discount_is_listed_with_its_percent_and_the_price_after_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.PublishedExpensiveMountain;
+        var discount = TourDiscountSeed.SecondExplorersActiveMountain;
+
+        var tours = await client.GetFromJsonAsync<PageResult<TourDto>>($"/api/exploration/tours/published?name={Uri.EscapeDataString(tour.Name)}", JsonOptions);
+
+        tours!.Items.Should().ContainSingle(listed => listed.Id == tour.Id)
+            .Which.Should().BeEquivalentTo(new { tour.Price, DiscountPercent = discount.Percent, DiscountedPrice = discount.Apply(tour.Price) });
+    }
+
+    [Fact]
+    public async Task Published_tour_without_an_active_discount_is_listed_at_its_price_alone()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.PublishedModeratelyPricedFortress;
+
+        var tours = await client.GetFromJsonAsync<PageResult<TourDto>>($"/api/exploration/tours/published?name={Uri.EscapeDataString(tour.Name)}", JsonOptions);
+
+        tours!.Items.Should().ContainSingle(listed => listed.Id == tour.Id)
+            .Which.Should().BeEquivalentTo(new { tour.Price, DiscountPercent = (int?)null, DiscountedPrice = (int?)null });
+    }
+
+    [Fact]
+    public async Task Tour_details_show_the_percent_and_the_price_after_it_while_the_tour_is_on_discount()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.PublishedExpensiveMountain;
+        var discount = TourDiscountSeed.SecondExplorersActiveMountain;
+
+        var details = await client.GetFromJsonAsync<TourDetailsDto>($"/api/exploration/tours/{tour.Id}", JsonOptions);
+
+        details.Should().BeEquivalentTo(new { tour.Price, DiscountPercent = discount.Percent, DiscountedPrice = discount.Apply(tour.Price) });
+    }
+
+    [Fact]
     public async Task Published_tours_are_listed_page_by_page()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
