@@ -42,13 +42,14 @@ nav a:hover {
   font-size: var(--font-size-sm);
 }
 
-// The notifications link is a bell; the unread count sits on its top right corner.
-.bell {
+// The cart and notifications links are icons; the count of items or unread notifications
+// sits on the icon's top right corner.
+.icon-link {
   display: inline-flex;
   position: relative;
 }
 
-.nav-user .bell-count {
+.nav-user .icon-count {
   background: var(--color-accent);
   border-radius: var(--radius);
   color: var(--color-accent-text);
@@ -59,6 +60,14 @@ nav a:hover {
   position: absolute;
   right: calc(-1 * var(--space-2));
   top: calc(-1 * var(--space-2));
+}
+
+// The cart drawing is a mask, so the icon takes the link's color from the theme like the bell.
+.cart-icon {
+  background-color: currentColor;
+  height: 22px;
+  mask: url('/icons/cart.png') center / contain no-repeat;
+  width: 22px;
 }
 
 // A notification that just arrived swings the bell a few times; it stops by itself.

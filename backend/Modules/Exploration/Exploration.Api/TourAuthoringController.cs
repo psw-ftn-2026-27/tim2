@@ -50,7 +50,7 @@ public sealed class TourAuthoringController : ControllerBase
     }
 
     [HttpGet("mine")]
-    public async Task<ActionResult<List<TourDto>>> GetMine()
+    public async Task<ActionResult<List<AuthoredTourDto>>> GetMine()
     {
         return await _authoringQueries.GetByAuthorAsync(User.GetUserId());
     }

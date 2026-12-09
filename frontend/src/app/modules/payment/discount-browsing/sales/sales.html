@@ -3,70 +3,76 @@
 
   <header class="page-header">
     <h1>On sale</h1>
-    <button class="button" type="button" (click)="toggleOrder()">
-      {{ biggestFirst() ? 'Show smallest discount first' : 'Show biggest discount first' }}
-    </button>
+    @if (auth.isLoggedIn()) {
+      <button class="button" type="button" (click)="toggleOrder()">
+        {{ biggestFirst() ? 'Show smallest discount first' : 'Show biggest discount first' }}
+      </button>
+    }
   </header>
 
-  <p class="meta">
-    Tours on discount today, {{ biggestFirst() ? 'biggest' : 'smallest' }} discount first.
-  </p>
-
-  @if (tours.isLoading()) {
-    <p>Loading tours on sale...</p>
-  } @else if (tours.error()) {
-    <p class="error">Could not load the tours on sale. Log in and try again.</p>
-  } @else {
-    <table class="table">
-      <thead>
-        <tr>
-          <th scope="col">Tour</th>
-          <th scope="col">Discount</th>
-          <th scope="col">Price</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (tour of tours.value()?.items ?? []; track tour.tourId) {
-          <tr>
-            <td>{{ tour.name }}</td>
-            <td><span class="badge">-{{ tour.discountPercent }}%</span></td>
-            <td>
-              <div class="row">
-                <s class="meta">{{ tour.price }} EC</s>
-                <span class="amount">{{ tour.discountedPrice }} EC</span>
-              </div>
-            </td>
-            <td>
-              <div class="row">
-                <a class="button" [routerLink]="['/exploration/tours', tour.tourId]">View tour</a>
-                <a class="button button--primary" [routerLink]="['/payment/cart/add', tour.tourId]">Add to cart</a>
-              </div>
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="4" class="meta">
-              @if (pageIsGone()) {
-                This page is empty now.
-                <button class="button" type="button" (click)="goToLastPage()">Go to the last page</button>
-              } @else {
-                No tours on sale today.
-              }
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-
-    <p class="paging">
-      <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
-        Previous
-      </button>
-      <span class="meta">Page {{ page() }}</span>
-      <button class="button" type="button" [disabled]="!hasNextPage()" (click)="nextPage()">
-        Next
-      </button>
+  @if (auth.isLoggedIn()) {
+    <p class="meta">
+      Tours on discount today, {{ biggestFirst() ? 'biggest' : 'smallest' }} discount first.
     </p>
+
+    @if (tours.isLoading()) {
+      <p>Loading tours on sale...</p>
+    } @else if (tours.error()) {
+      <p class="error">Could not load the tours on sale. Log in and try again.</p>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Tour</th>
+            <th scope="col">Discount</th>
+            <th scope="col">Price</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tour of tours.value()?.items ?? []; track tour.tourId) {
+            <tr>
+              <td>{{ tour.name }}</td>
+              <td><span class="badge">-{{ tour.discountPercent }}%</span></td>
+              <td>
+                <div class="row">
+                  <s class="meta">{{ tour.price }} EC</s>
+                  <span class="amount">{{ tour.discountedPrice }} EC</span>
+                </div>
+              </td>
+              <td>
+                <div class="row">
+                  <a class="button" [routerLink]="['/exploration/tours', tour.tourId]">View tour</a>
+                  <a class="button button--primary" [routerLink]="['/payment/cart/add', tour.tourId]">Add to cart</a>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="meta">
+                @if (pageIsGone()) {
+                  This page is empty now.
+                  <button class="button" type="button" (click)="goToLastPage()">Go to the last page</button>
+                } @else {
+                  No tours on sale today.
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <p class="paging">
+        <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+          Previous
+        </button>
+        <span class="meta">Page {{ page() }}</span>
+        <button class="button" type="button" [disabled]="!hasNextPage()" (click)="nextPage()">
+          Next
+        </button>
+      </p>
+    }
+  } @else {
+    <app-login-required />
   }
 </div>

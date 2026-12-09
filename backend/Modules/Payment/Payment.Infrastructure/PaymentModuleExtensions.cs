@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
+using Payment.Application.CartPricing;
 using Payment.Application.CartPurchasing;
 using Payment.Application.CouponManagement;
 using Payment.Application.Coupons;
@@ -10,7 +11,9 @@ using Payment.Application.Discounts;
 using Payment.Application.GiftCardGifting;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
+using Payment.Application.PurchaseRefunding;
 using Payment.Application.PurchaseViewing;
+using Payment.Application.SalesAnalytics;
 using Payment.Application.Shopping;
 using Payment.Application.ShoppingCarts;
 using Payment.Application.TourPurchaseTokens;
@@ -20,12 +23,14 @@ using Payment.Application.WalletViewing;
 using Payment.Contracts;
 using Payment.Domain.Discounts;
 using Payment.Domain.ShoppingCarts;
+using Payment.Domain.TourPurchaseTokens;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence.Coupons;
 using Payment.Infrastructure.Persistence.Discounts;
 using Payment.Infrastructure.Persistence.GiftCards;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
+using Payment.Infrastructure.Persistence.SalesAnalytics;
 using Payment.Infrastructure.Persistence.TourPurchaseTokens;
 using Payment.Infrastructure.Persistence.Wallets;
 using Shared.Infrastructure;
@@ -48,6 +53,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<IShoppingCartReadRepository, ShoppingCartReadRepository>();
         services.AddScoped<ITourPurchaseTokenRepository, TourPurchaseTokenRepository>();
         services.AddScoped<ITourPurchaseTokenReadRepository, TourPurchaseTokenReadRepository>();
+        services.AddScoped<ISalesAnalyticsReadRepository, SalesAnalyticsReadRepository>();
         services.AddScoped<IGiftCardRepository, GiftCardRepository>();
         services.AddScoped<IGiftCardReadRepository, GiftCardReadRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
@@ -56,6 +62,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
 
         services.AddScoped<CartCheckout>();
+        services.AddScoped<PurchaseRefund>();
         services.AddScoped<DiscountScheduling>();
 
         services.AddScoped<WalletViewingQueries>();
@@ -63,8 +70,10 @@ public static class PaymentModuleExtensions
         services.AddScoped<WalletFundingQueries>();
         services.AddScoped<ShoppingService>();
         services.AddScoped<ShoppingQueries>();
+        services.AddScoped<CartPricingQueries>();
         services.AddScoped<CartPurchasingService>();
         services.AddScoped<PurchaseViewingQueries>();
+        services.AddScoped<PurchaseRefundingService>();
         services.AddScoped<GiftCardGiftingService>();
         services.AddScoped<GiftCardGiftingQueries>();
         services.AddScoped<CouponManagementService>();
@@ -72,6 +81,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<DiscountManagementService>();
         services.AddScoped<DiscountManagementQueries>();
         services.AddScoped<DiscountBrowsingQueries>();
+        services.AddScoped<SalesAnalyticsQueries>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 

@@ -1,0 +1,20 @@
+<section class="card stack">
+  <h2>{{ keyPoint().order }}. {{ keyPoint().name }}</h2>
+  <p>Sessions that arrived: {{ keyPoint().arrivalCount }}</p>
+  <p>
+    Arrived:
+    @if (arrived(); as arrived) {
+      {{ arrived }}
+    } @else {
+      <span class="meta">Not enough data yet.</span>
+    }
+  </p>
+  <p>
+    Average time from {{ timedFrom() }}:
+    @if (averageTime(); as averageTime) {
+      {{ averageTime }}
+    } @else {
+      <span class="meta">Not enough data yet.</span>
+    }
+  </p>
+</section>

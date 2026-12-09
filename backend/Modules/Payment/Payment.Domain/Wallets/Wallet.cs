@@ -1,3 +1,4 @@
+using Payment.Domain.Coupons;
 using Payment.Domain.ShoppingCarts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
@@ -50,33 +51,66 @@ public sealed class Wallet : AggregateRoot
         transaction.Cancel(adminId, now);
     }
 
-    public void Purchase(IReadOnlyList<OrderItem> items)
+    // The tour a coupon discounted is written at its price after the coupon, with no separate coupon transaction.
+    public void Purchase(IReadOnlyList<OrderItem> items, CouponDiscount? couponDiscount)
     {
-        PurchaseItems(items, 0);
+        PurchaseItems(items, couponDiscount, 0);
     }
 
-    public void Purchase(IReadOnlyList<OrderItem> items, Guid giftCardId, int discount)
+    // The gift card discount applies to the total already lowered by the coupon.
+    public void Purchase(IReadOnlyList<OrderItem> items, CouponDiscount? couponDiscount, Guid giftCardId, int discount)
     {
-        if (discount <= 0 || discount > items.Sum(item => item.Price))
+        if (discount <= 0 || discount > TotalPrice(items, couponDiscount))
         {
             throw new DomainException("A gift card discount must be above 0 and at most the total price.");
         }
 
-        PurchaseItems(items, discount);
+        PurchaseItems(items, couponDiscount, discount);
         _transactions.Add(new Transaction(giftCardId, "Gift card", discount));
     }
 
-    private void PurchaseItems(IReadOnlyList<OrderItem> items, int discount)
+    private void PurchaseItems(IReadOnlyList<OrderItem> items, CouponDiscount? couponDiscount, int giftCardDiscount)
     {
-        if (Balance() < items.Sum(item => item.Price) - discount)
+        EnsureValidCouponDiscount(items, couponDiscount);
+        if (Balance() < TotalPrice(items, couponDiscount) - giftCardDiscount)
         {
             throw new DomainException("There is not enough EC in the wallet for this purchase.");
         }
 
         foreach (var item in items)
         {
-            _transactions.Add(new Transaction(item.EntityId, item.Name, -item.Price));
+            _transactions.Add(new Transaction(item.EntityId, item.Name, -PriceAfterCoupon(item, couponDiscount)));
         }
+    }
+
+    private static void EnsureValidCouponDiscount(IReadOnlyList<OrderItem> items, CouponDiscount? couponDiscount)
+    {
+        if (couponDiscount is null)
+        {
+            return;
+        }
+
+        var discountedItem = items.FirstOrDefault(item => item.EntityId == couponDiscount.EntityId);
+        if (discountedItem is null)
+        {
+            throw new DomainException("A coupon discount must be for a tour in the purchase.");
+        }
+        if (couponDiscount.Amount < 0 || couponDiscount.Amount > discountedItem.Price)
+        {
+            throw new DomainException("A coupon discount must be at least 0 and at most the price of its tour.");
+        }
+    }
+
+    private static int TotalPrice(IReadOnlyList<OrderItem> items, CouponDiscount? couponDiscount)
+    {
+        return items.Sum(item => PriceAfterCoupon(item, couponDiscount));
+    }
+
+    private static int PriceAfterCoupon(OrderItem item, CouponDiscount? couponDiscount)
+    {
+        return couponDiscount is not null && couponDiscount.EntityId == item.EntityId
+            ? item.Price - couponDiscount.Amount
+            : item.Price;
     }
 
     public void PayGiftCard(Guid giftCardId, int amount)
@@ -87,5 +121,16 @@ public sealed class Wallet : AggregateRoot
         }
 
         _transactions.Add(new Transaction(giftCardId, "Gift card", -amount));
+    }
+
+    // The price paid for a returned tour comes back as one transaction marked as a refund.
+    public void Refund(Guid tourId, string name, int amount)
+    {
+        if (amount < 0)
+        {
+            throw new DomainException("A refund cannot take EC from the wallet.");
+        }
+
+        _transactions.Add(Transaction.Refund(tourId, name, amount));
     }
 }

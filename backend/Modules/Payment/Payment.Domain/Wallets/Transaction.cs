@@ -11,6 +11,7 @@ public sealed class Transaction : Entity
     public Guid? EntityId { get; private set; }
     public string? Name { get; private set; }
     public bool IsCancelled { get; private set; }
+    public bool IsRefund { get; private set; }
 
     private Transaction() { }
 
@@ -29,6 +30,11 @@ public sealed class Transaction : Entity
         Amount = amount;
         CreatedAt = DateTime.UtcNow;
         IsCancelled = false;
+    }
+
+    public static Transaction Refund(Guid tourId, string name, int amount)
+    {
+        return new Transaction(tourId, name, amount) { IsRefund = true };
     }
 
     public void Cancel(Guid adminId, DateTime now)

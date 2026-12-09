@@ -12,20 +12,17 @@ public sealed class ShoppingQueries
     private readonly IShoppingCartReadRepository _cartReadRepository;
     private readonly IDiscountReadRepository _discountReadRepository;
     private readonly IGiftCardReadRepository _giftCardReadRepository;
-    private readonly IGiftCardRepository _giftCardRepository;
     private readonly IExplorationApi _explorationApi;
 
     public ShoppingQueries(
         IShoppingCartReadRepository cartReadRepository,
         IDiscountReadRepository discountReadRepository,
         IGiftCardReadRepository giftCardReadRepository,
-        IGiftCardRepository giftCardRepository,
         IExplorationApi explorationApi)
     {
         _cartReadRepository = cartReadRepository;
         _discountReadRepository = discountReadRepository;
         _giftCardReadRepository = giftCardReadRepository;
-        _giftCardRepository = giftCardRepository;
         _explorationApi = explorationApi;
     }
 
@@ -46,11 +43,25 @@ public sealed class ShoppingQueries
         return new TourOfferDto(tour.TourId, tour.Name, tour.Price, discount.DiscountPercent, Discount.Apply(discount.DiscountPercent, tour.Price));
     }
 
+    // The cart keeps the price each tour had when it was added. A discount that applies today cuts
+    // that price here, the same way the purchase will, so the cart shows what it would charge.
     public async Task<CartDto> GetCartAsync(Guid buyerId)
     {
         var cart = await _cartReadRepository.GetByBuyerIdAsync(buyerId);
+        if (cart is null)
+        {
+            return new CartDto([], 0);
+        }
 
-        return cart ?? new CartDto([], 0);
+        var discounts = await _discountReadRepository.GetActiveAsync(DiscountCalendar.Today());
+        var items = cart.Items.Select(item => PricedToday(item, discounts)).ToList();
+
+        return new CartDto(items, items.Sum(item => item.DiscountedPrice ?? item.Price));
+    }
+
+    public async Task<CartItemCountDto> GetCartItemCountAsync(Guid buyerId)
+    {
+        return new CartItemCountDto(await _cartReadRepository.CountItemsAsync(buyerId));
     }
 
     public Task<List<UsableGiftCardDto>> GetUsableGiftCardsAsync(Guid buyerId)
@@ -58,18 +69,14 @@ public sealed class ShoppingQueries
         return _giftCardReadRepository.GetUsableByRecipientAsync(buyerId, DateTime.UtcNow);
     }
 
-    public async Task<CartWithGiftCardDto> GetCartWithGiftCardAsync(Guid buyerId, Guid giftCardId)
+    private static CartItemDto PricedToday(CartItemDto item, List<ActiveDiscountDto> discounts)
     {
-        var giftCard = await _giftCardRepository.GetByIdAndRecipientAsync(giftCardId, buyerId);
-        if (giftCard is null)
+        var discount = discounts.FirstOrDefault(discount => discount.ProductEntityId == item.TourId);
+        if (discount is null)
         {
-            throw new NotFoundException($"Gift card {giftCardId} of buyer {buyerId} does not exist.");
+            return item;
         }
 
-        giftCard.EnsureUsableBy(buyerId, DateTime.UtcNow);
-        var cart = await GetCartAsync(buyerId);
-        var discount = giftCard.DiscountOn(cart.TotalPrice);
-
-        return new CartWithGiftCardDto(cart.TotalPrice, discount, cart.TotalPrice - discount, giftCard.ForfeitedOn(cart.TotalPrice));
+        return item with { DiscountPercent = discount.DiscountPercent, DiscountedPrice = Discount.Apply(discount.DiscountPercent, item.Price) };
     }
 }

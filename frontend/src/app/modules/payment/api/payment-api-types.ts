@@ -8,6 +8,7 @@ export interface TransactionDto {
   createdAt: string;
   isCancelled: boolean;
   name: string | null;
+  isRefund: boolean;
 }
 
 export interface UserWalletDto {
@@ -41,6 +42,8 @@ export interface CartItemDto {
   tourId: string;
   name: string;
   price: number;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export interface CartDto {
@@ -52,7 +55,14 @@ export interface PurchasedTourDto {
   tourId: string;
   name: string;
   price: number;
+  paidPrice: number;
   purchasedAt: string;
+  refundDeadline: string;
+  refundedAt: string | null;
+  isReducedPrice: boolean;
+  isStarted: boolean;
+  couponCode: string | null;
+  couponDiscount: number | null;
 }
 
 export interface PurchaseGiftCardDto {
@@ -143,8 +153,16 @@ export interface CartWithGiftCardDto {
   forfeitedAmount: number;
 }
 
+export interface CartWithCouponDto {
+  tourId: string;
+  tourName: string;
+  discount: number;
+  newTotalPrice: number;
+}
+
 export interface PurchaseCartDto {
   giftCardId: string | null;
+  couponCode: string | null;
 }
 
 export interface DiscountSalesDto {
@@ -158,4 +176,50 @@ export interface DiscountedTourDto {
   price: number;
   discountPercent: number;
   discountedPrice: number;
+}
+
+export interface SalesAnalyticsDto {
+  earnings: number;
+  salesCount: number;
+  refundsCount: number;
+  refundedPercent: number;
+  averagePaidPrice: number;
+  days: DailySalesDto[];
+  topTours: TourSalesDto[];
+  priceRanges: PriceRangeSalesDto[];
+  durations: DurationSalesDto[];
+}
+
+export interface DailySalesDto {
+  day: string;
+  earnings: number;
+  salesCount: number;
+  refundsCount: number;
+}
+
+export interface TourSalesDto {
+  tourId: string;
+  name: string;
+  salesCount: number;
+  keptCount: number;
+  earnings: number;
+}
+
+export interface PriceRangeDto {
+  from: number;
+  to: number;
+}
+
+export interface PriceRangeSalesDto {
+  from: number;
+  to: number;
+  keptCount: number;
+  earnings: number;
+}
+
+export interface DurationSalesDto {
+  minMinutes: number;
+  maxMinutes: number | null;
+  keptCount: number;
+  earnings: number;
 }

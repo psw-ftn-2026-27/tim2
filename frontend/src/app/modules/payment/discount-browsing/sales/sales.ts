@@ -1,18 +1,22 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { PageResult } from '../../../../shared/api/page-result';
 import { DiscountedTourDto } from '../../api/payment-api-types';
 
 const pageSize = 20;
 
 @Component({
-  imports: [RouterLink],
+  imports: [LoginRequired, RouterLink],
   selector: 'app-sales',
   styleUrl: './sales.scss',
   templateUrl: './sales.html',
 })
 export class Sales {
+  protected readonly auth = inject(Auth);
+
   // The server returns only the tours on discount today, sorted by the discount in the chosen
   // direction, one page at a time.
   protected readonly biggestFirst = signal(true);

@@ -7,6 +7,9 @@ internal static class ShoppingCartSeed
 {
     public static readonly ShoppingCart ExplorersCartWithGalleryAndFortress;
     public static readonly ShoppingCart SecondExplorersCartWithVineyards;
+    // The Synagogue tour is on an active discount (DiscountSeed.SecondExplorerActiveSynagogue), the Gallery
+    // is not. Not the discounted Mountain tour: the third explorer has refunded it and may add it again.
+    public static readonly ShoppingCart ThirdExplorersCartWithDiscountedSynagogueAndGallery;
     public static readonly ShoppingCart WealthyBuyersCartWithGalleryAndFortress;
     public static readonly ShoppingCart BuyerOfArchivedToursCartWithGalleryAndArchivedCastle;
 
@@ -19,6 +22,10 @@ internal static class ShoppingCartSeed
         SecondExplorersCartWithVineyards = new(WellKnownUsers.SecondExplorer);
         SecondExplorersCartWithVineyards.AddItem(ProductSeed.Vineyards, false);
 
+        ThirdExplorersCartWithDiscountedSynagogueAndGallery = new(WellKnownUsers.ThirdExplorer);
+        ThirdExplorersCartWithDiscountedSynagogueAndGallery.AddItem(ProductSeed.Synagogue, false);
+        ThirdExplorersCartWithDiscountedSynagogueAndGallery.AddItem(ProductSeed.CheapGallery, false);
+
         WealthyBuyersCartWithGalleryAndFortress = new(WalletSeed.WealthyBuyer);
         WealthyBuyersCartWithGalleryAndFortress.AddItem(ProductSeed.CheapGallery, false);
         WealthyBuyersCartWithGalleryAndFortress.AddItem(ProductSeed.ModeratelyPricedFortress, false);
@@ -28,5 +35,5 @@ internal static class ShoppingCartSeed
         BuyerOfArchivedToursCartWithGalleryAndArchivedCastle.AddItem(ProductSeed.ArchivedCastle, false);
     }
 
-    public static ShoppingCart[] All => [ExplorersCartWithGalleryAndFortress, SecondExplorersCartWithVineyards, WealthyBuyersCartWithGalleryAndFortress, BuyerOfArchivedToursCartWithGalleryAndArchivedCastle];
+    public static ShoppingCart[] All => [ExplorersCartWithGalleryAndFortress, SecondExplorersCartWithVineyards, ThirdExplorersCartWithDiscountedSynagogueAndGallery, WealthyBuyersCartWithGalleryAndFortress, BuyerOfArchivedToursCartWithGalleryAndArchivedCastle];
 }

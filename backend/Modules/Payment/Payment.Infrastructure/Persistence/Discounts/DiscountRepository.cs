@@ -25,6 +25,13 @@ internal sealed class DiscountRepository : IDiscountRepository
             .ToListAsync();
     }
 
+    public Task<List<Discount>> GetActiveAsync(DateOnly today)
+    {
+        return _dbContext.Discounts
+            .ActiveOn(today)
+            .ToListAsync();
+    }
+
     public void Add(Discount discount)
     {
         _dbContext.Discounts.Add(discount);

@@ -1,20 +1,42 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { FormField, form, max, min, required, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { UserPositionDto } from '../../../../shared/api/user-position';
+import { ImageUpload } from '../../../../shared/image-upload/image-upload';
+import { Images } from '../../../../shared/images/images';
 import { MapLocation, MapView } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { TourDetailsDto } from '../../api/exploration-api-types';
+import { TourDetailsDto, TourReviewDto } from '../../api/exploration-api-types';
 import { TourBrowsing } from '../tour-browsing';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
+
+interface ReviewFormModel {
+  rating: number | null;
+  comment: string;
+  imageUrls: string[];
+}
+
+const EMPTY_REVIEW: ReviewFormModel = {
+  rating: null,
+  comment: '',
+  imageUrls: [],
+};
+
+const wholeRatingError = { kind: 'wholeNumber', message: 'Rating must be a whole number.' };
 
 @Component({
-  imports: [MapView, RouterLink],
+  imports: [FormField, ImageUpload, LoginRequired, MapView, RouterLink],
   selector: 'app-tour-details',
   styleUrl: './tour-details.scss',
   templateUrl: './tour-details.html',
 })
 export class TourDetails {
+  protected readonly auth = inject(Auth);
+
   private readonly tourBrowsing = inject(TourBrowsing);
+  private readonly images = inject(Images);
   private readonly router = inject(Router);
 
   readonly id = input.required<string>();
@@ -55,6 +77,36 @@ export class TourDetails {
 
   protected readonly startError = signal<string | null>(null);
 
+  // Only a buyer has a review section, so the review is asked for only once the tour says it is
+  // bought. The server answers 204 while the buyer has no review, which arrives here as null.
+  protected readonly review = httpResource<TourReviewDto | null>(() =>
+    this.tour.hasValue() && this.tour.value().isPurchased
+      ? `/api/exploration/tours/${this.id()}/reviews/mine`
+      : undefined,
+  );
+
+  // Writing and editing share one form; whether it writes or edits depends on whether a
+  // review already exists.
+  protected readonly reviewFormOpen = signal(false);
+  protected readonly reviewSaving = signal(false);
+  protected readonly reviewError = signal<string | null>(null);
+
+  private readonly reviewModel = signal<ReviewFormModel>({ ...EMPTY_REVIEW });
+
+  protected readonly reviewForm = form(this.reviewModel, (path) => {
+    required(path.rating, { message: 'Rating is required.' });
+    min(path.rating, 1, { message: 'Rating must be at least 1.' });
+    max(path.rating, 5, { message: 'Rating must be at most 5.' });
+    validate(path.rating, ({ value }) =>
+      value() === null || Number.isInteger(value()) ? undefined : wholeRatingError,
+    );
+    required(path.comment, { message: 'Comment is required.' });
+  });
+
+  protected readonly imagePending = signal(false);
+  protected readonly imageError = signal<string | null>(null);
+  protected readonly uploadedUrl = signal<string | null>(null);
+
   // Starting a tour that is already active resumes it, so the same click leads to the same page.
   protected async start(): Promise<void> {
     this.startError.set(null);
@@ -64,5 +116,82 @@ export class TourDetails {
     } catch (failure) {
       this.startError.set(serverMessage(failure, 'Could not start the tour.'));
     }
+  }
+
+  // Opens the form empty for a new review, or filled with the existing one for an edit.
+  protected openReviewForm(): void {
+    const existing = this.review.hasValue() ? this.review.value() : null;
+    this.reviewForm().reset(
+      existing === null
+        ? { ...EMPTY_REVIEW }
+        : { rating: existing.rating, comment: existing.comment, imageUrls: [...existing.imageUrls] },
+    );
+    this.reviewError.set(null);
+    this.imageError.set(null);
+    this.uploadedUrl.set(null);
+    this.reviewFormOpen.set(true);
+  }
+
+  protected cancelReviewForm(): void {
+    this.reviewFormOpen.set(false);
+  }
+
+  // Images are added one at a time: each uploaded image joins the list in the form.
+  protected async uploadImage(file: File): Promise<void> {
+    this.imagePending.set(true);
+    this.imageError.set(null);
+    try {
+      const uploaded = await this.images.upload(file);
+      this.reviewForm.imageUrls().value.update((urls) => [...urls, uploaded.url]);
+      this.uploadedUrl.set(uploaded.url);
+    } catch (failure) {
+      this.imageError.set(serverMessage(failure, 'Could not upload the image.'));
+    } finally {
+      this.imagePending.set(false);
+    }
+  }
+
+  protected removeImage(index: number): void {
+    const removed = this.reviewForm.imageUrls().value()[index];
+    this.reviewForm.imageUrls().value.update((urls) => urls.filter((_, i) => i !== index));
+    // The upload component would otherwise keep showing the image that was just removed.
+    if (removed === this.uploadedUrl()) {
+      this.uploadedUrl.set(null);
+    }
+  }
+
+  // When the server refuses the review, its message stays under the form and the form stays
+  // open and filled, so the buyer can read why and try again.
+  protected async saveReview(event: Event): Promise<void> {
+    event.preventDefault();
+    const rating = this.reviewForm.rating().value();
+    if (rating === null) {
+      return;
+    }
+    const dto = {
+      rating,
+      comment: this.reviewForm.comment().value(),
+      imageUrls: this.reviewForm.imageUrls().value(),
+    };
+    const hasReview = this.review.hasValue() && this.review.value() !== null;
+    this.reviewSaving.set(true);
+    this.reviewError.set(null);
+    try {
+      if (hasReview) {
+        await this.tourBrowsing.editReview(this.id(), dto);
+      } else {
+        await this.tourBrowsing.writeReview(this.id(), dto);
+      }
+      this.reviewFormOpen.set(false);
+      this.review.reload();
+    } catch (failure) {
+      this.reviewError.set(serverMessage(failure, 'Could not save the review.'));
+    } finally {
+      this.reviewSaving.set(false);
+    }
+  }
+
+  protected formatTime(value: string): string {
+    return new Date(value).toLocaleString('en-GB');
   }
 }

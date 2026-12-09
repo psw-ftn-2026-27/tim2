@@ -28,6 +28,26 @@ export interface TourDto {
   price: number;
   archivedAt: string | null;
   lengthKm: number | null;
+  discountPercent: number | null;
+  discountedPrice: number | null;
+}
+
+export interface AuthoredTourDto {
+  id: string;
+  authorId: string;
+  name: string;
+  description: string;
+  difficulty: TourDifficulty;
+  tags: string[];
+  status: TourStatus;
+  publishedAt: string | null;
+  transportTimes: TransportTimeDto[];
+  recommendedGroupSize: RecommendedGroupSizeDto | null;
+  price: number;
+  archivedAt: string | null;
+  lengthKm: number | null;
+  totalSessions: number | null;
+  completionRate: number | null;
 }
 
 export type SortDirection = 'None' | 'Ascending' | 'Descending';
@@ -84,6 +104,8 @@ export interface LocatedTourDto {
   markerLatitude: number;
   markerLongitude: number;
   lengthKm: number | null;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export interface CreateTourDto {
@@ -167,6 +189,8 @@ export interface TourDetailsDto {
   keyPoints: TourDetailsKeyPointDto[];
   isPurchased: boolean;
   isOwnTour: boolean;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export type TourSessionStatus = 'Active' | 'Completed' | 'Abandoned';
@@ -187,4 +211,105 @@ export interface TourProgressDto {
   status: TourSessionStatus;
   nextKeyPoint: TourProgressKeyPointDto | null;
   completedKeyPoints: CompletedKeyPointDto[];
+}
+
+export interface TourStatisticsKeyPointDto {
+  id: string;
+  order: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  arrivalCount: number;
+  arrivalPercentage: number | null;
+  averageSecondsFromPreviousKeyPoint: number | null;
+  isMostCommonAbandonmentPoint: boolean;
+}
+
+export interface TourStatisticsDto {
+  tourName: string;
+  startedCount: number;
+  completedCount: number;
+  abandonedCount: number;
+  activeCount: number;
+  averageCompletionSeconds: number | null;
+  abandonedBeforeFirstKeyPointCount: number;
+  keyPoints: TourStatisticsKeyPointDto[];
+}
+
+export type SurveyStatus = 'Draft' | 'Published' | 'Closed';
+
+export interface SurveyDto {
+  id: string;
+  name: string;
+  description: string;
+  status: SurveyStatus;
+}
+
+export interface CreateSurveyDto {
+  name: string;
+  description: string;
+}
+
+export interface PublishedSurveyDto {
+  id: string;
+  name: string;
+  description: string;
+  isAnswered: boolean;
+}
+
+export interface SurveyAnswerDto {
+  difficulties: TourDifficulty[];
+  tags: string[];
+  latitude: number;
+  longitude: number;
+  transport: TransportMode | null;
+}
+
+export interface DifficultyVoteDto {
+  difficulty: TourDifficulty;
+  voteCount: number;
+}
+
+export interface TagVoteDto {
+  tag: string;
+  voteCount: number;
+}
+
+export interface TransportCountDto {
+  transport: TransportMode;
+  answerCount: number;
+}
+
+export interface MostWantedAreaDto {
+  latitude: number;
+  longitude: number;
+  radiusInMeters: number;
+  answerCount: number;
+}
+
+export interface SurveyResultsDto {
+  name: string;
+  answerCount: number;
+  difficultyVotes: DifficultyVoteDto[];
+  tagVotes: TagVoteDto[];
+  transportCounts: TransportCountDto[];
+  withoutTransportCount: number;
+  mostWantedArea: MostWantedAreaDto | null;
+  answers: SurveyAnswerDto[];
+}
+
+export interface TourReviewDataDto {
+  rating: number;
+  comment: string;
+  imageUrls: string[];
+}
+
+export interface TourReviewDto {
+  id: string;
+  rating: number;
+  comment: string;
+  imageUrls: string[];
+  createdAt: string;
+  lastModifiedAt: string | null;
+  completionPercentage: number;
 }

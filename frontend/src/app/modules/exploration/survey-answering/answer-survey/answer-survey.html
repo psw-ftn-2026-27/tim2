@@ -1,0 +1,114 @@
+<div class="card stack form-page form-page--lg">
+  <h1>Survey answer</h1>
+
+  @if (auth.isLoggedIn()) {
+    @if (answer.isLoading()) {
+      <p>Loading your answer...</p>
+    } @else if (answer.error()) {
+      <p class="error">Could not load your answer. Log in and try again.</p>
+    } @else {
+      @if (saved(); as current) {
+        @if (!editing()) {
+          <dl>
+            <dt>Difficulty</dt>
+            <dd>
+              @for (difficulty of current.difficulties; track difficulty) {
+                <span class="value">{{ difficulty }}</span>
+              }
+            </dd>
+            <dt>Tags</dt>
+            <dd>
+              @for (tag of current.tags; track tag) {
+                <span class="value">{{ tag }}</span>
+              }
+            </dd>
+            <dt>Location</dt>
+            <dd>
+              <app-map [locations]="savedLocation()" />
+            </dd>
+            <dt>Transport</dt>
+            <dd>
+              @if (current.transport) {
+                {{ current.transport }}
+              } @else {
+                <span class="meta">none</span>
+              }
+            </dd>
+          </dl>
+
+          <div class="row">
+            <button class="button" type="button" (click)="edit(current)">Edit</button>
+            <a class="button" routerLink="/exploration/surveys/published">Back to surveys</a>
+          </div>
+        }
+      }
+
+      @if (saved() === null || editing()) {
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
+        }
+
+        <form class="stack" (submit)="save($event)">
+          <fieldset class="field checkbox-group">
+            <legend>Difficulty</legend>
+            <label><input type="checkbox" [formField]="form.easy" /> Easy</label>
+            <label><input type="checkbox" [formField]="form.moderate" /> Moderate</label>
+            <label><input type="checkbox" [formField]="form.hard" /> Hard</label>
+            @for (message of form.easy().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          </fieldset>
+
+          <div class="field">
+            <label for="tags">Tags, separated by commas</label>
+            <input id="tags" type="text" [formField]="form.tags" />
+            @if (form.tags().touched()) {
+              @for (message of form.tags().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="field">
+            <span>Location, click on the map to choose it</span>
+            <app-map
+              [pickLocation]="true"
+              [selectedLocation]="selectedLocation()"
+              (locationPicked)="pickLocation($event)"
+            />
+            @for (message of form.latitude().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          </div>
+
+          <div class="field">
+            <label for="transport">Transport</label>
+            <select id="transport" [formField]="form.transport">
+              <option value="">No transport</option>
+              <option value="Walking">Walking</option>
+              <option value="Bicycle">Bicycle</option>
+              <option value="Car">Car</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <button
+              class="button button--primary"
+              type="submit"
+              [disabled]="!form().valid() || pending()"
+            >
+              Save
+            </button>
+            @if (editing()) {
+              <button class="button" type="button" (click)="cancel()">Cancel</button>
+            } @else {
+              <a class="button" routerLink="/exploration/surveys/published">Cancel</a>
+            }
+          </div>
+        </form>
+      }
+    }
+  } @else {
+    <app-login-required />
+  }
+</div>

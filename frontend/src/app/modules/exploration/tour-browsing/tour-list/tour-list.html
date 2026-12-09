@@ -7,126 +7,135 @@
       <a routerLink="/exploration/create">Create tour</a>
       <a routerLink="/exploration/preferences">Preferences</a>
       <a routerLink="/exploration/map-search">Search on map</a>
+      <a routerLink="/exploration/surveys/mine">My surveys</a>
+      <a routerLink="/exploration/surveys/published">Published surveys</a>
     </nav>
-  }
 
-  <div class="filters" (input)="backToFirstPage()" (change)="backToFirstPage()">
-    <div class="field">
-      <label for="name-filter">Search by name</label>
-      <input id="name-filter" type="search" [formField]="form.name" />
-    </div>
+    <div class="filters" (input)="backToFirstPage()" (change)="backToFirstPage()">
+      <div class="field">
+        <label for="name-filter">Search by name</label>
+        <input id="name-filter" type="search" [formField]="form.name" />
+      </div>
 
-    <fieldset class="field checkbox-group">
-      <legend>Difficulty</legend>
-      <label><input type="checkbox" [formField]="form.easy" /> Easy</label>
-      <label><input type="checkbox" [formField]="form.moderate" /> Moderate</label>
-      <label><input type="checkbox" [formField]="form.hard" /> Hard</label>
-    </fieldset>
+      <fieldset class="field checkbox-group">
+        <legend>Difficulty</legend>
+        <label><input type="checkbox" [formField]="form.easy" /> Easy</label>
+        <label><input type="checkbox" [formField]="form.moderate" /> Moderate</label>
+        <label><input type="checkbox" [formField]="form.hard" /> Hard</label>
+      </fieldset>
 
-    <div class="field">
-      <label for="tags-filter">Tags, separated by commas</label>
-      <input id="tags-filter" type="text" [formField]="form.tags" />
-    </div>
+      <div class="field">
+        <label for="tags-filter">Tags, separated by commas</label>
+        <input id="tags-filter" type="text" [formField]="form.tags" />
+      </div>
 
-    <fieldset class="field checkbox-group">
-      <legend>Transport</legend>
-      <label><input type="checkbox" [formField]="form.walking" /> Walking</label>
-      <label><input type="checkbox" [formField]="form.bicycle" /> Bicycle</label>
-      <label><input type="checkbox" [formField]="form.car" /> Car</label>
-    </fieldset>
+      <fieldset class="field checkbox-group">
+        <legend>Transport</legend>
+        <label><input type="checkbox" [formField]="form.walking" /> Walking</label>
+        <label><input type="checkbox" [formField]="form.bicycle" /> Bicycle</label>
+        <label><input type="checkbox" [formField]="form.car" /> Car</label>
+      </fieldset>
 
-    <div class="field">
-      <label for="min-price-filter">Lowest price (EC)</label>
-      <input id="min-price-filter" type="number" step="1" [formField]="form.minPrice" />
-      @if (form.minPrice().touched()) {
-        @for (message of form.minPrice().errors(); track $index) {
-          <p class="error">{{ message.message }}</p>
+      <div class="field">
+        <label for="min-price-filter">Lowest price (EC)</label>
+        <input id="min-price-filter" type="number" step="1" [formField]="form.minPrice" />
+        @if (form.minPrice().touched()) {
+          @for (message of form.minPrice().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
         }
-      }
-    </div>
+      </div>
 
-    <div class="field">
-      <label for="max-price-filter">Highest price (EC)</label>
-      <input id="max-price-filter" type="number" step="1" [formField]="form.maxPrice" />
-      @if (form.maxPrice().touched()) {
-        @for (message of form.maxPrice().errors(); track $index) {
-          <p class="error">{{ message.message }}</p>
+      <div class="field">
+        <label for="max-price-filter">Highest price (EC)</label>
+        <input id="max-price-filter" type="number" step="1" [formField]="form.maxPrice" />
+        @if (form.maxPrice().touched()) {
+          @for (message of form.maxPrice().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
         }
-      }
-    </div>
+      </div>
 
-    <div class="field">
-      <label for="min-length-filter">Shortest length (km)</label>
-      <input id="min-length-filter" type="number" step="any" [formField]="form.minLengthKm" />
-      @if (form.minLengthKm().touched()) {
-        @for (message of form.minLengthKm().errors(); track $index) {
-          <p class="error">{{ message.message }}</p>
+      <div class="field">
+        <label for="min-length-filter">Shortest length (km)</label>
+        <input id="min-length-filter" type="number" step="any" [formField]="form.minLengthKm" />
+        @if (form.minLengthKm().touched()) {
+          @for (message of form.minLengthKm().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
         }
-      }
-    </div>
+      </div>
 
-    <div class="field">
-      <label for="max-length-filter">Longest length (km)</label>
-      <input id="max-length-filter" type="number" step="any" [formField]="form.maxLengthKm" />
-      @if (form.maxLengthKm().touched()) {
-        @for (message of form.maxLengthKm().errors(); track $index) {
-          <p class="error">{{ message.message }}</p>
+      <div class="field">
+        <label for="max-length-filter">Longest length (km)</label>
+        <input id="max-length-filter" type="number" step="any" [formField]="form.maxLengthKm" />
+        @if (form.maxLengthKm().touched()) {
+          @for (message of form.maxLengthKm().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
         }
-      }
+      </div>
+
+      <div class="field">
+        <label for="difficulty-sort">Sort by difficulty</label>
+        <select id="difficulty-sort" [formField]="form.difficultySort">
+          <option value="None">No sorting</option>
+          <option value="Ascending">Ascending</option>
+          <option value="Descending">Descending</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="price-sort">Then sort by price</label>
+        <select id="price-sort" [formField]="form.priceSort">
+          <option value="None">No sorting</option>
+          <option value="Ascending">Ascending</option>
+          <option value="Descending">Descending</option>
+        </select>
+      </div>
     </div>
 
-    <div class="field">
-      <label for="difficulty-sort">Sort by difficulty</label>
-      <select id="difficulty-sort" [formField]="form.difficultySort">
-        <option value="None">No sorting</option>
-        <option value="Ascending">Ascending</option>
-        <option value="Descending">Descending</option>
-      </select>
-    </div>
+    <p>
+      <button class="button" type="button" (click)="clearFilters()">Clear filters</button>
+      <button
+        class="button"
+        type="button"
+        [disabled]="!canApplyPreferences()"
+        (click)="applyPreferences()"
+      >
+        Apply preferences
+      </button>
+    </p>
 
-    <div class="field">
-      <label for="price-sort">Then sort by price</label>
-      <select id="price-sort" [formField]="form.priceSort">
-        <option value="None">No sorting</option>
-        <option value="Ascending">Ascending</option>
-        <option value="Descending">Descending</option>
-      </select>
-    </div>
-  </div>
+    @if (tours.isLoading()) {
+      <p>Loading tours...</p>
+    } @else if (tours.error()) {
+      <p class="error">Could not load tours. Log in and try again.</p>
+    } @else if ((tours.value()?.items ?? []).length === 0) {
+      <p>No tours match the selected criteria</p>
+    } @else {
+      <div class="grid">
+        @for (tour of tours.value()?.items ?? []; track tour.id) {
+          <app-tour-card [tour]="tour" />
+        }
+      </div>
 
-  <p>
-    <button class="button" type="button" (click)="clearFilters()">Clear filters</button>
-    <button
-      class="button"
-      type="button"
-      [disabled]="!canApplyPreferences()"
-      (click)="applyPreferences()"
-    >
-      Apply preferences
-    </button>
-  </p>
+      <div class="paging">
+        <button class="button" type="button" [disabled]="isFirstPage()" (click)="previousPage()">
+          Previous
+        </button>
+        <span>Page {{ page() }}</span>
+        <button class="button" type="button" [disabled]="isLastPage()" (click)="nextPage()">
+          Next
+        </button>
+      </div>
+    }
 
-  @if (tours.isLoading()) {
-    <p>Loading tours...</p>
-  } @else if (tours.error()) {
-    <p class="error">Could not load tours. Log in and try again.</p>
-  } @else if ((tours.value()?.items ?? []).length === 0) {
-    <p>No tours match the selected criteria</p>
+    <footer class="row">
+      <p>Would you like a different tour?</p>
+      <a class="button" routerLink="/exploration/surveys/published">Fill a quick survey</a>
+    </footer>
   } @else {
-    <div class="grid">
-      @for (tour of tours.value()?.items ?? []; track tour.id) {
-        <app-tour-card [tour]="tour" />
-      }
-    </div>
-
-    <div class="paging">
-      <button class="button" type="button" [disabled]="isFirstPage()" (click)="previousPage()">
-        Previous
-      </button>
-      <span>Page {{ page() }}</span>
-      <button class="button" type="button" [disabled]="isLastPage()" (click)="nextPage()">
-        Next
-      </button>
-    </div>
+    <app-login-required />
   }
 </div>

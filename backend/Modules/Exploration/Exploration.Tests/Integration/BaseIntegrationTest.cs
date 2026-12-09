@@ -28,7 +28,7 @@ public abstract class BaseIntegrationTest
     {
         Factory = factory;
         Factory.Reseed<ExplorationDbContext>(ExplorationSeed.All);
-        Factory.Reseed<PaymentDbContext>(TourPurchaseSeed.All);
+        Factory.Reseed<PaymentDbContext>([.. TourPurchaseSeed.All, .. TourDiscountSeed.All]);
         PositionsReseed.Apply(Factory);
     }
 }

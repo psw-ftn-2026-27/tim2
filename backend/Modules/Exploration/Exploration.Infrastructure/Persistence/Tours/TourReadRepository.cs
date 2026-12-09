@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Exploration.Application.KeyPointAuthoring;
+using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
@@ -23,9 +24,10 @@ internal sealed class TourReadRepository : ITourReadRepository
         _dbContext = dbContext;
     }
 
-    public Task<List<TourDto>> GetByAuthorAsync(Guid authorId)
+    // Reading the tours with their session counts lives in its own class, next to this one.
+    public Task<List<AuthoredTourDto>> GetByAuthorAsync(Guid authorId)
     {
-        return ProjectToDtos(_dbContext.Tours.Where(tour => tour.AuthorId == authorId)).ToListAsync();
+        return AuthoredTourReader.ReadAsync(_dbContext, authorId);
     }
 
     public async Task<PageResult<TourDto>> GetPublishedAsync(TourSearchDto search, int page, int pageSize)
@@ -72,6 +74,21 @@ internal sealed class TourReadRepository : ITourReadRepository
             .OrderBy(tour => tour.Name)
             .Select(tour => new PublishedTourSummary(tour.Id, tour.Name, tour.AuthorId, tour.Price))
             .ToListAsync();
+    }
+
+    // Transport times are stored as JSON, so the shortest one is picked after loading them. They
+    // are owned by the tour, and EF tracks them only together with it, hence no tracking.
+    public async Task<List<TourDuration>> GetDurationsByAuthorAsync(Guid authorId)
+    {
+        var tours = await _dbContext.Tours
+            .AsNoTracking()
+            .Where(tour => tour.AuthorId == authorId)
+            .Select(tour => new { tour.Id, tour.TransportTimes })
+            .ToListAsync();
+
+        return tours
+            .Select(tour => new TourDuration(tour.Id, tour.TransportTimes.Count == 0 ? null : tour.TransportTimes.Min(time => time.Minutes)))
+            .ToList();
     }
 
     // For now the newest tours are featured; reactivating an archived tour keeps its first publishing time.
@@ -150,7 +167,9 @@ internal sealed class TourReadRepository : ITourReadRepository
                         keyPoint.Location.Longitude))
                     .ToList(),
                 isPurchased,
-                isOwnTour))
+                isOwnTour,
+                null,
+                null))
             .FirstOrDefaultAsync();
     }
 
@@ -193,7 +212,9 @@ internal sealed class TourReadRepository : ITourReadRepository
                     .OrderBy(keyPoint => keyPoint.Order)
                     .Select(keyPoint => keyPoint.Location.Longitude)
                     .First(),
-                tour.LengthKm));
+                tour.LengthKm,
+                null,
+                null));
     }
 
     private static IQueryable<TourDto> ProjectToDtos(IQueryable<Tour> tours)
@@ -216,6 +237,8 @@ internal sealed class TourReadRepository : ITourReadRepository
                     : new RecommendedGroupSizeDto(tour.RecommendedGroupSize.Min, tour.RecommendedGroupSize.Max),
                 tour.Price,
                 tour.ArchivedAt,
-                tour.LengthKm));
+                tour.LengthKm,
+                null,
+                null));
     }
 }

@@ -31,16 +31,17 @@ public sealed class ShoppingController : ControllerBase
         return await _shoppingQueries.GetCartAsync(User.GetUserId());
     }
 
+    // The app header shows this count on every page, so its address changes only with the platform team.
+    [HttpGet("cart/count")]
+    public async Task<ActionResult<CartItemCountDto>> GetCartItemCount()
+    {
+        return await _shoppingQueries.GetCartItemCountAsync(User.GetUserId());
+    }
+
     [HttpGet("gift-cards")]
     public async Task<ActionResult<List<UsableGiftCardDto>>> GetUsableGiftCards()
     {
         return await _shoppingQueries.GetUsableGiftCardsAsync(User.GetUserId());
-    }
-
-    [HttpGet("cart/gift-cards/{giftCardId:guid}")]
-    public async Task<ActionResult<CartWithGiftCardDto>> GetCartWithGiftCard(Guid giftCardId)
-    {
-        return await _shoppingQueries.GetCartWithGiftCardAsync(User.GetUserId(), giftCardId);
     }
 
     [HttpPost("cart/items/{tourId:guid}")]

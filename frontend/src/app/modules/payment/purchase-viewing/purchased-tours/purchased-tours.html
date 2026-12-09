@@ -6,44 +6,94 @@
     <a class="button" routerLink="/exploration">Browse tours</a>
   </header>
 
-  @if (tours.isLoading()) {
-    <p>Loading your purchases...</p>
-  } @else if (tours.error()) {
-    <p class="error">Could not load your purchases. Log in and try again.</p>
-  } @else {
-    <table class="table">
-      <thead>
-        <tr>
-          <th scope="col">Tour</th>
-          <th scope="col">Price</th>
-          <th scope="col">Purchased</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (tour of tours.value()?.items ?? []; track tour.tourId) {
-          <tr>
-            <td>{{ tour.name }}</td>
-            <td><span class="amount">{{ tour.price }} EC</span></td>
-            <td>{{ formatTime(tour.purchasedAt) }}</td>
-            <td><a class="button" [routerLink]="['/exploration/tours', tour.tourId]">Open</a></td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="4" class="meta">You have not purchased any tours yet.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+  @if (auth.isLoggedIn()) {
+    @if (tours.isLoading()) {
+      <p>Loading your purchases...</p>
+    } @else if (tours.error()) {
+      <p class="error">Could not load your purchases. Log in and try again.</p>
+    } @else {
+      @if (refunded()) {
+        <p>The tour is refunded and its price is back in your wallet.</p>
+      }
 
-    <p class="paging">
-      <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
-        Previous
-      </button>
-      <span class="meta">Page {{ page() }}</span>
-      <button class="button" type="button" [disabled]="!hasNextPage()" (click)="nextPage()">
-        Next
-      </button>
-    </p>
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Tour</th>
+            <th scope="col">Paid</th>
+            <th scope="col">Coupon</th>
+            <th scope="col">Purchased</th>
+            <th scope="col">Refund</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tour of tours.value()?.items ?? []; track tour.tourId) {
+            <tr>
+              <td>{{ tour.name }}</td>
+              <td><span class="amount">{{ tour.paidPrice }} EC</span></td>
+              <td>
+                @if (tour.couponCode) {
+                  {{ tour.couponCode }}, <span class="amount">−{{ tour.couponDiscount }} EC</span>
+                } @else {
+                  —
+                }
+              </td>
+              <td>{{ formatTime(tour.purchasedAt) }}</td>
+              <td>
+                @switch (refundState(tour)) {
+                  @case ('refunded') {
+                    <span class="badge badge--muted">Refunded {{ formatDate(tour.refundedAt!) }}</span>
+                  }
+                  @case ('reduced') {
+                    <span class="badge badge--muted">Reduced price</span>
+                  }
+                  @case ('started') {
+                    <span class="badge badge--muted">Started</span>
+                  }
+                  @case ('expired') {
+                    <span class="badge badge--muted">Deadline passed</span>
+                  }
+                  @case ('refundable') {
+                    @if (confirmingTourId() === tour.tourId) {
+                      <p>Refund for <span class="amount">{{ tour.paidPrice }} EC</span>?</p>
+                      <button class="button" type="button" [disabled]="pending()" (click)="refund(tour.tourId)">
+                        Confirm
+                      </button>
+                      <button class="button" type="button" [disabled]="pending()" (click)="cancelRefund()">
+                        Cancel
+                      </button>
+                    } @else {
+                      <p class="meta">Refundable until {{ formatDate(tour.refundDeadline) }}</p>
+                      <button class="button" type="button" (click)="askToRefund(tour.tourId)">Refund</button>
+                    }
+                  }
+                }
+                @if (refundError()?.tourId === tour.tourId) {
+                  <p class="error">{{ refundError()?.message }}</p>
+                }
+              </td>
+              <td><a class="button" [routerLink]="['/exploration/tours', tour.tourId]">Open</a></td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="meta">You have not purchased any tours yet.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <p class="paging">
+        <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+          Previous
+        </button>
+        <span class="meta">Page {{ page() }}</span>
+        <button class="button" type="button" [disabled]="!hasNextPage()" (click)="nextPage()">
+          Next
+        </button>
+      </p>
+    }
+  } @else {
+    <app-login-required />
   }
 </div>

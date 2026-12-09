@@ -33,13 +33,15 @@ frontend/src/
   environments/              environment.ts (production) and environment.development.ts,
                              swapped by fileReplacements; the GA4 measurement ID   [platform]
   app/
-    core/                    auth (state, interceptor, login, register), home,
+    core/                    auth (state, interceptor, login, register, the
+                             login-required message), home,
                              map-demo (live example of shared/map for the team),
                              my-position (sets the explorer's simulated position),
                              notifications (the user's notifications page, the
                              unread count shown in the header, and the live
                              connection that delivers new notifications),
-                             app.routes.ts                                    [platform]
+                             cart (the explorer's cart item count shown in the
+                             header), app.routes.ts                           [platform]
     shared/
       util/
       api/                   shared types (PageResult, ProblemDetails, UploadedImageDto,
@@ -104,7 +106,9 @@ nothing.
 ## Rules
 
 - A module may import from its own folder, from `shared/`, and from `core/auth` (the
-  current user). Nothing else, and never anything from another module.
+  current user). Nothing else, and never anything from another module. The one exception
+  is Payment's `Shopping` service, which imports `core/cart` to reload the header's cart
+  count after each cart command (see HTTP below).
 - Enforced by `no-restricted-imports` in `eslint.config.js` (`angular-eslint`, flat
   config), one block per module whose regex names the sibling modules. It runs locally with `npm run lint` and in CI on every push to
   `main` or `development` and every pull request. This is a lint rule, not a compiler guarantee. Unlike
@@ -118,10 +122,11 @@ nothing.
   module's endpoints, and the page's DTO is mirrored in the module's own `api/`. There
   is no third way: a module never uses another module's component or type, never calls
   another module's endpoints, and never shares state with it.
-- The one agreed exception is the host, not a module: the landing page (`core/home`) reads
-  Exploration's agreed featured-tours address (`GET /api/exploration/tours/featured`)
-  directly, with its own type in `core/home`. That address does not change without
-  agreement with the platform team.
+- The agreed exceptions are in the host, not in a module: the landing page (`core/home`)
+  reads Exploration's agreed featured-tours address (`GET /api/exploration/tours/featured`)
+  directly, with its own type in `core/home`, and the header's cart count (`core/cart`)
+  reads Payment's agreed address (`GET /api/payment/shopping/cart/count`) with its own type
+  in `core/cart`. Neither address changes without agreement with the platform team.
 - A module's route paths are its only surface toward other modules. Renaming or
   removing a path another module links to is a cross-team change; flag it.
 - The one legitimately shared state is the current user (identity, roles) in `core/`.
@@ -174,12 +179,15 @@ construct means adding a lesson, so treat it as a platform decision.
 - HTTP: `httpResource()` in the page for reads (it carries loading and error state as
   signals, and a fresh one is created on every visit); `HttpClient` with
   `firstValueFrom` in the group's service for writes. Functional interceptors
-  (`HttpInterceptorFn`, `withInterceptors`) in `core/`. The one read outside a page is
-  the unread notification count in `core/notifications/unread-notifications.ts`: the
-  header shows it on every page, so a `providedIn: 'root'` service holds its
+  (`HttpInterceptorFn`, `withInterceptors`) in `core/`. The two reads outside a page are
+  the counts the header shows on every page: the unread notification count in
+  `core/notifications/unread-notifications.ts` and the explorer's cart item count in
+  `core/cart/cart-item-count.ts`. A `providedIn: 'root'` service holds each one's
   `httpResource`, whose address reads `Auth.user()` so it reloads on login and stops on
-  logout; the notifications page calls `reload()` after each of its commands. Modules
-  never place a read in a service.
+  logout. The notifications page calls `reload()` after each of its commands; Payment's
+  `Shopping` service calls `reload()` of the cart count after each command that changes
+  the cart, so every page that adds, removes or buys gets it without doing anything.
+  Modules never place a read in a service.
 - Forms: Signal Forms (`form()`, `FormField`, validators from
   `@angular/forms/signals`). No Reactive Forms, no template-driven forms.
   A form with a variable number of items (a quiz's questions, each with its answers) keeps
@@ -198,7 +206,11 @@ construct means adding a lesson, so treat it as a platform decision.
   which reads `lastSuccessfulNavigation` and the route template from `Router`, because a
   page view is tied to the route; modules never read the router this way.
 - No RxJS in student code. `Observable` appears only as the return type of `HttpClient`
-  writes, immediately awaited. No NgRx, no facades.
+  writes, immediately awaited. No NgRx, no facades. The one operator is `tap` in
+  `core/auth/auth-interceptor.ts`: it watches every response for a 401, so a signed-in user
+  whose login has expired is logged out and sent to `/login` (see the login-required page
+  in Conventions). The one use of `Location` from `@angular/common` is in `Auth`, which
+  reads the address bar to remember the page the user returns to after logging in.
 
 ## Styling
 
@@ -316,6 +328,23 @@ assigned to the platform team, and misalignment is an accepted learning experien
 
   ```html
   <app-map [locations]="locations" [circle]="searchArea" />
+  ```
+
+  To colour pins, give a location a `tone`: `'low'`, `'medium'` or `'high'`, a closed set
+  whose colours are the tokens `--color-map-low`, `--color-map-medium` and
+  `--color-map-high`. A location without `tone` keeps the ordinary pin. The colour is never
+  the only sign: a toned location always carries a `label` written on the pin, such as its
+  order number, because a `name` shows only when the mouse is over the pin; the `name` says
+  what the colour means, such as the percentage it stands for.
+
+  To react to a click on a pin, give each location an `id` and listen to
+  `locationClicked`, which emits the same `MapLocation` object the page passed, `id`
+  included. With `pickLocation` on, a click on an empty part of the map still emits
+  `locationPicked`, while a click on a pin emits only `locationClicked` and never picks a
+  new location. `/map-demo` shows this too:
+
+  ```html
+  <app-map [locations]="keyPoints()" (locationClicked)="selectedId.set($event.id ?? null)" />
   ```
 - The explorer's position is simulated: until there is a mobile app, the explorer clicks
   on a map to say where they are. The server keeps exactly one position per explorer, so
@@ -439,6 +468,30 @@ assigned to the platform team, and misalignment is an accepted learning experien
   ```ts
   await this.tourAuthoring.publish(tourId);
   this.analytics.logEvent({ name: 'tour_published', params: { tour_id: tourId } });
+  ```
+- A page that shows the signed-in user's own things (a cart, my tours, my wallet) is a
+  page that requires login. It injects `Auth` from `core/auth` as a `protected` member and
+  wraps everything below its back link and page header in one `@if`; while no user is
+  signed in it renders `app-login-required` from `core/auth/login-required` in place of the
+  content. A link or button in the page header that only works signed in (Create blog)
+  gets its own `@if (auth.isLoggedIn())`, so a signed-out user sees only the message. That component shows "You need to log in to see this page." and a "Log in"
+  button, remembers the page, and after login or registration the user returns to it. A
+  page that works without login stays as it is. The page does nothing about an expired
+  login: the interceptor logs the user out on any 401 and the login page says the session
+  has expired.
+
+  ```html
+  @if (auth.isLoggedIn()) {
+    <!-- the page's states and content, as before -->
+  } @else {
+    <app-login-required />
+  }
+  ```
+
+  ```ts
+  @Component({ imports: [LoginRequired, RouterLink], ... })
+  export class Cart {
+    protected readonly auth = inject(Auth);
   ```
 - Do not produce Vitest tests unless specifically instructed. Frontend testing is not
   taught; it is a platform-team assignment.

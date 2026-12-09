@@ -26,3 +26,15 @@
 
   <app-map [locations]="locations" [circle]="searchArea" />
 </section>
+
+<section class="stack">
+  <h2>Pins with a tone</h2>
+
+  <app-map [locations]="tonedLocations" (locationClicked)="clicked.set($event)" />
+
+  @if (clicked(); as location) {
+    <p>Clicked: {{ location.id }} ({{ location.name }})</p>
+  } @else {
+    <p class="meta">Click a pin.</p>
+  }
+</section>

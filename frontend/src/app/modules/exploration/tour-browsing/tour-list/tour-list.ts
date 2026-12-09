@@ -6,6 +6,7 @@ import { Auth } from '../../../../core/auth/auth';
 import { PageResult } from '../../../../shared/api/page-result';
 import { SortDirection, TourDto, TourPreferenceDto } from '../../api/exploration-api-types';
 import { TourCard } from '../tour-card/tour-card';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 const pageSize = 10;
 
@@ -29,7 +30,7 @@ const emptyCriteria = {
 const wholePriceError = { kind: 'wholeNumber', message: 'Price must be a whole number.' };
 
 @Component({
-  imports: [FormField, RouterLink, TourCard],
+  imports: [FormField, LoginRequired, RouterLink, TourCard],
   selector: 'app-tour-list',
   styleUrl: './tour-list.scss',
   templateUrl: './tour-list.html',

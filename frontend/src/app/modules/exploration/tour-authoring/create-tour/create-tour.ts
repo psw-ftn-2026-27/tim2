@@ -4,14 +4,18 @@ import { Router } from '@angular/router';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { TourDifficulty } from '../../api/exploration-api-types';
 import { TourAuthoring } from '../tour-authoring';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 @Component({
-  imports: [FormField],
+  imports: [FormField, LoginRequired],
   selector: 'app-create-tour',
   styleUrl: './create-tour.scss',
   templateUrl: './create-tour.html',
 })
 export class CreateTour {
+  protected readonly auth = inject(Auth);
+
   private readonly tourAuthoring = inject(TourAuthoring);
   private readonly router = inject(Router);
 

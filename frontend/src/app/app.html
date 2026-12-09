@@ -11,8 +11,16 @@
 
     <span class="nav-user">
       @if (auth.user(); as user) {
+        @if (isExplorer()) {
+          <a class="icon-link" routerLink="/payment/cart" aria-label="Cart" title="Cart">
+            <span class="cart-icon" aria-hidden="true"></span>
+            @if (cartItemCount() > 0) {
+              <span class="icon-count">{{ cartItemCount() }}</span>
+            }
+          </a>
+        }
         <a
-          class="bell"
+          class="icon-link bell"
           [class.ringing]="latest() !== null"
           routerLink="/notifications"
           aria-label="Notifications"
@@ -25,7 +33,7 @@
             />
           </svg>
           @if (unreadCount() > 0) {
-            <span class="bell-count">{{ unreadCount() }}</span>
+            <span class="icon-count">{{ unreadCount() }}</span>
           }
         </a>
         <span>{{ user.email }}</span>
