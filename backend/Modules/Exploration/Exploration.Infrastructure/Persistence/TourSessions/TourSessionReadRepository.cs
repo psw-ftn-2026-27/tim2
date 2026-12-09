@@ -25,6 +25,16 @@ internal sealed class TourSessionReadRepository : ITourSessionReadRepository
         return ProjectToProgress(sessions, _dbContext.Tours).FirstOrDefaultAsync();
     }
 
+    // Any session counts, whatever its status: a tour the tourist ever started stays started.
+    public Task<List<Guid>> GetStartedTourIdsAsync(Guid touristId, IReadOnlyList<Guid> tourIds)
+    {
+        return _dbContext.TourSessions
+            .Where(session => session.TouristId == touristId && tourIds.Contains(session.TourId))
+            .Select(session => session.TourId)
+            .Distinct()
+            .ToListAsync();
+    }
+
     private static IQueryable<TourProgressDto> ProjectToProgress(IQueryable<TourSession> sessions, IQueryable<Tour> tours)
     {
         return sessions.Join(tours, session => session.TourId, tour => tour.Id, (session, tour) => new TourProgressDto(

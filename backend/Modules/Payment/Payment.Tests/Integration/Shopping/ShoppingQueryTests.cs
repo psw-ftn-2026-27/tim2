@@ -40,11 +40,30 @@ public class ShoppingQueryTests : BaseIntegrationTest
     [Fact]
     public async Task Explorer_without_a_cart_sees_no_items_in_it()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        // An explorer who has never added anything, so no seed gives them a cart.
+        var client = Factory.CreateClientFor(Guid.NewGuid(), "explorer");
 
         var count = await client.GetFromJsonAsync<CartItemCountDto>("/api/payment/shopping/cart/count", JsonOptions);
 
         count!.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Explorer_sees_the_discounted_price_of_a_tour_in_the_cart_on_an_active_discount_and_the_total_to_pay()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var synagogue = ProductSeed.Synagogue;
+        var gallery = ProductSeed.CheapGallery;
+        var discount = DiscountSeed.SecondExplorerActiveSynagogue;
+
+        var cart = await client.GetFromJsonAsync<CartDto>("/api/payment/shopping/cart", JsonOptions);
+
+        cart!.Items.Should().BeEquivalentTo(new[]
+        {
+            new CartItemDto(synagogue.EntityId, synagogue.Name, synagogue.Price, discount.Percent, discount.Apply(synagogue.Price)),
+            new CartItemDto(gallery.EntityId, gallery.Name, gallery.Price, null, null),
+        });
+        cart.TotalPrice.Should().Be(discount.Apply(synagogue.Price) + gallery.Price);
     }
 
     [Fact]

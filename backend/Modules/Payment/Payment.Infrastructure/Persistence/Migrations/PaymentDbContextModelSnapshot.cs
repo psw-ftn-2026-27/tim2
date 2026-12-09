@@ -170,6 +170,12 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("BuyerId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("GiftCardAmount")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsReducedPrice")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -181,13 +187,17 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("PurchasedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("RefundedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("TourId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
                     b.HasIndex("BuyerId", "TourId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"RefundedAt\" IS NULL");
 
                     b.ToTable("TourPurchaseTokens", "payment");
                 });
@@ -210,6 +220,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<bool>("IsCancelled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsRefund")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")

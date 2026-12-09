@@ -8,6 +8,7 @@ export interface TransactionDto {
   createdAt: string;
   isCancelled: boolean;
   name: string | null;
+  isRefund: boolean;
 }
 
 export interface UserWalletDto {
@@ -41,6 +42,8 @@ export interface CartItemDto {
   tourId: string;
   name: string;
   price: number;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export interface CartDto {
@@ -52,7 +55,12 @@ export interface PurchasedTourDto {
   tourId: string;
   name: string;
   price: number;
+  paidPrice: number;
   purchasedAt: string;
+  refundDeadline: string;
+  refundedAt: string | null;
+  isReducedPrice: boolean;
+  isStarted: boolean;
 }
 
 export interface PurchaseGiftCardDto {

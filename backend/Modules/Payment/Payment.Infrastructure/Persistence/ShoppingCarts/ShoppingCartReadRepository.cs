@@ -13,13 +13,14 @@ internal sealed class ShoppingCartReadRepository : IShoppingCartReadRepository
         _dbContext = dbContext;
     }
 
+    // The prices as stored; the queries class applies the discounts of the day.
     public Task<CartDto?> GetByBuyerIdAsync(Guid buyerId)
     {
         return _dbContext.ShoppingCarts
             .Where(cart => cart.BuyerId == buyerId)
             .Select(cart => new CartDto(
                 cart.Items
-                    .Select(item => new CartItemDto(item.EntityId, item.Name, item.Price))
+                    .Select(item => new CartItemDto(item.EntityId, item.Name, item.Price, null, null))
                     .ToList(),
                 cart.Items.Sum(item => item.Price)))
             .FirstOrDefaultAsync();

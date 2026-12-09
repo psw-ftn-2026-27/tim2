@@ -16,6 +16,8 @@ import { CreateTreasureHunt } from './treasure-hunt-management/create-treasure-h
 import { TreasureHuntDetails } from './treasure-hunt-management/treasure-hunt-details/treasure-hunt-details';
 import { SolveTreasureHunt } from './treasure-hunt-solving/solve-treasure-hunt/solve-treasure-hunt';
 import { XpHistoryList } from './xp-history/xp-history-list/xp-history-list';
+import { PersonalGoalList } from './personal-goals/personal-goal-list/personal-goal-list';
+import { PersonalGoalHistory } from './personal-goals/personal-goal-history/personal-goal-history';
 
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome },
@@ -35,4 +37,6 @@ export const gamesRoutes: Routes = [
   { path: 'play/social/:id', component: SolveSocialChallenge },
   { path: 'play/treasure-hunts/:id', component: SolveTreasureHunt },
   { path: 'xp-history', component: XpHistoryList },
+  { path: 'goals', component: PersonalGoalList },
+  { path: 'goals/history', component: PersonalGoalHistory },
 ];

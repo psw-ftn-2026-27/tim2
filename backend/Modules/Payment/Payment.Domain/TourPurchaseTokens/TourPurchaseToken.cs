@@ -1,14 +1,22 @@
 using Shared.Domain;
+using Shared.Domain.Exceptions;
 
 namespace Payment.Domain.TourPurchaseTokens;
 
 public sealed class TourPurchaseToken : AggregateRoot
 {
+    public const int RefundDays = 14;
+
     public Guid BuyerId { get; private set; }
     public Guid TourId { get; private set; }
     public string Name { get; private set; }
     public int Price { get; private set; }
     public DateTime PurchasedAt { get; private set; }
+    // Bought in a bundle or at a discount; such a purchase cannot be refunded.
+    public bool IsReducedPrice { get; private set; }
+    // The part of the price a gift card paid; the rest came from the wallet.
+    public int GiftCardAmount { get; private set; }
+    public DateTime? RefundedAt { get; private set; }
 
     private TourPurchaseToken()
     {
@@ -16,17 +24,78 @@ public sealed class TourPurchaseToken : AggregateRoot
     }
 
     public TourPurchaseToken(Guid buyerId, Guid tourId, string name, int price)
-        : this(buyerId, tourId, name, price, DateTime.UtcNow)
+        : this(buyerId, tourId, name, price, 0, false)
     {
     }
 
     // A purchase made at a given moment (UTC), so that one can be recorded as of a past day.
-    public TourPurchaseToken(Guid buyerId, Guid tourId, string name, int price, DateTime purchasedAt) : base(Guid.NewGuid())
+    public TourPurchaseToken(Guid buyerId, Guid tourId, string name, int price, DateTime purchasedAt)
+        : this(buyerId, tourId, name, price, 0, false)
+    {
+        PurchasedAt = purchasedAt;
+    }
+
+    private TourPurchaseToken(Guid buyerId, Guid tourId, string name, int price, int giftCardAmount, bool isReducedPrice)
+        : base(Guid.NewGuid())
     {
         BuyerId = buyerId;
         TourId = tourId;
         Name = name;
         Price = price;
-        PurchasedAt = purchasedAt;
+        PurchasedAt = DateTime.UtcNow;
+        GiftCardAmount = giftCardAmount;
+        IsReducedPrice = isReducedPrice;
+    }
+
+    public static TourPurchaseToken PaidWithGiftCard(Guid buyerId, Guid tourId, string name, int price, int giftCardAmount)
+    {
+        return new TourPurchaseToken(buyerId, tourId, name, price, giftCardAmount, false);
+    }
+
+    public static TourPurchaseToken AtReducedPrice(Guid buyerId, Guid tourId, string name, int price)
+    {
+        return new TourPurchaseToken(buyerId, tourId, name, price, 0, true);
+    }
+
+    // A purchase from the cart: a gift card may have paid part of its price, and a price cut by a
+    // discount makes it a reduced-price purchase.
+    public static TourPurchaseToken FromCart(Guid buyerId, Guid tourId, string name, int price, int giftCardAmount, bool isReducedPrice)
+    {
+        return new TourPurchaseToken(buyerId, tourId, name, price, giftCardAmount, isReducedPrice);
+    }
+
+    // What the buyer paid from the wallet, and so what a refund returns.
+    public int PaidPrice()
+    {
+        return Price - GiftCardAmount;
+    }
+
+    // The last moment the purchase can still be refunded.
+    public DateTime RefundDeadline()
+    {
+        return PurchasedAt.AddDays(RefundDays);
+    }
+
+    // Whether the tour is started is a fact from Exploration, so the caller passes it in.
+    public void Refund(bool isTourStarted, DateTime now)
+    {
+        if (RefundedAt is not null)
+        {
+            throw new DomainException("This purchase is already refunded.");
+        }
+        if (IsReducedPrice)
+        {
+            throw new DomainException("A tour bought in a bundle or at a discount cannot be refunded.");
+        }
+        if (isTourStarted)
+        {
+            throw new DomainException("A tour you have started cannot be refunded.");
+        }
+        if (now > RefundDeadline())
+        {
+            throw new DomainException($"A tour can be refunded at most {RefundDays} days after it is bought.");
+        }
+
+        RefundedAt = now;
     }
 }

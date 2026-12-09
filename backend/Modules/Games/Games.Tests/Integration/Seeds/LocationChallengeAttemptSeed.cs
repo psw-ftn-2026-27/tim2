@@ -117,7 +117,7 @@ internal static class LocationChallengeAttemptSeed
         // The XP history player solved the same challenge in both of its rounds, so each round is a gain of its own.
         XpHistoryPlayersSynagogueCourtyardSolvedInFirstRound = new(
             LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Id,
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             1,
             LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Layout.SearchRadiusInMeters(30),
             new DateTime(2026, 11, 11, 10, 0, 0, DateTimeKind.Utc));
@@ -129,7 +129,7 @@ internal static class LocationChallengeAttemptSeed
 
         XpHistoryPlayersSynagogueCourtyardSolvedInSecondRound = new(
             LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Id,
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.CurrentRound,
             LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Layout.SearchRadiusInMeters(30),
             new DateTime(2026, 11, 19, 10, 0, 0, DateTimeKind.Utc));
@@ -142,7 +142,7 @@ internal static class LocationChallengeAttemptSeed
         // Solved in the first round; the challenge was archived afterwards.
         XpHistoryPlayersCathedralSolvedBeforeItWasArchived = new(
             LocationChallengeSeed.ArchivedCathedralInSecondRoundSolvedInFirstRound.Id,
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             1,
             LocationChallengeSeed.ArchivedCathedralInSecondRoundSolvedInFirstRound.Layout.SearchRadiusInMeters(25),
             new DateTime(2026, 11, 12, 15, 0, 0, DateTimeKind.Utc));
@@ -154,7 +154,7 @@ internal static class LocationChallengeAttemptSeed
 
         XpHistoryPlayersStrandBeachUnfinished = new(
             LocationChallengeSeed.PublishedStrandBeach.Id,
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             LocationChallengeSeed.PublishedStrandBeach.CurrentRound,
             LocationChallengeSeed.PublishedStrandBeach.Layout.SearchRadiusInMeters(40),
             new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc));

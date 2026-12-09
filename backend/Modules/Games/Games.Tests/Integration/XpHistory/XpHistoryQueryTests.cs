@@ -11,7 +11,6 @@ namespace Games.Tests.Integration.XpHistory;
 
 public class XpHistoryQueryTests : BaseIntegrationTest
 {
-    // Waits for one of the two new WellKnownUsers explorers the platform team adds; until then the seeds use a fixed ID of their own.
     private static readonly Guid XpHistoryPlayer = QuizAttemptSeed.XpHistoryPlayersSynagogueSolvedWithOneOfOne.PlayerId;
 
     public XpHistoryQueryTests(GamesApiFactory factory) : base(factory) { }
@@ -55,11 +54,10 @@ public class XpHistoryQueryTests : BaseIntegrationTest
         history.TotalXp.Should().Be(ExpectedGains().Sum(gain => gain.Xp));
     }
 
-    // Waits for one of the two new WellKnownUsers explorers without seeded solutions, which the platform team adds; until then a fresh ID stands in.
     [Fact]
     public async Task Player_without_gains_has_zero_total_xp_and_an_empty_history()
     {
-        var client = Factory.CreateClientFor(Guid.NewGuid(), "explorer");
+        var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
 
         var history = await client.GetFromJsonAsync<XpHistoryDto>("/api/games/xp-history", JsonOptions);
 
