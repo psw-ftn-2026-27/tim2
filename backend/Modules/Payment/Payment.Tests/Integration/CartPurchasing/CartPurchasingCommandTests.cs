@@ -15,6 +15,41 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
 {
     public CartPurchasingCommandTests(PaymentApiFactory factory) : base(factory) { }
 
+    // Both tours in the wealthy buyer's cart are by the second explorer, so they get one notification per tour.
+    [Fact]
+    public async Task Purchasing_the_cart_leaves_the_author_a_notification_for_each_of_their_tours_bought()
+    {
+        var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
+        var seededCart = ShoppingCartSeed.WealthyBuyersCartWithGalleryAndFortress;
+        var author = TourSeed.PublishedCheapGallery.AuthorId;
+        var before = await NotificationsOfAsync(author);
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var received = (await NotificationsOfAsync(author))
+            .Where(notification => before.All(old => old.Id != notification.Id));
+        received.Should().BeEquivalentTo(seededCart.Items.Select(item => new
+        {
+            Type = "TourPurchase",
+            Text = $"An explorer bought your tour {item.Name}.",
+            Link = "/payment/sales-analytics",
+        }));
+    }
+
+    [Fact]
+    public async Task Rejected_purchase_leaves_the_author_no_notification()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var author = TourSeed.PublishedCheapGallery.AuthorId;
+        var before = await NotificationsOfAsync(author);
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await NotificationsOfAsync(author)).Should().HaveSameCount(before);
+    }
+
     [Fact]
     public async Task Purchasing_the_cart_empties_it_charges_the_wallet_and_creates_a_token_for_each_item()
     {

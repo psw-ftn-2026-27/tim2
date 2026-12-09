@@ -14,6 +14,25 @@ public class WalletFundingCommandTests : BaseIntegrationTest
     public WalletFundingCommandTests(PaymentApiFactory factory) : base(factory) { }
 
     [Fact]
+    public async Task Deposit_leaves_the_explorer_a_notification_of_the_amount_that_links_to_their_wallet()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var before = await NotificationsOfAsync(WellKnownUsers.Explorer);
+
+        var response = await client.PostAsJsonAsync($"/api/payment/wallet/users/{WellKnownUsers.Explorer}/deposits", new DepositDto(120));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var received = (await NotificationsOfAsync(WellKnownUsers.Explorer))
+            .Where(notification => before.All(old => old.Id != notification.Id));
+        received.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Type = "WalletDeposit",
+            Text = "120 EC was added to your wallet.",
+            Link = "/payment/wallet",
+        });
+    }
+
+    [Fact]
     public async Task Deposit_to_an_explorer_without_a_wallet_creates_a_wallet_holding_the_deposit()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
