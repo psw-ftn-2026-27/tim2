@@ -26,7 +26,9 @@ export class Leaderboard {
   );
 
   protected readonly hasNextPage = computed(
-    () => this.page() * pageSize < (this.leaderboard.value()?.entries.totalCount ?? 0),
+    () =>
+      this.leaderboard.hasValue() &&
+      this.page() * pageSize < this.leaderboard.value().entries.totalCount,
   );
 
   // Both roles open this page, so the back link leads to the treasure hunt page of the user's role.

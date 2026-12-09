@@ -34,6 +34,30 @@ public class TreasureHuntLeaderboardQueryTests : BaseIntegrationTest
             Math.Abs((pair.First.CompletedAt - pair.Second.CompletedAt!.Value).TotalMilliseconds) < 1);
     }
 
+    // The emails are the ones IdentityReseed puts into the identity schema; ThirdExplorer is not there.
+    [Fact]
+    public async Task Each_player_is_shown_by_a_masked_email_or_as_unknown_and_only_the_rows_of_the_current_player_are_marked()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var treasureHunt = TreasureHuntSeed.RetiredQuay;
+        var maskedEmails = new Dictionary<Guid, string>
+        {
+            [WellKnownUsers.Explorer] = "e***@test.com",
+            [WellKnownUsers.SecondExplorer] = "s***@test.com"
+        };
+        var expected = TreasureHuntAttemptSeed.All
+            .Where(attempt => attempt.TreasureHuntId == treasureHunt.Id && attempt.Status == TreasureHuntAttemptStatus.Completed)
+            .OrderBy(attempt => attempt.CompletedAt!.Value - attempt.StartedAt)
+            .ThenBy(attempt => attempt.CompletedAt)
+            .Select(attempt => (Player: maskedEmails.GetValueOrDefault(attempt.PlayerId, "Unknown player"), IsCurrentPlayer: attempt.PlayerId == WellKnownUsers.SecondExplorer))
+            .ToList();
+
+        var leaderboard = await client.GetFromJsonAsync<TreasureHuntLeaderboardDto>($"/api/games/treasure-hunts/{treasureHunt.Id}/leaderboard", JsonOptions);
+
+        leaderboard!.Entries.Items.Select(entry => (entry.Player, entry.IsCurrentPlayer)).Should().Equal(expected);
+        leaderboard.Entries.Items.Should().NotContain(entry => entry.Player.Contains("explorer@test.com"));
+    }
+
     [Fact]
     public async Task Statistics_count_an_attempt_past_its_deadline_as_abandoned_and_one_within_its_deadline_only_as_started_and_average_only_completed_attempts()
     {
@@ -71,6 +95,26 @@ public class TreasureHuntLeaderboardQueryTests : BaseIntegrationTest
         leaderboard.Statistics.Should().Be(new TreasureHuntStatisticsDto(0, 0, 0, null, null, null));
         leaderboard.Entries.Items.Should().BeEmpty();
         leaderboard.Entries.TotalCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Draft_treasure_hunt_has_no_leaderboard()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync($"/api/games/treasure-hunts/{TreasureHuntSeed.DraftOldTownWithThreeLocationChallenges.Id}/leaderboard");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Missing_treasure_hunt_has_no_leaderboard()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync($"/api/games/treasure-hunts/{Guid.NewGuid()}/leaderboard");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

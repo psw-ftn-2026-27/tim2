@@ -4,7 +4,7 @@
   @if (leaderboard.isLoading()) {
     <p>Loading the leaderboard...</p>
   } @else if (leaderboard.error()) {
-    <p class="error">Could not load the leaderboard. The treasure hunt may not exist, or you are not logged in.</p>
+    <p class="error">Could not load the leaderboard. The treasure hunt may not exist, or its leaderboard is not available yet.</p>
   } @else {
     @if (leaderboard.value(); as current) {
       <header class="page-header">
@@ -54,17 +54,27 @@
             }
           </tbody>
         </table>
-
-        <p class="paging">
-          <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
-            Previous
-          </button>
-          <span class="meta">Page {{ page() }}</span>
-          <button class="button" type="button" [disabled]="!hasNextPage()" (click)="nextPage()">
-            Next
-          </button>
-        </p>
       }
     }
   }
+
+  <p class="paging">
+    <button
+      class="button"
+      type="button"
+      [disabled]="page() === 1 || leaderboard.isLoading()"
+      (click)="previousPage()"
+    >
+      Previous
+    </button>
+    <span class="meta">Page {{ page() }}</span>
+    <button
+      class="button"
+      type="button"
+      [disabled]="!hasNextPage() || leaderboard.isLoading()"
+      (click)="nextPage()"
+    >
+      Next
+    </button>
+  </p>
 </div>

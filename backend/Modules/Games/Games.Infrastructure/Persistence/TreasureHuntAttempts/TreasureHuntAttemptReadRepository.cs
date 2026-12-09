@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHuntLeaderboard;
 using Games.Domain.TreasureHuntAttempts;
@@ -6,9 +7,14 @@ using Shared.Domain;
 
 namespace Games.Infrastructure.Persistence.TreasureHuntAttempts;
 
-// The durations are computed, sorted and aggregated in the database, so no attempt is loaded into memory.
+// The counts, the sorting and the fastest and average durations are computed in the database, so no attempt is
+// loaded into memory; only the rows of one page are read.
 internal sealed class TreasureHuntAttemptReadRepository : ITreasureHuntAttemptReadRepository
 {
+    // Written once as an expression, so the database sorts and aggregates by the same duration.
+    private static readonly Expression<Func<TreasureHuntAttempt, double>> DurationInSeconds =
+        attempt => (attempt.CompletedAt!.Value - attempt.StartedAt).TotalSeconds;
+
     private readonly GamesDbContext _dbContext;
 
     public TreasureHuntAttemptReadRepository(GamesDbContext dbContext)
@@ -18,46 +24,22 @@ internal sealed class TreasureHuntAttemptReadRepository : ITreasureHuntAttemptRe
 
     public async Task<TreasureHuntStatisticsDto> GetStatisticsAsync(Guid treasureHuntId, DateTime now)
     {
-        var row = await _dbContext.TreasureHuntAttempts
-            .AsNoTracking()
-            .Where(attempt => attempt.TreasureHuntId == treasureHuntId)
-            .GroupBy(attempt => attempt.TreasureHuntId)
-            .Select(attempts => new StatisticsRow
-            {
-                StartedCount = attempts.Count(),
-                CompletedCount = attempts.Count(attempt => attempt.Status == TreasureHuntAttemptStatus.Completed),
-                AbandonedCount = attempts.Count(attempt =>
-                    attempt.Status == TreasureHuntAttemptStatus.Abandoned
-                    || (attempt.Status == TreasureHuntAttemptStatus.InProgress && attempt.DeadlineAt <= now)),
-                FastestDurationInSeconds = attempts
-                    .Where(attempt => attempt.Status == TreasureHuntAttemptStatus.Completed)
-                    .Min(attempt => (double?)(attempt.CompletedAt!.Value - attempt.StartedAt).TotalSeconds),
-                AverageDurationInSeconds = attempts
-                    .Where(attempt => attempt.Status == TreasureHuntAttemptStatus.Completed)
-                    .Average(attempt => (double?)(attempt.CompletedAt!.Value - attempt.StartedAt).TotalSeconds)
-            })
-            .FirstOrDefaultAsync();
-
+        var counts = await GetCountsAsync(treasureHuntId, now);
         // A treasure hunt without attempts has no group, so its counts are zero and nothing is divided by zero.
-        if (row is null)
+        if (counts is null)
         {
             return new TreasureHuntStatisticsDto(0, 0, 0, null, null, null);
         }
-        return new TreasureHuntStatisticsDto(
-            row.StartedCount,
-            row.CompletedCount,
-            row.AbandonedCount,
-            (int)Math.Round(row.CompletedCount * 100.0 / row.StartedCount),
-            row.FastestDurationInSeconds is null ? null : (int)Math.Round(row.FastestDurationInSeconds.Value),
-            row.AverageDurationInSeconds is null ? null : (int)Math.Round(row.AverageDurationInSeconds.Value));
+        var durations = CompletedAttempts(treasureHuntId).Select(DurationInSeconds);
+        var fastest = await durations.MinAsync(duration => (double?)duration);
+        var average = await durations.AverageAsync(duration => (double?)duration);
+        return ToStatisticsDto(counts, fastest, average);
     }
 
     public async Task<PageResult<CompletedAttemptDto>> GetCompletedAsync(Guid treasureHuntId, int page, int pageSize)
     {
-        var completedAttempts = _dbContext.TreasureHuntAttempts
-            .AsNoTracking()
-            .Where(attempt => attempt.TreasureHuntId == treasureHuntId && attempt.Status == TreasureHuntAttemptStatus.Completed)
-            .OrderBy(attempt => attempt.CompletedAt!.Value - attempt.StartedAt)
+        var completedAttempts = CompletedAttempts(treasureHuntId)
+            .OrderBy(DurationInSeconds)
             .ThenBy(attempt => attempt.CompletedAt)
             .ThenBy(attempt => attempt.Id);
 
@@ -68,33 +50,67 @@ internal sealed class TreasureHuntAttemptReadRepository : ITreasureHuntAttemptRe
             .Select(attempt => new CompletedAttemptRow
             {
                 PlayerId = attempt.PlayerId,
-                DurationInSeconds = (attempt.CompletedAt!.Value - attempt.StartedAt).TotalSeconds,
+                StartedAt = attempt.StartedAt,
                 CompletedAt = attempt.CompletedAt!.Value
             })
             .ToListAsync();
 
-        var items = rows.Select(ToDto).ToList();
-        return new PageResult<CompletedAttemptDto>(items, totalCount);
+        return new PageResult<CompletedAttemptDto>(rows.Select(ToCompletedAttemptDto).ToList(), totalCount);
     }
 
-    private static CompletedAttemptDto ToDto(CompletedAttemptRow row)
+    private IQueryable<TreasureHuntAttempt> CompletedAttempts(Guid treasureHuntId)
     {
-        return new CompletedAttemptDto(row.PlayerId, (int)Math.Round(row.DurationInSeconds), row.CompletedAt);
+        return _dbContext.TreasureHuntAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.TreasureHuntId == treasureHuntId && attempt.Status == TreasureHuntAttemptStatus.Completed);
     }
 
-    private sealed class StatisticsRow
+    // An attempt stored as in progress whose deadline passed before now counts as abandoned.
+    private Task<CountsRow?> GetCountsAsync(Guid treasureHuntId, DateTime now)
+    {
+        return _dbContext.TreasureHuntAttempts
+            .AsNoTracking()
+            .Where(attempt => attempt.TreasureHuntId == treasureHuntId)
+            .GroupBy(attempt => attempt.TreasureHuntId)
+            .Select(attempts => new CountsRow
+            {
+                StartedCount = attempts.Count(),
+                CompletedCount = attempts.Count(attempt => attempt.Status == TreasureHuntAttemptStatus.Completed),
+                AbandonedCount = attempts.Count(attempt =>
+                    attempt.Status == TreasureHuntAttemptStatus.Abandoned
+                    || (attempt.Status == TreasureHuntAttemptStatus.InProgress && attempt.DeadlineAt <= now))
+            })
+            .FirstOrDefaultAsync();
+    }
+
+    private static TreasureHuntStatisticsDto ToStatisticsDto(CountsRow counts, double? fastest, double? average)
+    {
+        return new TreasureHuntStatisticsDto(
+            counts.StartedCount,
+            counts.CompletedCount,
+            counts.AbandonedCount,
+            (int)Math.Round(counts.CompletedCount * 100.0 / counts.StartedCount),
+            fastest is null ? null : (int)Math.Round(fastest.Value),
+            average is null ? null : (int)Math.Round(average.Value));
+    }
+
+    private static CompletedAttemptDto ToCompletedAttemptDto(CompletedAttemptRow row)
+    {
+        var durationInSeconds = (int)Math.Round((row.CompletedAt - row.StartedAt).TotalSeconds);
+        return new CompletedAttemptDto(row.PlayerId, durationInSeconds, row.CompletedAt);
+    }
+
+    private sealed class CountsRow
     {
         public int StartedCount { get; init; }
         public int CompletedCount { get; init; }
         public int AbandonedCount { get; init; }
-        public double? FastestDurationInSeconds { get; init; }
-        public double? AverageDurationInSeconds { get; init; }
     }
 
     private sealed class CompletedAttemptRow
     {
         public Guid PlayerId { get; init; }
-        public double DurationInSeconds { get; init; }
+        public DateTime StartedAt { get; init; }
         public DateTime CompletedAt { get; init; }
     }
 }

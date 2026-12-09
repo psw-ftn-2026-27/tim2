@@ -7,9 +7,13 @@ using Shared.Domain.Exceptions;
 
 namespace Games.Application.TreasureHuntLeaderboard;
 
-// The treasure hunt is loaded only to check that its leaderboard is available; the rows and statistics are projected.
+// The treasure hunt is loaded because the rule that a draft has no leaderboard lives in the aggregate
+// (IsLeaderboardAvailable), as a derived value like in TreasureHuntSolvingQueries. Reading only its status through
+// the read repository would repeat that rule here. The rows and the statistics are projected.
 public sealed class TreasureHuntLeaderboardQueries
 {
+    private const string UnknownPlayer = "Unknown player";
+
     private readonly ITreasureHuntRepository _treasureHuntRepository;
     private readonly ITreasureHuntAttemptReadRepository _attemptReadRepository;
     private readonly IIdentityApi _identityApi;
@@ -35,16 +39,10 @@ public sealed class TreasureHuntLeaderboardQueries
         {
             throw new NotFoundException($"Treasure hunt {treasureHuntId} does not exist.");
         }
-        var now = DateTime.UtcNow;
-        var statistics = await _attemptReadRepository.GetStatisticsAsync(treasureHuntId, now);
+        var statistics = await _attemptReadRepository.GetStatisticsAsync(treasureHuntId, DateTime.UtcNow);
         var completedAttempts = await _attemptReadRepository.GetCompletedAsync(treasureHuntId, page, pageSize);
+        var entries = await ToEntriesAsync(completedAttempts.Items, (page - 1) * pageSize + 1, userId);
 
-        var entries = new List<LeaderboardEntryDto>();
-        foreach (var attempt in completedAttempts.Items)
-        {
-            var place = (page - 1) * pageSize + entries.Count + 1;
-            entries.Add(await ToEntryAsync(attempt, place, userId));
-        }
         return new TreasureHuntLeaderboardDto(
             treasureHunt.Id,
             treasureHunt.Name,
@@ -53,22 +51,31 @@ public sealed class TreasureHuntLeaderboardQueries
             new PageResult<LeaderboardEntryDto>(entries, completedAttempts.TotalCount));
     }
 
-    // Identity offers one explorer per call, so it is called once for each row of the page.
-    private async Task<LeaderboardEntryDto> ToEntryAsync(CompletedAttemptDto attempt, int place, Guid userId)
+    // Identity offers one explorer per call, so each distinct player of the page costs one call (at most one per row).
+    // A call returning several explorers by their IDs would be a new member of Identity.Contracts, which is a request
+    // to the platform team.
+    private async Task<List<LeaderboardEntryDto>> ToEntriesAsync(List<CompletedAttemptDto> attempts, int firstPlace, Guid userId)
     {
-        var player = await _identityApi.GetExplorerAsync(attempt.PlayerId);
-        return new LeaderboardEntryDto(
-            place,
-            MaskEmail(player?.Email ?? string.Empty),
-            attempt.DurationInSeconds,
-            attempt.CompletedAt,
-            attempt.PlayerId == userId);
+        var players = new Dictionary<Guid, string>();
+        foreach (var playerId in attempts.Select(attempt => attempt.PlayerId).Distinct())
+        {
+            var player = await _identityApi.GetExplorerAsync(playerId);
+            players[playerId] = MaskEmail(player?.Email);
+        }
+        return attempts
+            .Select((attempt, index) => new LeaderboardEntryDto(
+                firstPlace + index,
+                players[attempt.PlayerId],
+                attempt.DurationInSeconds,
+                attempt.CompletedAt,
+                attempt.PlayerId == userId))
+            .ToList();
     }
 
-    // Keeps the first letter and the domain, for example a***@gmail.com.
-    private static string MaskEmail(string email)
+    // Keeps the first letter and the domain, for example a***@gmail.com, so a full email never leaves the server.
+    private static string MaskEmail(string? email)
     {
-        var at = email.IndexOf('@');
-        return at < 1 ? string.Empty : email[0] + "***" + email[at..];
+        var at = email?.IndexOf('@') ?? -1;
+        return at < 1 ? UnknownPlayer : email![0] + "***" + email[at..];
     }
 }
