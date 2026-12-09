@@ -13,13 +13,19 @@
       @if (auth.user(); as user) {
         @if (isExplorer()) {
           <a class="icon-link" routerLink="/payment/cart" aria-label="Cart" title="Cart">
-            <img src="icons/cart.png" width="22" height="22" alt="" />
+            <span class="cart-icon" aria-hidden="true"></span>
             @if (cartItemCount() > 0) {
               <span class="icon-count">{{ cartItemCount() }}</span>
             }
           </a>
         }
-        <a class="icon-link" routerLink="/notifications" aria-label="Notifications" title="Notifications">
+        <a
+          class="icon-link bell"
+          [class.ringing]="latest() !== null"
+          routerLink="/notifications"
+          aria-label="Notifications"
+          title="Notifications"
+        >
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path
               fill="currentColor"
@@ -38,6 +44,21 @@
       }
     </span>
   </nav>
+
+  @if (latest(); as notification) {
+    <aside class="notification-bubble" aria-label="New notification" aria-live="polite">
+      <p>
+        <strong>{{ notification.title }}</strong>
+        {{ notification.text }}
+      </p>
+      <div class="row">
+        <button class="button" type="button" (click)="openLatest()">Open</button>
+        <button class="button" type="button" (click)="notificationConnection.dismiss()">
+          Dismiss
+        </button>
+      </div>
+    </aside>
+  }
 </header>
 
 <main class="container stack">

@@ -31,7 +31,7 @@ public sealed class ShoppingController : ControllerBase
         return await _shoppingQueries.GetCartAsync(User.GetUserId());
     }
 
-    // The app header shows this count on every page; its address is agreed with the platform team.
+    // The app header shows this count on every page, so its address changes only with the platform team.
     [HttpGet("cart/count")]
     public async Task<ActionResult<CartItemCountDto>> GetCartItemCount()
     {

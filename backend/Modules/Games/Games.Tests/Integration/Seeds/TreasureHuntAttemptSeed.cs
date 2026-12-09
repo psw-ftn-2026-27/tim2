@@ -13,6 +13,8 @@ internal static class TreasureHuntAttemptSeed
     public static readonly TreasureHuntAttempt SecondExplorersKalemegdanTrailAfterSolvedQuiz;
     public static readonly TreasureHuntAttempt ThirdExplorersRetiredCityParkAtQuiz;
     public static readonly TreasureHuntAttempt SecondExplorersCompletedFortress;
+    public static readonly TreasureHuntAttempt XpHistoryPlayersCompletedFortress;
+    public static readonly TreasureHuntAttempt XpHistoryPlayersNorthTrailAfterSolvedQuiz;
 
     static TreasureHuntAttemptSeed()
     {
@@ -69,11 +71,35 @@ internal static class TreasureHuntAttemptSeed
             TreasureHuntSeed.PublishedFortress.LocationChallenges, new Location(45.2515, 19.8650), 20, DateTime.UtcNow.AddDays(-3).AddMinutes(70));
         SecondExplorersCompletedFortress.DiscoverPoints(
             TreasureHuntSeed.PublishedFortress.LocationChallenges, new Location(45.2506, 19.8650), TreasureHuntSeed.PublishedFortress.Xp, DateTime.UtcNow.AddDays(-3).AddMinutes(95));
+
+        // Completed by the XP history player in 95 minutes, the same way as SecondExplorer. The attempt is no longer in
+        // progress, so its times are fixed and read back from the database exactly as seeded.
+        XpHistoryPlayersCompletedFortress = new(
+            TreasureHuntSeed.PublishedFortress.Id,
+            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            new DateTime(2026, 11, 25, 9, 0, 0, DateTimeKind.Utc));
+        XpHistoryPlayersCompletedFortress.AnswerQuizQuestion(0, true, 1, new DateTime(2026, 11, 25, 9, 5, 0, DateTimeKind.Utc));
+        XpHistoryPlayersCompletedFortress.ActivateLocationChallenge(
+            TreasureHuntSeed.PublishedFortress.LocationChallenges, new Location(45.2530, 19.8640), 20, new DateTime(2026, 11, 25, 9, 20, 0, DateTimeKind.Utc));
+        XpHistoryPlayersCompletedFortress.DiscoverPoints(
+            TreasureHuntSeed.PublishedFortress.LocationChallenges, new Location(45.2539, 19.8640), TreasureHuntSeed.PublishedFortress.Xp, new DateTime(2026, 11, 25, 9, 40, 0, DateTimeKind.Utc));
+        XpHistoryPlayersCompletedFortress.ActivateLocationChallenge(
+            TreasureHuntSeed.PublishedFortress.LocationChallenges, new Location(45.2515, 19.8650), 20, new DateTime(2026, 11, 25, 10, 10, 0, DateTimeKind.Utc));
+        XpHistoryPlayersCompletedFortress.DiscoverPoints(
+            TreasureHuntSeed.PublishedFortress.LocationChallenges, new Location(45.2506, 19.8650), TreasureHuntSeed.PublishedFortress.Xp, new DateTime(2026, 11, 25, 10, 35, 0, DateTimeKind.Utc));
+
+        // Only the quiz is solved, so the attempt is still in progress and has awarded no XP.
+        XpHistoryPlayersNorthTrailAfterSolvedQuiz = new(
+            TreasureHuntSeed.PublishedNorthTrail.Id,
+            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            DateTime.UtcNow.AddHours(-2));
+        XpHistoryPlayersNorthTrailAfterSolvedQuiz.AnswerQuizQuestion(0, true, 1, DateTime.UtcNow.AddHours(-2).AddMinutes(1));
     }
 
     public static TreasureHuntAttempt[] All =>
     [
         ThirdExplorersSynagogueTrailPastItsDeadline, SecondExplorersSynagogueTrailWithFailedQuiz, ExplorersNorthTrailWithLastChallengeActivated,
-        SecondExplorersKalemegdanTrailAfterSolvedQuiz, ThirdExplorersRetiredCityParkAtQuiz, SecondExplorersCompletedFortress
+        SecondExplorersKalemegdanTrailAfterSolvedQuiz, ThirdExplorersRetiredCityParkAtQuiz, SecondExplorersCompletedFortress,
+        XpHistoryPlayersCompletedFortress, XpHistoryPlayersNorthTrailAfterSolvedQuiz
     ];
 }
