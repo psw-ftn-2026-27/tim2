@@ -100,4 +100,30 @@ public sealed class ExplorationApiTests : BaseIntegrationTest
 
         started.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Authors_tours_of_every_status_come_with_their_shortest_transport_time()
+    {
+        var author = WellKnownUsers.Explorer;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var durations = await explorationApi.GetTourDurationsByAuthorAsync(author);
+
+        durations.Should().BeEquivalentTo(TourSeed.All
+            .Where(tour => tour.AuthorId == author)
+            .Select(tour => new TourDuration(tour.Id, tour.TransportTimes.Count == 0 ? null : tour.TransportTimes.Min(time => time.Minutes))));
+    }
+
+    [Fact]
+    public async Task A_tour_lasts_as_long_as_its_shortest_transport_time()
+    {
+        var tour = TourSeed.PublishedLakeside;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var durations = await explorationApi.GetTourDurationsByAuthorAsync(tour.AuthorId);
+
+        durations.Single(duration => duration.TourId == tour.Id).Minutes.Should().Be(tour.TransportTimes.Min(time => time.Minutes));
+    }
 }
