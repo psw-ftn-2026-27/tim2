@@ -83,19 +83,35 @@ public class SocialChallengeSolverTests
         run.Participants.Select(participant => participant.PlayerId).Should().Equal(_secondPlayer);
     }
 
+    // The third player started the run but has not checked for more than 20 s, so they drop out before the participants are counted.
     [Fact]
-    public void Check_that_finds_enough_participants_solves_the_run_for_everyone_in_it_with_the_challenge_xp()
+    public void Check_that_finds_enough_participants_solves_the_run_for_everyone_in_it_with_the_challenge_xp_and_reports_it_to_the_others()
     {
         var challenge = CreatePublishedChallenge(2);
+        var run = StartRun(challenge, _thirdPlayer, Now);
+        Join(challenge, run, _firstPlayer, Now.AddSeconds(15));
+        Join(challenge, run, _secondPlayer, Now.AddSeconds(20));
+
+        var recipients = _solver.Check(challenge, run, _secondPlayer, ChallengePosition, Now.AddSeconds(25));
+
+        run.Status.Should().Be(SocialChallengeRunStatus.Solved);
+        run.SolvedAt.Should().Be(Now.AddSeconds(25));
+        run.EarnedXp.Should().Be(ChallengeXp);
+        run.Participants.Select(participant => participant.PlayerId).Should().BeEquivalentTo([_firstPlayer, _secondPlayer]);
+        recipients.Should().Equal(_firstPlayer);
+    }
+
+    [Fact]
+    public void Check_without_enough_participants_leaves_the_run_active_and_reports_to_no_one()
+    {
+        var challenge = CreatePublishedChallenge(3);
         var run = StartRun(challenge, _firstPlayer, Now);
         Join(challenge, run, _secondPlayer, Now.AddSeconds(5));
 
-        _solver.Check(challenge, run, _secondPlayer, ChallengePosition, Now.AddSeconds(10));
+        var recipients = _solver.Check(challenge, run, _secondPlayer, ChallengePosition, Now.AddSeconds(10));
 
-        run.Status.Should().Be(SocialChallengeRunStatus.Solved);
-        run.SolvedAt.Should().Be(Now.AddSeconds(10));
-        run.EarnedXp.Should().Be(ChallengeXp);
-        run.Participants.Select(participant => participant.PlayerId).Should().BeEquivalentTo([_firstPlayer, _secondPlayer]);
+        run.Status.Should().Be(SocialChallengeRunStatus.Active);
+        recipients.Should().BeEmpty();
     }
 
     [Theory]
@@ -254,16 +270,17 @@ public class SocialChallengeSolverTests
     }
 
     [Fact]
-    public void Check_by_a_participant_of_a_solved_run_changes_nothing()
+    public void Check_by_a_participant_of_a_solved_run_changes_nothing_and_reports_to_no_one()
     {
         var challenge = CreatePublishedChallenge(2);
         var solvedRun = CreateSolvedRun(challenge);
 
-        _solver.Check(challenge, solvedRun, _firstPlayer, null, Now.AddMinutes(1));
+        var recipients = _solver.Check(challenge, solvedRun, _firstPlayer, null, Now.AddMinutes(1));
 
         solvedRun.Status.Should().Be(SocialChallengeRunStatus.Solved);
         solvedRun.SolvedAt.Should().Be(Now.AddSeconds(10));
         solvedRun.Participants.Select(participant => participant.PlayerId).Should().BeEquivalentTo([_firstPlayer, _secondPlayer]);
+        recipients.Should().BeEmpty();
     }
 
     [Fact]
