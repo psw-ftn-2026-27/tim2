@@ -32,6 +32,12 @@ export class Cart {
   // Typing in the field changes nothing until the button is clicked again.
   private readonly appliedCouponCode = signal('');
   protected readonly hasAppliedCoupon = computed(() => this.appliedCouponCode() !== '');
+  // A code typed but not applied would be left out of the purchase, so Buy waits until the
+  // customer applies it or clears the field.
+  protected readonly hasUnappliedCouponCode = computed(() => {
+    const typedCode = this.form.couponCode().value().trim();
+    return typedCode !== '' && typedCode !== this.appliedCouponCode();
+  });
 
   // Asks for the discount only while a code is applied.
   protected readonly cartWithCoupon = httpResource<CartWithCouponDto>(() => {

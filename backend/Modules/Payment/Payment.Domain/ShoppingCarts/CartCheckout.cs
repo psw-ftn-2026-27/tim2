@@ -30,14 +30,7 @@ public sealed class CartCheckout
             .ToHashSet();
         var items = PricedToday(cartItems, activeDiscounts);
 
-        CouponDiscount? couponDiscount = null;
-        if (coupon is not null)
-        {
-            coupon.EnsureValidOn(DateOnly.FromDateTime(now));
-            couponDiscount = coupon.DiscountOn(items, products, []);
-            // A tour bought with a coupon is a reduced-price purchase, like one bought at a discount.
-            reducedPriceTourIds.Add(couponDiscount.EntityId);
-        }
+        var couponDiscount = ApplyCoupon(coupon, items, products, reducedPriceTourIds, now);
 
         var totalPrice = items.Sum(item => item.Price) - (couponDiscount?.Amount ?? 0);
         var giftCardDiscount = 0;
@@ -52,7 +45,27 @@ public sealed class CartCheckout
             wallet.Purchase(items, couponDiscount, giftCard.Id, giftCardDiscount);
         }
 
-        return Tokens(cart.BuyerId, items, giftCardDiscount, reducedPriceTourIds, coupon, couponDiscount);
+        return Tokens(cart.BuyerId, items, giftCardDiscount, reducedPriceTourIds, couponDiscount);
+    }
+
+    // The coupon discounts one tour at its price of the day. A tour bought with a coupon is a
+    // reduced-price purchase, like one bought at a discount.
+    private static CouponDiscount? ApplyCoupon(
+        Coupon? coupon,
+        IReadOnlyList<OrderItem> items,
+        IReadOnlyList<Product> products,
+        HashSet<Guid> reducedPriceTourIds,
+        DateTime now)
+    {
+        if (coupon is null)
+        {
+            return null;
+        }
+
+        coupon.EnsureValidOn(DateOnly.FromDateTime(now));
+        var couponDiscount = coupon.DiscountOn(items, products, []);
+        reducedPriceTourIds.Add(couponDiscount.EntityId);
+        return couponDiscount;
     }
 
     // The gift card pays the items in cart order until its discount is used up, so each purchase
@@ -64,7 +77,6 @@ public sealed class CartCheckout
         IReadOnlyList<OrderItem> items,
         int giftCardDiscount,
         IReadOnlySet<Guid> reducedPriceTourIds,
-        Coupon? coupon,
         CouponDiscount? couponDiscount)
     {
         var tokens = new List<TourPurchaseToken>();
@@ -82,8 +94,7 @@ public sealed class CartCheckout
                 item.Price,
                 giftCardAmount,
                 reducedPriceTourIds.Contains(item.EntityId),
-                isCouponTour ? coupon!.Code : null,
-                isCouponTour ? couponDiscount!.Amount : null));
+                isCouponTour ? couponDiscount : null));
         }
         return tokens;
     }

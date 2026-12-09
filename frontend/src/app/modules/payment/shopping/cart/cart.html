@@ -61,6 +61,9 @@
     <div class="field">
       <label for="couponCode">Coupon code</label>
       <input id="couponCode" type="text" [formField]="form.couponCode" />
+      @if (hasUnappliedCouponCode()) {
+        <p class="meta">Apply the coupon or clear the field.</p>
+      }
     </div>
     <div class="row">
       <button
@@ -128,7 +131,7 @@
       <button
         class="button button--primary"
         type="button"
-        [disabled]="pending() || isEmpty()"
+        [disabled]="pending() || isEmpty() || hasUnappliedCouponCode()"
         (click)="purchase()"
       >
         Buy

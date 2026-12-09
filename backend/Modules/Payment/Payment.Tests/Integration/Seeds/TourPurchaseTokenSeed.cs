@@ -1,5 +1,6 @@
 using Exploration.Tests.Integration.Seeds;
 using Payment.Application.Discounts;
+using Payment.Domain.Coupons;
 using Payment.Domain.TourPurchaseTokens;
 using Shared.Tests;
 
@@ -24,7 +25,7 @@ internal static class TourPurchaseTokenSeed
     public static readonly TourPurchaseToken SecondExplorersBridgesLongBeforeEndedDiscount = new(WellKnownUsers.SecondExplorer, TourSeed.PublishedBridgesWithTwoKeyPoints.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.Name, TourSeed.PublishedBridgesWithTwoKeyPoints.Price, Noon(-7));
 
     // Bought with the 15% coupon of the Fortress author: 15% of 1200 EC. A coupon purchase cannot be refunded.
-    public static readonly TourPurchaseToken ThirdExplorersFortressWithCoupon = TourPurchaseToken.FromCart(WellKnownUsers.ThirdExplorer, TourSeed.PublishedModeratelyPricedFortress.Id, TourSeed.PublishedModeratelyPricedFortress.Name, TourSeed.PublishedModeratelyPricedFortress.Price, 0, true, CouponSeed.SecondExplorerAllToursCoupon.Code, 180);
+    public static readonly TourPurchaseToken ThirdExplorersFortressWithCoupon = TourPurchaseToken.FromCart(WellKnownUsers.ThirdExplorer, TourSeed.PublishedModeratelyPricedFortress.Id, TourSeed.PublishedModeratelyPricedFortress.Name, TourSeed.PublishedModeratelyPricedFortress.Price, 0, true, new CouponDiscount(CouponSeed.SecondExplorerAllToursCoupon.Code, TourSeed.PublishedModeratelyPricedFortress.Id, TourSeed.PublishedModeratelyPricedFortress.Name, 180));
 
     // Purchases of the second explorer's tours around a day twenty days ago, far from every other
     // purchase, for the edges of a sales analytics day: one half an hour before the day ends, one at

@@ -1,3 +1,4 @@
+using Payment.Domain.Coupons;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -63,15 +64,17 @@ public sealed class TourPurchaseToken : AggregateRoot
     // A purchase from the cart: a gift card may have paid part of its price, a price cut by a
     // discount or a coupon makes it a reduced-price purchase, and the tour a coupon discounted
     // records the coupon code and the discount.
-    public static TourPurchaseToken FromCart(Guid buyerId, Guid tourId, string name, int price, int giftCardAmount, bool isReducedPrice, string? couponCode, int? couponDiscount)
+    public static TourPurchaseToken FromCart(Guid buyerId, Guid tourId, string name, int price, int giftCardAmount, bool isReducedPrice, CouponDiscount? couponDiscount)
     {
         var token = new TourPurchaseToken(buyerId, tourId, name, price, giftCardAmount, isReducedPrice);
-        token.CouponCode = couponCode;
-        token.CouponDiscount = couponDiscount;
+        token.CouponCode = couponDiscount?.Code;
+        token.CouponDiscount = couponDiscount?.Amount;
         return token;
     }
 
-    // What the buyer paid from the wallet, and so what a refund returns.
+    // What the buyer paid from the wallet, and so what a refund returns. The price after the coupon,
+    // Price - (CouponDiscount ?? 0), is also written in TourPurchaseTokenReadRepository and in the
+    // three sales analytics queries; a change to it is made in all of them.
     public int PaidPrice()
     {
         return Price - GiftCardAmount - (CouponDiscount ?? 0);
