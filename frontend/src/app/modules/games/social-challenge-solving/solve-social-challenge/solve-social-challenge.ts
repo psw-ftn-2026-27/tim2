@@ -90,7 +90,7 @@ export class SolveSocialChallenge {
   // Called by the timer every 10 s. It sends nothing while a check is running or the player is not in an active run,
   // so a finished run sends no more checks. A rejected check reloads the progress too, so the page shows the new state.
   protected async check(): Promise<void> {
-    if (this.checking() || !this.inRun()) {
+    if (this.checking() || !this.inRun() || !this.auth.isLoggedIn()) {
       return;
     }
     this.checking.set(true);

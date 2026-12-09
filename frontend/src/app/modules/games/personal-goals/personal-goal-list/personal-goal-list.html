@@ -1,7 +1,9 @@
 <div class="stack">
   <p class="row row--wide">
     <a routerLink="/games">Back to Games</a>
-    <a routerLink="/games/goals/history">Goal history</a>
+    @if (auth.isLoggedIn()) {
+      <a routerLink="/games/goals/history">Goal history</a>
+    }
   </p>
 
   <header class="page-header">
