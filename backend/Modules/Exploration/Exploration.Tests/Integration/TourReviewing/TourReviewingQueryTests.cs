@@ -1,7 +1,9 @@
+using System.Net;
 using System.Net.Http.Json;
-using Exploration.Application.TourReviewing;
+using Exploration.Application.TourReviews;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
+using Shared.Tests;
 using Xunit;
 
 namespace Exploration.Tests.Integration.TourReviewing;
@@ -24,5 +26,19 @@ public class TourReviewingQueryTests : BaseIntegrationTest
         review.ImageUrls.Should().Equal(seeded.Images.Select(image => image.Url));
         review.CompletionPercentage.Should().Be(seeded.CompletionPercentage);
         review.LastModifiedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Tourist_without_a_review_of_the_tour_gets_an_empty_response()
+    {
+        var touristId = WellKnownUsers.FourthExplorer;
+        var tourId = TourSeed.PublishedMonasteries.Id;
+        var client = Factory.CreateClientFor(touristId, "explorer");
+
+        var response = await client.GetAsync($"/api/exploration/tours/{tourId}/reviews/mine");
+
+        TourReviewSeed.All.Should().NotContain(review => review.TouristId == touristId && review.TourId == tourId);
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
     }
 }

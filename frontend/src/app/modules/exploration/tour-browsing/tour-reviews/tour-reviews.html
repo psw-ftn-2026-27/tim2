@@ -1,0 +1,77 @@
+<div class="stack">
+  @if (statisticsLoading()) {
+    <p>Loading the rating...</p>
+  } @else if (statisticsFailed()) {
+    <p class="error">Could not load the rating.</p>
+  } @else if (statistics(); as summary) {
+    <div class="row">
+      @if (summary.averageRating !== null) {
+        <strong>{{ summary.averageRating.toFixed(1) }} / 5</strong>
+      } @else {
+        <span class="meta">No ratings yet</span>
+      }
+      <span class="meta">{{ summary.totalCount }} reviews</span>
+      @if (summary.totalCount > 0) {
+        <button class="ratings-toggle" type="button" (click)="toggleBreakdown()">
+          {{ breakdownOpen() ? 'Hide ratings' : 'Show ratings' }}
+        </button>
+      }
+    </div>
+
+    @if (breakdownOpen()) {
+      <table class="table rating-breakdown">
+        <thead>
+          <tr>
+            <th scope="col">Rating</th>
+            <th scope="col">Reviews</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ratingCount of summary.ratingCounts; track ratingCount.rating) {
+            <tr>
+              <td>{{ ratingCount.rating }} / 5</td>
+              <td>{{ ratingCount.count }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+
+  @if (reviewsLoading()) {
+    <p>Loading reviews...</p>
+  } @else if (reviewsFailed()) {
+    <p class="error">Could not load reviews.</p>
+  } @else if ((reviews()?.items ?? []).length === 0) {
+    <p class="meta">No reviews yet</p>
+  } @else {
+    @for (review of reviews()?.items ?? []; track review.id) {
+      <article class="review stack">
+        <div class="row">
+          <strong>Tourist {{ review.reviewNumber }}</strong>
+          <span class="badge">{{ review.rating }} / 5</span>
+          <span class="meta">{{ formatDate(review.createdAt) }}</span>
+        </div>
+        <p>{{ review.comment }}</p>
+        @if (review.imageUrls.length > 0) {
+          <ul class="review-images">
+            @for (url of review.imageUrls; track $index) {
+              <li><img class="thumbnail" [src]="url" alt="Review image" /></li>
+            }
+          </ul>
+        }
+        <p class="meta">Completed {{ review.completionPercentage.toFixed(0) }}% of the tour</p>
+      </article>
+    }
+
+    <div class="paging">
+      <button class="button" type="button" [disabled]="isFirstPage()" (click)="previousPage.emit()">
+        Previous
+      </button>
+      <span>Page {{ page() }}</span>
+      <button class="button" type="button" [disabled]="isLastPage()" (click)="nextPage.emit()">
+        Next
+      </button>
+    </div>
+  }
+</div>

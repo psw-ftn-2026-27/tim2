@@ -23,7 +23,7 @@ public sealed class TourReviewWriting
         var completionPercentage = EnsureCanReview(tour, isPurchased, lastSession, now);
 
         // EnsureCanReview rejects a missing session, so the reviewer is the tourist of the latest session.
-        return new TourReview(tour.Id, lastSession!.TouristId, content, completionPercentage);
+        return new TourReview(tour.Id, lastSession!.TouristId, content, completionPercentage, now);
     }
 
     public void Edit(TourReview review, Tour tour, bool isPurchased, TourSession? lastSession,
@@ -31,7 +31,7 @@ public sealed class TourReviewWriting
     {
         EnsureCanReview(tour, isPurchased, lastSession, now);
 
-        review.Edit(content);
+        review.Edit(content, now);
     }
 
     private static double EnsureCanReview(Tour tour, bool isPurchased, TourSession? lastSession, DateTime now)

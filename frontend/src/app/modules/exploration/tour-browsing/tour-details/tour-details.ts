@@ -2,13 +2,21 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form, max, min, required, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { PageResult } from '../../../../shared/api/page-result';
 import { UserPositionDto } from '../../../../shared/api/user-position';
 import { ImageUpload } from '../../../../shared/image-upload/image-upload';
 import { Images } from '../../../../shared/images/images';
 import { MapLocation, MapView } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { TourDetailsDto, TourReviewDto } from '../../api/exploration-api-types';
+import {
+  TourDetailsDto,
+  TourReviewDto,
+  TourReviewSortDto,
+  TourReviewStatisticsDto,
+} from '../../api/exploration-api-types';
+import { MyReviewCard } from '../my-review-card/my-review-card';
 import { TourBrowsing } from '../tour-browsing';
+import { TourReviews } from '../tour-reviews/tour-reviews';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
@@ -26,8 +34,20 @@ const EMPTY_REVIEW: ReviewFormModel = {
 
 const wholeRatingError = { kind: 'wholeNumber', message: 'Rating must be a whole number.' };
 
+const reviewPageSize = 10;
+
+// The one sort select offers four orders; each one is a sort field and a direction for the server.
+type ReviewOrder = 'newest' | 'oldest' | 'highest' | 'lowest';
+
+const reviewOrders: Record<ReviewOrder, TourReviewSortDto> = {
+  newest: { sortBy: 'CreatedAt', direction: 'Descending' },
+  oldest: { sortBy: 'CreatedAt', direction: 'Ascending' },
+  highest: { sortBy: 'Rating', direction: 'Descending' },
+  lowest: { sortBy: 'Rating', direction: 'Ascending' },
+};
+
 @Component({
-  imports: [FormField, ImageUpload, LoginRequired, MapView, RouterLink],
+  imports: [FormField, ImageUpload, LoginRequired, MapView, MyReviewCard, RouterLink, TourReviews],
   selector: 'app-tour-details',
   styleUrl: './tour-details.scss',
   templateUrl: './tour-details.html',
@@ -102,6 +122,38 @@ export class TourDetails {
     );
     required(path.comment, { message: 'Comment is required.' });
   });
+
+  // Everyone who can open the tour sees its reviews, so both are asked for once the tour has
+  // loaded; a tour the user may not see (404) asks for neither.
+  protected readonly reviewStatistics = httpResource<TourReviewStatisticsDto>(() =>
+    this.tour.hasValue() ? `/api/exploration/tours/${this.id()}/reviews/statistics` : undefined,
+  );
+
+  private readonly reviewSort = signal<{ order: ReviewOrder }>({ order: 'newest' });
+
+  protected readonly reviewSortForm = form(this.reviewSort);
+
+  protected readonly reviewPage = signal(1);
+
+  // Only the list depends on the sort and the page, so changing them leaves the statistics alone.
+  protected readonly reviews = httpResource<PageResult<TourReviewDto>>(() => {
+    if (!this.tour.hasValue()) {
+      return undefined;
+    }
+    const sort = reviewOrders[this.reviewSort().order];
+    const params = new URLSearchParams();
+    params.append('sortBy', sort.sortBy);
+    params.append('direction', sort.direction);
+    params.append('page', String(this.reviewPage()));
+    params.append('pageSize', String(reviewPageSize));
+    return `/api/exploration/tours/${this.id()}/reviews?${params.toString()}`;
+  });
+
+  protected readonly isFirstReviewPage = computed(() => this.reviewPage() === 1);
+
+  protected readonly isLastReviewPage = computed(
+    () => this.reviewPage() * reviewPageSize >= (this.reviews.value()?.totalCount ?? 0),
+  );
 
   protected readonly imagePending = signal(false);
   protected readonly imageError = signal<string | null>(null);
@@ -184,6 +236,9 @@ export class TourDetails {
       }
       this.reviewFormOpen.set(false);
       this.review.reload();
+      // The saved review also changes the tour's rating and its place in the list of all reviews.
+      this.reviewStatistics.reload();
+      this.reviews.reload();
     } catch (failure) {
       this.reviewError.set(serverMessage(failure, 'Could not save the review.'));
     } finally {
@@ -191,7 +246,15 @@ export class TourDetails {
     }
   }
 
-  protected formatTime(value: string): string {
-    return new Date(value).toLocaleString('en-GB');
+  protected backToFirstReviewPage(): void {
+    this.reviewPage.set(1);
+  }
+
+  protected previousReviewPage(): void {
+    this.reviewPage.update((page) => page - 1);
+  }
+
+  protected nextReviewPage(): void {
+    this.reviewPage.update((page) => page + 1);
   }
 }

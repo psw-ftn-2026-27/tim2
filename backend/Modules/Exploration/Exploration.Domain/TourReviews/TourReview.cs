@@ -20,8 +20,9 @@ public sealed class TourReview : AggregateRoot
         Comment = null!;
     }
 
-    // The content arrives already valid (P6), because ReviewContent checks it when it is created.
-    public TourReview(Guid tourId, Guid touristId, ReviewContent content, double completionPercentage)
+    // The content arrives already valid (P6), because ReviewContent checks it when it is created. The current
+    // time is a parameter, so the creation time can be tested.
+    public TourReview(Guid tourId, Guid touristId, ReviewContent content, double completionPercentage, DateTime now)
         : base(Guid.NewGuid())
     {
         TourId = tourId;
@@ -29,17 +30,17 @@ public sealed class TourReview : AggregateRoot
         Rating = content.Rating;
         Comment = content.Comment;
         _images.AddRange(content.Images);
-        CreatedAt = DateTime.UtcNow;
+        CreatedAt = now;
         CompletionPercentage = completionPercentage;
     }
 
     // Only the rating, the comment and the images change; the creation time and the percentage stay (P9).
-    public void Edit(ReviewContent content)
+    public void Edit(ReviewContent content, DateTime now)
     {
         Rating = content.Rating;
         Comment = content.Comment;
         _images.Clear();
         _images.AddRange(content.Images);
-        LastModifiedAt = DateTime.UtcNow;
+        LastModifiedAt = now;
     }
 }

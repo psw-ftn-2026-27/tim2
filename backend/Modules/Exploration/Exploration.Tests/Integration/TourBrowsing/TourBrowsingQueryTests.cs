@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Exploration.Application.TourBrowsing;
+using Exploration.Application.TourReviews;
 using Exploration.Application.Tours;
+using Exploration.Domain.TourReviews;
 using Exploration.Domain.Tours;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
@@ -566,6 +568,124 @@ public class TourBrowsingQueryTests : BaseIntegrationTest
         var client = Factory.CreateClient();
 
         var response = await client.GetAsync($"/api/exploration/tours/{TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Review_statistics_of_a_tour_give_the_average_the_total_and_the_count_of_every_rating_also_one_no_review_has()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var tourId = TourSeed.PublishedVineyards.Id;
+        var ratings = TourReviewSeed.All.Where(review => review.TourId == tourId).Select(review => review.Rating).ToList();
+        var expectedCounts = Enumerable.Range(1, 5).Select(rating => new TourRatingCountDto(rating, ratings.Count(given => given == rating))).ToList();
+
+        var statistics = await client.GetFromJsonAsync<TourReviewStatisticsDto>($"/api/exploration/tours/{tourId}/reviews/statistics", JsonOptions);
+
+        expectedCounts.Should().Contain(count => count.Count == 0);
+        statistics!.AverageRating.Should().BeApproximately(ratings.Average(), 0.001);
+        statistics.TotalCount.Should().Be(ratings.Count);
+        statistics.RatingCounts.Should().Equal(expectedCounts);
+    }
+
+    [Fact]
+    public async Task Review_statistics_of_a_tour_without_reviews_have_no_average_and_zero_for_every_rating()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var tourId = TourSeed.PublishedFreeParkWalk.Id;
+
+        var statistics = await client.GetFromJsonAsync<TourReviewStatisticsDto>($"/api/exploration/tours/{tourId}/reviews/statistics", JsonOptions);
+
+        TourReviewSeed.All.Should().NotContain(review => review.TourId == tourId);
+        statistics!.AverageRating.Should().BeNull();
+        statistics.TotalCount.Should().Be(0);
+        statistics.RatingCounts.Should().Equal(Enumerable.Range(1, 5).Select(rating => new TourRatingCountDto(rating, 0)));
+    }
+
+    [Theory]
+    [InlineData("", "CreatedAt", -1)]
+    [InlineData("?sortBy=CreatedAt&direction=Ascending", "CreatedAt", 1)]
+    [InlineData("?sortBy=CreatedAt&direction=Descending", "CreatedAt", -1)]
+    [InlineData("?sortBy=Rating&direction=Ascending", "Rating", 1)]
+    [InlineData("?sortBy=Rating&direction=Descending", "Rating", -1)]
+    public async Task Reviews_are_listed_in_the_chosen_order_and_newest_first_without_a_choice(string query, string sortBy, int direction)
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var tourId = TourSeed.PublishedVineyards.Id;
+        Func<TourReview, long> sortKey = sortBy == "Rating" ? review => review.Rating : review => review.CreatedAt.Ticks;
+        var expectedIds = TourReviewSeed.All
+            .Where(review => review.TourId == tourId)
+            .OrderBy(review => direction * sortKey(review))
+            .Select(review => review.Id);
+
+        var reviews = await client.GetFromJsonAsync<PageResult<TourReviewDto>>($"/api/exploration/tours/{tourId}/reviews{query}", JsonOptions);
+
+        reviews!.Items.Select(review => review.Id).Should().Equal(expectedIds);
+    }
+
+    [Fact]
+    public async Task Every_review_keeps_its_number_by_creation_time_whatever_the_order_of_the_list()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var tourId = TourSeed.PublishedVineyards.Id;
+        var expectedNumbers = TourReviewSeed.All
+            .Where(review => review.TourId == tourId)
+            .OrderBy(review => review.CreatedAt)
+            .Select((review, index) => (review.Id, Number: index + 1));
+
+        var reviews = await client.GetFromJsonAsync<PageResult<TourReviewDto>>(
+            $"/api/exploration/tours/{tourId}/reviews?sortBy=Rating&direction=Descending", JsonOptions);
+
+        reviews!.Items.Select(review => (review.Id, Number: review.ReviewNumber)).Should().BeEquivalentTo(expectedNumbers);
+    }
+
+    [Fact]
+    public async Task Second_page_of_reviews_holds_the_next_review_in_the_same_order_and_the_total_counts_every_review_of_the_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var tourId = TourSeed.PublishedVineyards.Id;
+        var reviewsOfTour = TourReviewSeed.All.Where(review => review.TourId == tourId).OrderBy(review => review.Rating).ToList();
+
+        var reviews = await client.GetFromJsonAsync<PageResult<TourReviewDto>>(
+            $"/api/exploration/tours/{tourId}/reviews?sortBy=Rating&direction=Ascending&page=2&pageSize=1", JsonOptions);
+
+        reviews!.Items.Select(review => review.Id).Should().Equal(reviewsOfTour[1].Id);
+        reviews.TotalCount.Should().Be(reviewsOfTour.Count);
+    }
+
+    [Fact]
+    public async Task Only_the_reviews_of_the_requested_tour_are_listed()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var tourId = TourSeed.PublishedLakeside.Id;
+        var expectedIds = TourReviewSeed.All.Where(review => review.TourId == tourId).Select(review => review.Id);
+
+        var reviews = await client.GetFromJsonAsync<PageResult<TourReviewDto>>($"/api/exploration/tours/{tourId}/reviews", JsonOptions);
+
+        TourReviewSeed.All.Should().Contain(review => review.TourId != tourId);
+        reviews!.Items.Select(review => review.Id).Should().BeEquivalentTo(expectedIds);
+    }
+
+    [Theory]
+    [InlineData("reviews/statistics")]
+    [InlineData("reviews")]
+    public async Task Reviews_of_a_draft_tour_are_not_available(string path)
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+
+        var response = await client.GetAsync($"/api/exploration/tours/{TourSeed.DraftOldTownWithThreeKeyPoints.Id}/{path}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData("reviews/statistics")]
+    [InlineData("reviews")]
+    public async Task Anonymous_user_cannot_see_the_reviews_of_a_tour(string path)
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/exploration/tours/{TourSeed.PublishedVineyards.Id}/{path}");
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }

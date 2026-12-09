@@ -1,4 +1,5 @@
 using Exploration.Application.TourBrowsing;
+using Exploration.Application.TourReviews;
 using Exploration.Application.Tours;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -48,5 +49,21 @@ public sealed class TourBrowsingController : ControllerBase
     public async Task<ActionResult<TourDetailsDto>> GetDetails(Guid id)
     {
         return await _browsingQueries.GetTourDetailsAsync(id, User.GetUserId());
+    }
+
+    [HttpGet("{id:guid}/reviews/statistics")]
+    public async Task<ActionResult<TourReviewStatisticsDto>> GetReviewStatistics(Guid id)
+    {
+        return await _browsingQueries.GetTourReviewStatisticsAsync(id, User.GetUserId());
+    }
+
+    [HttpGet("{id:guid}/reviews")]
+    public async Task<ActionResult<PageResult<TourReviewDto>>> GetReviews(
+        Guid id,
+        [FromQuery] TourReviewSortDto sort,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        return await _browsingQueries.GetTourReviewsAsync(id, User.GetUserId(), sort, page, pageSize);
     }
 }

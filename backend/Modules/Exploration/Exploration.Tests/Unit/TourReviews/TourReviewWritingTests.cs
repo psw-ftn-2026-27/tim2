@@ -74,12 +74,25 @@ public class TourReviewWritingTests
     }
 
     [Fact]
-    public void Tourist_whose_last_activity_is_older_than_7_days_cannot_write_a_review()
+    public void Tourist_writes_a_review_exactly_7_days_after_the_last_activity_and_it_is_created_at_the_given_time()
     {
         var tour = CreateTourWithKeyPoints(2);
         var session = CreateRecentlyActiveSession(tour, 2);
+        var now = session.LastActivityAt!.Value.AddDays(7);
 
-        var writing = () => _reviewWriting.Write(tour, true, session, null, Content, DateTime.UtcNow.AddDays(8));
+        var review = _reviewWriting.Write(tour, true, session, null, Content, now);
+
+        review.CreatedAt.Should().Be(now);
+    }
+
+    [Fact]
+    public void Tourist_whose_last_activity_is_more_than_7_days_old_cannot_write_a_review()
+    {
+        var tour = CreateTourWithKeyPoints(2);
+        var session = CreateRecentlyActiveSession(tour, 2);
+        var now = session.LastActivityAt!.Value.AddDays(7).AddTicks(1);
+
+        var writing = () => _reviewWriting.Write(tour, true, session, null, Content, now);
 
         writing.Should().Throw<DomainException>();
     }
@@ -99,7 +112,7 @@ public class TourReviewWritingTests
     {
         var tour = CreateTourWithKeyPoints(2);
         var session = CreateRecentlyActiveSession(tour, 2);
-        var existingReview = new TourReview(tour.Id, Tourist, new ReviewContent(4, "Dobro.", []), 100);
+        var existingReview = new TourReview(tour.Id, Tourist, new ReviewContent(4, "Dobro.", []), 100, DateTime.UtcNow);
 
         var writing = () => _reviewWriting.Write(tour, true, session, existingReview, Content, DateTime.UtcNow);
 
@@ -111,7 +124,7 @@ public class TourReviewWritingTests
     {
         var tour = CreateTourWithKeyPoints(2);
         var session = CreateRecentlyActiveSession(tour, 2);
-        var review = new TourReview(tour.Id, Tourist, new ReviewContent(4, "Dobro.", []), 100);
+        var review = new TourReview(tour.Id, Tourist, new ReviewContent(4, "Dobro.", []), 100, DateTime.UtcNow);
 
         var editing = () => _reviewWriting.Edit(review, tour, true, session, Content, DateTime.UtcNow.AddDays(8));
 
