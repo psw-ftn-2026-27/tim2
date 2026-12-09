@@ -18,6 +18,13 @@ internal sealed class QuizAttemptRepository : IQuizAttemptRepository
         return _dbContext.QuizAttempts.FirstOrDefaultAsync(attempt => attempt.QuizId == quizId && attempt.PlayerId == playerId);
     }
 
+    public Task<List<QuizAttempt>> GetSolvedByPlayerSinceAsync(Guid playerId, DateTime since)
+    {
+        return _dbContext.QuizAttempts
+            .Where(attempt => attempt.PlayerId == playerId && attempt.SolvedAt >= since)
+            .ToListAsync();
+    }
+
     public void Add(QuizAttempt attempt)
     {
         _dbContext.QuizAttempts.Add(attempt);

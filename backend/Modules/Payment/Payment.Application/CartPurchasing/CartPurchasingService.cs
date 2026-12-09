@@ -1,4 +1,5 @@
 using Exploration.Contracts;
+using Payment.Application.Discounts;
 using Payment.Application.GiftCards;
 using Payment.Application.ShoppingCarts;
 using Payment.Application.TourPurchaseTokens;
@@ -16,6 +17,7 @@ public sealed class CartPurchasingService
     private readonly IWalletRepository _walletRepository;
     private readonly ITourPurchaseTokenRepository _tokenRepository;
     private readonly IGiftCardRepository _giftCardRepository;
+    private readonly IDiscountRepository _discountRepository;
     private readonly CartCheckout _cartCheckout;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IExplorationApi _explorationApi;
@@ -25,6 +27,7 @@ public sealed class CartPurchasingService
         IWalletRepository walletRepository,
         ITourPurchaseTokenRepository tokenRepository,
         IGiftCardRepository giftCardRepository,
+        IDiscountRepository discountRepository,
         CartCheckout cartCheckout,
         IUnitOfWork unitOfWork,
         IExplorationApi explorationApi)
@@ -33,6 +36,7 @@ public sealed class CartPurchasingService
         _walletRepository = walletRepository;
         _tokenRepository = tokenRepository;
         _giftCardRepository = giftCardRepository;
+        _discountRepository = discountRepository;
         _cartCheckout = cartCheckout;
         _unitOfWork = unitOfWork;
         _explorationApi = explorationApi;
@@ -48,6 +52,7 @@ public sealed class CartPurchasingService
 
         var giftCard = await GetGiftCardAsync(buyerId, dto.GiftCardId);
         var publishedTourIds = await GetPublishedTourIdsAsync(cart);
+        var activeDiscounts = await _discountRepository.GetActiveAsync(DiscountCalendar.Today());
         var wallet = await _walletRepository.GetByUserIdAsync(buyerId);
         if (wallet is null)
         {
@@ -55,7 +60,7 @@ public sealed class CartPurchasingService
             _walletRepository.Add(wallet);
         }
 
-        var tokens = _cartCheckout.Checkout(cart, wallet, publishedTourIds, giftCard, DateTime.UtcNow);
+        var tokens = _cartCheckout.Checkout(cart, wallet, publishedTourIds, activeDiscounts, giftCard, DateTime.UtcNow);
         foreach (var token in tokens)
         {
             _tokenRepository.Add(token);
