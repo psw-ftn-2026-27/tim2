@@ -1,6 +1,8 @@
 import { httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { UserPositionDto } from '../../../../shared/api/user-position';
 import { MapLocation, MapView } from '../../../../shared/map/map';
 import { Positions } from '../../../../shared/positions/positions';
@@ -9,12 +11,13 @@ import { SocialChallengeProgressDto } from '../../api/games-api-types';
 import { SocialChallengeSolving } from '../social-challenge-solving';
 
 @Component({
-  imports: [MapView, RouterLink],
+  imports: [LoginRequired, MapView, RouterLink],
   selector: 'app-solve-social-challenge',
   styleUrl: './solve-social-challenge.scss',
   templateUrl: './solve-social-challenge.html',
 })
 export class SolveSocialChallenge {
+  protected readonly auth = inject(Auth);
   private readonly positions = inject(Positions);
   private readonly solving = inject(SocialChallengeSolving);
   private readonly destroyRef = inject(DestroyRef);
