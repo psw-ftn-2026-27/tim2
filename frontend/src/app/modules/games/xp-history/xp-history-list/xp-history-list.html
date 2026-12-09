@@ -5,71 +5,75 @@
     <h1>XP history</h1>
   </header>
 
-  @if (history.isLoading()) {
-    <p>Loading your XP history...</p>
-  } @else if (history.error()) {
-    <p class="error">Could not load your XP history.</p>
+  @if (auth.isLoggedIn()) {
+    @if (history.isLoading()) {
+      <p>Loading your XP history...</p>
+    } @else if (history.error()) {
+      <p class="error">Could not load your XP history.</p>
+    } @else {
+      <p>Total: <span class="amount">{{ history.value()?.totalXp ?? 0 }} XP</span></p>
+
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Source</th>
+            <th scope="col">Challenge</th>
+            <th scope="col">XP</th>
+            <th scope="col">Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (gain of history.value()?.gains?.items ?? []; track $index) {
+            <tr>
+              <td>
+                @switch (gain.source) {
+                  @case ('Quiz') {
+                    Quiz
+                  }
+                  @case ('LocationChallenge') {
+                    Location challenge
+                  }
+                  @case ('SocialChallenge') {
+                    Social challenge
+                  }
+                  @case ('TreasureHunt') {
+                    Treasure hunt
+                  }
+                }
+              </td>
+              <td>{{ challengeName(gain) }}</td>
+              <td><span class="amount">{{ gain.xp }} XP</span></td>
+              <td>{{ formatTime(gain.earnedAt) }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="meta">You have not gained any XP yet.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <p class="paging">
+      <button
+        class="button"
+        type="button"
+        [disabled]="page() === 1 || history.isLoading()"
+        (click)="previousPage()"
+      >
+        Previous
+      </button>
+      <span class="meta">Page {{ page() }}</span>
+      <button
+        class="button"
+        type="button"
+        [disabled]="!hasNextPage() || history.isLoading()"
+        (click)="nextPage()"
+      >
+        Next
+      </button>
+    </p>
   } @else {
-    <p>Total: <span class="amount">{{ history.value()?.totalXp ?? 0 }} XP</span></p>
-
-    <table class="table">
-      <thead>
-        <tr>
-          <th scope="col">Source</th>
-          <th scope="col">Challenge</th>
-          <th scope="col">XP</th>
-          <th scope="col">Time</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (gain of history.value()?.gains?.items ?? []; track $index) {
-          <tr>
-            <td>
-              @switch (gain.source) {
-                @case ('Quiz') {
-                  Quiz
-                }
-                @case ('LocationChallenge') {
-                  Location challenge
-                }
-                @case ('SocialChallenge') {
-                  Social challenge
-                }
-                @case ('TreasureHunt') {
-                  Treasure hunt
-                }
-              }
-            </td>
-            <td>{{ challengeName(gain) }}</td>
-            <td><span class="amount">{{ gain.xp }} XP</span></td>
-            <td>{{ formatTime(gain.earnedAt) }}</td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="4" class="meta">You have not gained any XP yet.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+    <app-login-required />
   }
-
-  <p class="paging">
-    <button
-      class="button"
-      type="button"
-      [disabled]="page() === 1 || history.isLoading()"
-      (click)="previousPage()"
-    >
-      Previous
-    </button>
-    <span class="meta">Page {{ page() }}</span>
-    <button
-      class="button"
-      type="button"
-      [disabled]="!hasNextPage() || history.isLoading()"
-      (click)="nextPage()"
-    >
-      Next
-    </button>
-  </p>
 </div>

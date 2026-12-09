@@ -1,17 +1,20 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { XpGainDto, XpHistoryDto } from '../../api/games-api-types';
 
 const pageSize = 20;
 
 @Component({
-  imports: [RouterLink],
+  imports: [LoginRequired, RouterLink],
   selector: 'app-xp-history-list',
   styleUrl: './xp-history-list.scss',
   templateUrl: './xp-history-list.html',
 })
 export class XpHistoryList {
+  protected readonly auth = inject(Auth);
   protected readonly page = signal(1);
 
   protected readonly history = httpResource<XpHistoryDto>(

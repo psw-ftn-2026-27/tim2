@@ -1,6 +1,8 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { UserPositionDto } from '../../../../shared/api/user-position';
 import { MapCircle, MapLocation, MapView } from '../../../../shared/map/map';
 import { Positions } from '../../../../shared/positions/positions';
@@ -9,12 +11,13 @@ import { TreasureHuntProgressDto, TreasureHuntStepDto } from '../../api/games-ap
 import { TreasureHuntSolving } from '../treasure-hunt-solving';
 
 @Component({
-  imports: [MapView, RouterLink],
+  imports: [LoginRequired, MapView, RouterLink],
   selector: 'app-solve-treasure-hunt',
   styleUrl: './solve-treasure-hunt.scss',
   templateUrl: './solve-treasure-hunt.html',
 })
 export class SolveTreasureHunt {
+  protected readonly auth = inject(Auth);
   private readonly positions = inject(Positions);
   private readonly router = inject(Router);
   private readonly solving = inject(TreasureHuntSolving);

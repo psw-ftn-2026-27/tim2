@@ -1,10 +1,4 @@
 <div class="stack">
-  <div class="row row--wide legend">
-    <span><span class="band band--high"></span>75% or more arrived</span>
-    <span><span class="band band--medium"></span>40% to under 75% arrived</span>
-    <span><span class="band band--low"></span>Under 40% arrived</span>
-  </div>
-
   <table class="table">
     <thead>
       <tr>
@@ -22,7 +16,6 @@
           <td>{{ keyPoint.name }}</td>
           <td>
             @if (keyPoint.arrivalPercentage !== null) {
-              <span [class]="'band band--' + band(keyPoint.arrivalPercentage)"></span>
               {{ formatPercentage(keyPoint.arrivalPercentage) }}
               <span class="meta">({{ keyPoint.arrivalCount }} sessions)</span>
             } @else {

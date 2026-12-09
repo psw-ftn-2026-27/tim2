@@ -2,18 +2,19 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { TreasureHuntLeaderboardDto } from '../../api/games-api-types';
 
 const pageSize = 20;
 
 @Component({
-  imports: [RouterLink],
+  imports: [LoginRequired, RouterLink],
   selector: 'app-leaderboard',
   styleUrl: './leaderboard.scss',
   templateUrl: './leaderboard.html',
 })
 export class Leaderboard {
-  private readonly auth = inject(Auth);
+  protected readonly auth = inject(Auth);
 
   readonly id = input.required<string>();
 
