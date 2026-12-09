@@ -1,0 +1,109 @@
+using Exploration.Application.TourStatistics;
+using Exploration.Domain.TourSessions;
+
+namespace Exploration.Infrastructure.Persistence.TourSessions;
+
+// Only sessions with a known outcome feed arrivals, percentages and averages (P3, P5), and without
+// such sessions percentages and averages stay null (P11).
+internal static class TourStatisticsCalculator
+{
+    // All sessions count as started (P2).
+    public static TourStatisticsDto Calculate(TourStatisticsTourRow tour, List<TourStatisticsSessionRow> sessions)
+    {
+        var abandonmentPoints = AbandonmentPoints(tour, sessions);
+
+        return new TourStatisticsDto(
+            tour.Name,
+            sessions.Count,
+            sessions.Count(session => session.Status == TourSessionStatus.Completed),
+            abandonmentPoints.Count,
+            sessions.Count(session => session.Status == TourSessionStatus.Active),
+            AverageCompletionSeconds(sessions),
+            abandonmentPoints.Count(keyPointId => keyPointId is null),
+            KeyPointStatistics(tour, sessions, abandonmentPoints));
+    }
+
+    // An abandoned session is abandoned after the last key point it reached, or before the first one (P7, P10).
+    private static List<Guid?> AbandonmentPoints(TourStatisticsTourRow tour, List<TourStatisticsSessionRow> sessions)
+    {
+        return sessions
+            .Where(session => session.Status == TourSessionStatus.Abandoned)
+            .Select(session => LastReachedKeyPoint(session, tour.KeyPoints)?.Id)
+            .ToList();
+    }
+
+    // The average duration comes only from completed sessions (P4).
+    private static double? AverageCompletionSeconds(List<TourStatisticsSessionRow> sessions)
+    {
+        var completed = sessions.Where(session => session.Status == TourSessionStatus.Completed).ToList();
+        return completed.Count == 0
+            ? null
+            : completed.Average(session => (session.CompletedAt!.Value - session.StartedAt).TotalSeconds);
+    }
+
+    private static List<TourStatisticsKeyPointDto> KeyPointStatistics(
+        TourStatisticsTourRow tour, List<TourStatisticsSessionRow> sessions, List<Guid?> abandonmentPoints)
+    {
+        var finished = sessions.Where(session => session.Status != TourSessionStatus.Active).ToList();
+        var abandonmentsPerKeyPoint = abandonmentPoints
+            .Where(keyPointId => keyPointId is not null)
+            .GroupBy(keyPointId => keyPointId!.Value)
+            .ToDictionary(group => group.Key, group => group.Count());
+        var mostAbandonments = abandonmentsPerKeyPoint.Values.DefaultIfEmpty(0).Max();
+
+        return tour.KeyPoints
+            .Select(keyPoint => ToKeyPointStatistics(keyPoint, tour.KeyPoints, finished,
+                IsMostCommonAbandonmentPoint(abandonmentsPerKeyPoint.GetValueOrDefault(keyPoint.Id), mostAbandonments)))
+            .ToList();
+    }
+
+    // Every key point tied for the most abandonments is marked; when no session was abandoned after
+    // a key point, none is marked (P8, P9).
+    private static bool IsMostCommonAbandonmentPoint(int abandonments, int mostAbandonments)
+    {
+        return abandonments > 0 && abandonments == mostAbandonments;
+    }
+
+    private static TourStatisticsKeyPointDto ToKeyPointStatistics(TourStatisticsKeyPointRow keyPoint,
+        List<TourStatisticsKeyPointRow> keyPoints, List<TourStatisticsSessionRow> finished, bool isMostCommonAbandonmentPoint)
+    {
+        var arrived = finished
+            .Where(session => session.Completions.Any(completion => completion.KeyPointId == keyPoint.Id))
+            .ToList();
+
+        return new TourStatisticsKeyPointDto(
+            keyPoint.Id,
+            keyPoint.Order,
+            keyPoint.Name,
+            keyPoint.Latitude,
+            keyPoint.Longitude,
+            arrived.Count,
+            finished.Count == 0 ? null : arrived.Count * 100.0 / finished.Count,
+            arrived.Count == 0 ? null : arrived.Average(session => SecondsFromPreviousKeyPoint(session, keyPoint, keyPoints)),
+            isMostCommonAbandonmentPoint);
+    }
+
+    // For the first key point the time is measured from the start of the session (P6).
+    private static double SecondsFromPreviousKeyPoint(TourStatisticsSessionRow session, TourStatisticsKeyPointRow keyPoint,
+        List<TourStatisticsKeyPointRow> keyPoints)
+    {
+        var earlierKeyPoints = keyPoints.Where(earlier => earlier.Order < keyPoint.Order).ToList();
+        var previousKeyPoint = LastReachedKeyPoint(session, earlierKeyPoints);
+        var previousTime = previousKeyPoint is null ? session.StartedAt : CompletedAt(session, previousKeyPoint);
+
+        return (CompletedAt(session, keyPoint) - previousTime).TotalSeconds;
+    }
+
+    private static TourStatisticsKeyPointRow? LastReachedKeyPoint(TourStatisticsSessionRow session,
+        List<TourStatisticsKeyPointRow> keyPoints)
+    {
+        return keyPoints
+            .Where(keyPoint => session.Completions.Any(completion => completion.KeyPointId == keyPoint.Id))
+            .MaxBy(keyPoint => keyPoint.Order);
+    }
+
+    private static DateTime CompletedAt(TourStatisticsSessionRow session, TourStatisticsKeyPointRow keyPoint)
+    {
+        return session.Completions.First(completion => completion.KeyPointId == keyPoint.Id).CompletedAt;
+    }
+}

@@ -13,6 +13,7 @@ using Exploration.Application.TourPreferenceSetting;
 using Exploration.Application.TourPreferences;
 using Exploration.Application.TourPublishing;
 using Exploration.Application.TourSessions;
+using Exploration.Application.TourStatistics;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
 using Exploration.Domain.TourSessions;
@@ -83,6 +84,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourBrowsingQueries>();
         services.AddScoped<TourPreferenceSettingQueries>();
         services.AddScoped<TourExecutionQueries>();
+        services.AddScoped<TourStatisticsQueries>();
         services.AddScoped<SurveyManagementQueries>();
         services.AddScoped<SurveyAnsweringQueries>();
     }

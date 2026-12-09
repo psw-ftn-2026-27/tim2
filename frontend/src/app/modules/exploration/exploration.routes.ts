@@ -11,11 +11,13 @@ import { TourDetails } from './tour-browsing/tour-details/tour-details';
 import { TourList } from './tour-browsing/tour-list/tour-list';
 import { ActiveTour } from './tour-execution/active-tour/active-tour';
 import { Preferences } from './tour-preference-setting/preferences/preferences';
+import { TourStatistics } from './tour-statistics/tour-statistics/tour-statistics';
 
 export const explorationRoutes: Routes = [
   { path: '', component: TourList },
   { path: 'mine', component: MyTours },
   { path: 'mine/:id/key-points', component: TourKeyPoints },
+  { path: 'mine/:id/statistics', component: TourStatistics },
   { path: 'create', component: CreateTour },
   { path: 'preferences', component: Preferences },
   { path: 'map-search', component: MapSearch },
