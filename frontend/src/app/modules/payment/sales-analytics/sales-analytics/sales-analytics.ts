@@ -1,6 +1,14 @@
 import { httpResource } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
-import { FormField, SchemaPathTree, applyEach, form, min, required } from '@angular/forms/signals';
+import {
+  FormField,
+  SchemaPathTree,
+  applyEach,
+  form,
+  min,
+  required,
+  validate,
+} from '@angular/forms/signals';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   DurationSalesDto,
@@ -24,12 +32,20 @@ function daysAgo(days: number): string {
   return day.toISOString().slice(0, 10);
 }
 
+const rangeEndsBeforeItStartsError = {
+  kind: 'rangeEndsBeforeItStarts',
+  message: 'A range cannot end below its start.',
+};
+
 function salesFilterSchema(path: SchemaPathTree<SalesFilterModel>): void {
   required(path.from, { message: 'Start day is required.' });
   required(path.to, { message: 'End day is required.' });
   applyEach(path.ranges, (range) => {
     min(range.from, 0, { message: 'A range cannot start below 0 EC.' });
     min(range.to, 0, { message: 'A range cannot end below 0 EC.' });
+    validate(range.to, ({ value, valueOf }) =>
+      value() >= valueOf(range.from) ? undefined : rangeEndsBeforeItStartsError,
+    );
   });
 }
 
@@ -111,6 +127,6 @@ export class SalesAnalytics {
   }
 
   protected dayLabel(day: string): string {
-    return new Date(day).toLocaleDateString('en-GB');
+    return new Date(day).toLocaleDateString('en-GB', { timeZone: 'UTC' });
   }
 }

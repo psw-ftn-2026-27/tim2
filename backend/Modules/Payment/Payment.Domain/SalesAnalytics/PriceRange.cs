@@ -2,7 +2,8 @@ using Shared.Domain.Exceptions;
 
 namespace Payment.Domain.SalesAnalytics;
 
-// A price range in EC that an administrator groups sales by, both ends inclusive.
+// A price range in EC that an author groups sales by, both ends inclusive. Ranges may overlap: a
+// sale counts in every range its price falls in, so the ranges need not add up to the earnings.
 public sealed record PriceRange
 {
     public int From { get; }

@@ -30,7 +30,11 @@ export class SalesChart {
   }
 
   protected label(day: DailySalesDto): string {
-    return new Date(day.day).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' });
+    return new Date(day.day).toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      timeZone: 'UTC',
+    });
   }
 
   protected description(day: DailySalesDto): string {

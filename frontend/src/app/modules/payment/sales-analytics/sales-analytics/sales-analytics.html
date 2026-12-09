@@ -23,6 +23,7 @@
 
     <fieldset class="stack">
       <legend>Price ranges (EC)</legend>
+      <p class="meta">Ranges may overlap; a sale counts in every range its price falls in.</p>
       @for (range of form.ranges; track $index; let index = $index) {
         <div class="row">
           <div class="field">
@@ -64,7 +65,9 @@
     <div class="grid">
       <div class="card">
         <p class="meta">Earnings</p>
-        <p><span class="amount">{{ sales.earnings }} EC</span></p>
+        <p>
+          <span class="amount">{{ sales.earnings }} EC</span>
+        </p>
       </div>
       <div class="card">
         <p class="meta">Sales</p>
@@ -80,7 +83,9 @@
       </div>
       <div class="card">
         <p class="meta">Average paid price</p>
-        <p><span class="amount">{{ sales.averagePaidPrice }} EC</span></p>
+        <p>
+          <span class="amount">{{ sales.averagePaidPrice }} EC</span>
+        </p>
       </div>
     </div>
 
@@ -117,7 +122,9 @@
                     <td>{{ tour.name }}</td>
                     <td>{{ tour.salesCount }}</td>
                     <td>{{ tour.keptCount }}</td>
-                    <td><span class="amount">{{ tour.earnings }} EC</span></td>
+                    <td>
+                      <span class="amount">{{ tour.earnings }} EC</span>
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -145,7 +152,9 @@
               <tr>
                 <td>{{ tour.name }}</td>
                 <td>{{ tour.keptCount }}</td>
-                <td><span class="amount">{{ tour.earnings }} EC</span></td>
+                <td>
+                  <span class="amount">{{ tour.earnings }} EC</span>
+                </td>
               </tr>
             }
           </tbody>
@@ -171,7 +180,9 @@
               <tr>
                 <td>{{ range.from }} to {{ range.to }} EC</td>
                 <td>{{ range.keptCount }}</td>
-                <td><span class="amount">{{ range.earnings }} EC</span></td>
+                <td>
+                  <span class="amount">{{ range.earnings }} EC</span>
+                </td>
               </tr>
             }
           </tbody>
@@ -181,7 +192,10 @@
 
     <section class="stack">
       <h2>By planned tour length</h2>
-      <p class="meta">Which kinds of tours sell best by length. A tour is as long as its shortest transport time, not how long tourists actually took.</p>
+      <p class="meta">
+        Which kinds of tours sell best by length. A tour is as long as its shortest transport time,
+        not how long tourists actually took.
+      </p>
       <table class="table">
         <thead>
           <tr>
@@ -195,7 +209,9 @@
             <tr>
               <td>{{ durationLabel(group) }}</td>
               <td>{{ group.keptCount }}</td>
-              <td><span class="amount">{{ group.earnings }} EC</span></td>
+              <td>
+                <span class="amount">{{ group.earnings }} EC</span>
+              </td>
             </tr>
           }
         </tbody>

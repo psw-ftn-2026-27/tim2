@@ -12,7 +12,8 @@ using Xunit;
 
 namespace Payment.Tests.Integration.SalesAnalytics;
 
-// Every seeded purchase and refund falls in the last ten days, so the period below holds them all.
+// The period below is the last ten days, which hold every seeded purchase and refund except those
+// around TourPurchaseTokenSeed.AnalyticsDay, kept for the tests of a day's edges.
 // The second explorer authored most of the sold tours, the refunded ones among them.
 public class SalesAnalyticsQueryTests : BaseIntegrationTest
 {
@@ -50,7 +51,7 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
 
         othersTour.AuthorId.Should().NotBe(Author);
         analytics.TopTours.Should().NotContain(tour => tour.TourId == othersTour.Id);
-        analytics.SalesCount.Should().BeLessThan(TourPurchaseTokenSeed.All.Length);
+        analytics.SalesCount.Should().Be(PurchasesOfToursBy(Author).Count);
     }
 
     [Fact]
@@ -146,6 +147,62 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Period_without_sales_has_zeros_everywhere_and_a_chart_of_empty_days()
+    {
+        var client = AuthorsClient();
+        var from = DiscountCalendar.Today().AddDays(-100);
+        var to = from.AddDays(10);
+
+        var analytics = (await client.GetFromJsonAsync<SalesAnalyticsDto>($"/api/payment/sales-analytics?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}", JsonOptions))!;
+
+        analytics.Earnings.Should().Be(0);
+        analytics.SalesCount.Should().Be(0);
+        analytics.RefundsCount.Should().Be(0);
+        analytics.RefundedPercent.Should().Be(0);
+        analytics.AveragePaidPrice.Should().Be(0);
+        analytics.TopTours.Should().BeEmpty();
+        analytics.Days.Should().Equal(new SalesPeriod(from, to).Days().Select(day => new DailySalesDto(day, 0, 0, 0)));
+    }
+
+    [Fact]
+    public async Task Purchase_half_an_hour_before_the_day_ends_counts_on_that_day_and_one_at_the_next_midnight_does_not()
+    {
+        var client = AuthorsClient();
+        var day = TourPurchaseTokenSeed.AnalyticsDay;
+        var late = TourPurchaseTokenSeed.LakesideLateOnAnalyticsDay;
+
+        var analytics = (await client.GetFromJsonAsync<SalesAnalyticsDto>($"/api/payment/sales-analytics?from={day:yyyy-MM-dd}&to={day:yyyy-MM-dd}", JsonOptions))!;
+
+        analytics.SalesCount.Should().Be(1);
+        analytics.TopTours.Should().ContainSingle().Which.TourId.Should().Be(late.TourId);
+        analytics.Days.Should().ContainSingle().Which.Should().Be(new DailySalesDto(day, late.Price, 1, 1));
+    }
+
+    [Fact]
+    public async Task Refund_made_in_the_period_counts_even_when_its_purchase_was_made_before_the_period()
+    {
+        var client = AuthorsClient();
+        var day = TourPurchaseTokenSeed.AnalyticsDay;
+        var refunded = TourPurchaseTokenSeed.FortressBoughtBeforeAndRefundedOnAnalyticsDay;
+
+        var analytics = (await client.GetFromJsonAsync<SalesAnalyticsDto>($"/api/payment/sales-analytics?from={day:yyyy-MM-dd}&to={day:yyyy-MM-dd}", JsonOptions))!;
+
+        DateOnly.FromDateTime(refunded.PurchasedAt).Should().BeBefore(day);
+        analytics.RefundsCount.Should().Be(1);
+        analytics.TopTours.Should().NotContain(tour => tour.TourId == refunded.TourId);
+    }
+
+    [Fact]
+    public async Task Price_range_starting_below_zero_is_rejected()
+    {
+        var client = AuthorsClient();
+
+        var response = await client.GetAsync($"/api/payment/sales-analytics?{PeriodQuery}&ranges[0].from=-1&ranges[0].to=100");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Administrator_cannot_see_sales_analytics()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
@@ -160,10 +217,12 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
         return Factory.CreateClientFor(Author, "explorer");
     }
 
+    // The purchases of the author's tours made in the period of these tests.
     private static List<TourPurchaseToken> PurchasesOfToursBy(Guid author)
     {
         return TourPurchaseTokenSeed.All
             .Where(purchase => TourSeed.All.Single(tour => tour.Id == purchase.TourId).AuthorId == author)
+            .Where(purchase => DateOnly.FromDateTime(purchase.PurchasedAt) >= From && DateOnly.FromDateTime(purchase.PurchasedAt) <= To)
             .ToList();
     }
 }

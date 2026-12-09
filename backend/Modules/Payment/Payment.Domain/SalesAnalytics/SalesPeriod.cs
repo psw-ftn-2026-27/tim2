@@ -2,7 +2,7 @@ using Shared.Domain.Exceptions;
 
 namespace Payment.Domain.SalesAnalytics;
 
-// The calendar days (UTC) an administrator analyses sales for, both ends inclusive.
+// The calendar days (UTC) an author analyses sales for, both ends inclusive.
 public sealed record SalesPeriod
 {
     public const int MaxDays = 366;

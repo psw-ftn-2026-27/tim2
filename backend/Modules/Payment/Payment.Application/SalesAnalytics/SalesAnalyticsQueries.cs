@@ -1,5 +1,4 @@
 using Exploration.Contracts;
-using Payment.Application.TourPurchaseTokens;
 using Payment.Domain.SalesAnalytics;
 
 namespace Payment.Application.SalesAnalytics;
@@ -8,12 +7,12 @@ public sealed class SalesAnalyticsQueries
 {
     private const int TopTourCount = 5;
 
-    private readonly ITourPurchaseTokenReadRepository _tokenReadRepository;
+    private readonly ISalesAnalyticsReadRepository _salesReadRepository;
     private readonly IExplorationApi _explorationApi;
 
-    public SalesAnalyticsQueries(ITourPurchaseTokenReadRepository tokenReadRepository, IExplorationApi explorationApi)
+    public SalesAnalyticsQueries(ISalesAnalyticsReadRepository salesReadRepository, IExplorationApi explorationApi)
     {
-        _tokenReadRepository = tokenReadRepository;
+        _salesReadRepository = salesReadRepository;
         _explorationApi = explorationApi;
     }
 
@@ -25,9 +24,9 @@ public sealed class SalesAnalyticsQueries
         var durations = await _explorationApi.GetTourDurationsByAuthorAsync(authorId);
         var tourIds = durations.Select(duration => duration.TourId).ToList();
 
-        var activeDays = await _tokenReadRepository.GetDailySalesAsync(period, tourIds);
-        var tours = await _tokenReadRepository.GetTourSalesAsync(period, tourIds);
-        var prices = await _tokenReadRepository.GetKeptSalesByPriceAsync(period, tourIds);
+        var activeDays = await _salesReadRepository.GetDailySalesAsync(period, tourIds);
+        var tours = await _salesReadRepository.GetTourSalesAsync(period, tourIds);
+        var prices = await _salesReadRepository.GetKeptSalesByPriceAsync(period, tourIds);
 
         var salesCount = tours.Sum(tour => tour.SalesCount);
         var keptCount = tours.Sum(tour => tour.KeptCount);
@@ -50,7 +49,7 @@ public sealed class SalesAnalyticsQueries
     {
         var durations = await _explorationApi.GetTourDurationsByAuthorAsync(authorId);
 
-        return await _tokenReadRepository.GetTourSalesAsync(
+        return await _salesReadRepository.GetTourSalesAsync(
             new SalesPeriod(day, day),
             durations.Select(duration => duration.TourId).ToList());
     }
