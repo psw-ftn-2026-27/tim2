@@ -38,7 +38,7 @@ public sealed class ShoppingCart : AggregateRoot
             throw new DomainException("You cannot buy your own product.");
         }
 
-        _items.Add(new OrderItem(product.EntityId, product.Name, product.Price));
+        _items.Add(new OrderItem(product.EntityId, product.Name, product.OwnerId, product.Price));
     }
 
     public void RemoveItem(Guid entityId)

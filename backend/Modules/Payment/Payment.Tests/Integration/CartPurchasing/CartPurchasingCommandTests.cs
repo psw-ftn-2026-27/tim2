@@ -28,7 +28,7 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
             tokenCount = arrangeContext.TourPurchaseTokens.Count(token => token.BuyerId == WalletSeed.WealthyBuyer);
         }
 
-        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null));
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
@@ -54,7 +54,7 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
             tokenCount = arrangeContext.TourPurchaseTokens.Count();
         }
 
-        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null));
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
@@ -77,7 +77,7 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
             tokenCount = arrangeContext.TourPurchaseTokens.Count();
         }
 
-        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null));
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
@@ -98,7 +98,7 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
             balance = arrangeContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer).Balance();
         }
 
-        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(giftCard.Id));
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(giftCard.Id, null));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
@@ -122,7 +122,7 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
             balance = arrangeContext.Wallets.Single(wallet => wallet.UserId == WellKnownUsers.Explorer).Balance();
         }
 
-        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(giftCard.Id));
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(giftCard.Id, null));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
@@ -145,7 +145,7 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
             balance = arrangeContext.Wallets.Single(wallet => wallet.UserId == WellKnownUsers.Explorer).Balance();
         }
 
-        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(giftCard.Id));
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(giftCard.Id, null));
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
@@ -156,12 +156,71 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Purchasing_with_a_coupon_charges_the_wallet_the_lowered_price_records_the_coupon_on_the_discounted_tour_and_leaves_the_coupon_the_same()
+    {
+        var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
+        var seededCart = ShoppingCartSeed.WealthyBuyersCartWithGalleryAndFortress;
+        var coupon = CouponSeed.SecondExplorerAllToursCoupon;
+        var discountedTour = ProductSeed.ModeratelyPricedFortress;
+        var discount = discountedTour.Price * coupon.Percent / 100;
+        var cartTourIds = seededCart.Items.Select(item => item.EntityId).ToList();
+        int balance;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            balance = arrangeContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer).Balance();
+        }
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, coupon.Code));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer)
+            .Balance().Should().Be(balance - (seededCart.TotalPrice() - discount));
+        var tokens = assertContext.TourPurchaseTokens
+            .Where(token => token.BuyerId == WalletSeed.WealthyBuyer && cartTourIds.Contains(token.TourId))
+            .ToList();
+        tokens.Select(token => (token.TourId, token.CouponCode, token.CouponDiscount)).Should().BeEquivalentTo(
+            seededCart.Items.Select(item => item.EntityId == discountedTour.EntityId
+                ? (item.EntityId, coupon.Code, (int?)discount)
+                : (item.EntityId, (string?)null, (int?)null)));
+        assertContext.Coupons.Single(stored => stored.Id == coupon.Id).Should().BeEquivalentTo(new
+        {
+            coupon.Code,
+            coupon.Percent,
+            coupon.ExpiresOn,
+            coupon.OwnerId,
+            coupon.ProductEntityId
+        });
+    }
+
+    [Fact]
+    public async Task Purchasing_with_an_expired_coupon_is_rejected_and_the_cart_and_the_balance_stay_the_same()
+    {
+        var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
+        var coupon = CouponSeed.SecondExplorerExpiredAllToursCoupon;
+        int itemCount;
+        int balance;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            itemCount = arrangeContext.ShoppingCarts.Single(cart => cart.BuyerId == WalletSeed.WealthyBuyer).Items.Count;
+            balance = arrangeContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer).Balance();
+        }
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, coupon.Code));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.BuyerId == WalletSeed.WealthyBuyer).Items.Should().HaveCount(itemCount);
+        assertContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer).Balance().Should().Be(balance);
+    }
+
+    [Fact]
     public async Task Purchasing_without_a_cart_is_rejected_and_creates_no_wallet()
     {
         var buyerId = Guid.NewGuid();
         var client = Factory.CreateClientFor(buyerId, "explorer");
 
-        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null));
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
@@ -173,7 +232,7 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null));
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -183,7 +242,7 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
-        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null));
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }

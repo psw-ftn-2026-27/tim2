@@ -1,3 +1,4 @@
 namespace Payment.Application.PurchaseViewing;
 
-public sealed record PurchasedTourDto(Guid TourId, string Name, int Price, DateTime PurchasedAt);
+// CouponCode and CouponDiscount are null when no coupon discounted the tour.
+public sealed record PurchasedTourDto(Guid TourId, string Name, int Price, DateTime PurchasedAt, string? CouponCode, int? CouponDiscount);

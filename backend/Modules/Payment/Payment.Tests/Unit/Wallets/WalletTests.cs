@@ -84,9 +84,9 @@ public class WalletTests
     {
         var wallet = CreateWalletWithDeposits();
         var balanceBefore = wallet.Balance();
-        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 51)];
+        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", WellKnownUsers.SecondExplorer, 100), new OrderItem(Guid.NewGuid(), "Druga tura", WellKnownUsers.SecondExplorer, 51)];
 
-        var purchase = () => wallet.Purchase(items);
+        var purchase = () => wallet.Purchase(items, null);
 
         purchase.Should().Throw<DomainException>();
         wallet.Balance().Should().Be(balanceBefore);
@@ -97,9 +97,9 @@ public class WalletTests
     {
         var wallet = CreateWalletWithDeposits();
         var balanceBefore = wallet.Balance();
-        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 50)];
+        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", WellKnownUsers.SecondExplorer, 100), new OrderItem(Guid.NewGuid(), "Druga tura", WellKnownUsers.SecondExplorer, 50)];
 
-        wallet.Purchase(items);
+        wallet.Purchase(items, null);
 
         wallet.Transactions.Select(transaction => (transaction.EntityId, transaction.Name, transaction.Amount)).Should()
             .Contain(items.Select(item => ((Guid?)item.EntityId, (string?)item.Name, -item.Price)));
@@ -111,9 +111,9 @@ public class WalletTests
     {
         var wallet = CreateWalletWithDeposits();
         var balanceBefore = wallet.Balance();
-        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
+        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", WellKnownUsers.SecondExplorer, 100), new OrderItem(Guid.NewGuid(), "Druga tura", WellKnownUsers.SecondExplorer, 100)];
 
-        var purchase = () => wallet.Purchase(items, Guid.NewGuid(), 49);
+        var purchase = () => wallet.Purchase(items, null, Guid.NewGuid(), 49);
 
         purchase.Should().Throw<DomainException>();
         wallet.Balance().Should().Be(balanceBefore);
@@ -127,9 +127,9 @@ public class WalletTests
     {
         var wallet = CreateWalletWithDeposits();
         var balanceBefore = wallet.Balance();
-        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
+        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", WellKnownUsers.SecondExplorer, 100), new OrderItem(Guid.NewGuid(), "Druga tura", WellKnownUsers.SecondExplorer, 100)];
 
-        var purchase = () => wallet.Purchase(items, Guid.NewGuid(), discount);
+        var purchase = () => wallet.Purchase(items, null, Guid.NewGuid(), discount);
 
         purchase.Should().Throw<DomainException>();
         wallet.Balance().Should().Be(balanceBefore);
@@ -140,9 +140,9 @@ public class WalletTests
     {
         var wallet = CreateWalletWithDeposits();
         var balanceBefore = wallet.Balance();
-        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
+        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", WellKnownUsers.SecondExplorer, 100), new OrderItem(Guid.NewGuid(), "Druga tura", WellKnownUsers.SecondExplorer, 100)];
 
-        wallet.Purchase(items, Guid.NewGuid(), 60);
+        wallet.Purchase(items, null, Guid.NewGuid(), 60);
 
         wallet.Balance().Should().Be(balanceBefore - 140);
     }

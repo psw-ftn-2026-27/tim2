@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Payment.Domain.ShoppingCarts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -43,5 +44,28 @@ public sealed class Coupon : AggregateRoot
         Percent = percent;
         ExpiresOn = expiresOn;
         Code = RandomNumberGenerator.GetString(CodeCharacters, CodeLength);
+    }
+
+    public void EnsureValidOn(DateOnly today)
+    {
+        if (today > ExpiresOn)
+        {
+            throw new DomainException("The coupon has expired.");
+        }
+    }
+
+    // A coupon bound to a product discounts only that product; any other coupon discounts the most
+    // expensive item of its owner. The names of the tours it applies to only fill the rejection message.
+    public CouponDiscount DiscountOn(IReadOnlyList<OrderItem> items, IReadOnlyList<string> applicableTourNames)
+    {
+        var item = ProductEntityId is null
+            ? items.Where(item => item.OwnerId == OwnerId).MaxBy(item => item.Price)
+            : items.FirstOrDefault(item => item.EntityId == ProductEntityId);
+        if (item is null)
+        {
+            throw new DomainException($"The coupon applies only to these tours: {string.Join(", ", applicableTourNames)}.");
+        }
+
+        return new CouponDiscount(item.EntityId, item.Name, item.Price * Percent / 100);
     }
 }

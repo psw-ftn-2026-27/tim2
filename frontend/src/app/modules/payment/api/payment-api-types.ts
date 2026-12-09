@@ -53,6 +53,8 @@ export interface PurchasedTourDto {
   name: string;
   price: number;
   purchasedAt: string;
+  couponCode: string | null;
+  couponDiscount: number | null;
 }
 
 export interface PurchaseGiftCardDto {
@@ -143,8 +145,16 @@ export interface CartWithGiftCardDto {
   forfeitedAmount: number;
 }
 
+export interface CartWithCouponDto {
+  tourId: string;
+  tourName: string;
+  discount: number;
+  newTotalPrice: number;
+}
+
 export interface PurchaseCartDto {
   giftCardId: string | null;
+  couponCode: string | null;
 }
 
 export interface DiscountSalesDto {

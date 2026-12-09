@@ -28,6 +28,19 @@ public class PurchaseViewingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Explorer_sees_the_coupon_and_the_discount_on_a_purchased_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var seededTokens = TourPurchaseTokenSeed.All.Where(token => token.BuyerId == WellKnownUsers.ThirdExplorer).ToList();
+
+        var tours = await client.GetFromJsonAsync<PageResult<PurchasedTourDto>>("/api/payment/purchases/tours", JsonOptions);
+
+        tours!.Items.Select(tour => (tour.TourId, tour.CouponCode, tour.CouponDiscount)).Should()
+            .BeEquivalentTo(seededTokens.Select(token => (token.TourId, token.CouponCode, token.CouponDiscount)));
+        tours.Items.Should().Contain(tour => tour.TourId == TourPurchaseTokenSeed.ThirdExplorersFortressWithCoupon.TourId && tour.CouponCode != null);
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_see_purchased_tours()
     {
         var client = Factory.CreateClient();

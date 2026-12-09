@@ -26,13 +26,13 @@ internal static class WalletSeed
         WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases = new(WealthyBuyer);
         WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases.Deposit(WellKnownUsers.Administrator, 5000);
         WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases.Purchase([
-            new OrderItem(TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Id, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Name, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Price),
-            new OrderItem(TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Id, TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Name, TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Price)]);
+            new OrderItem(TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Id, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Name, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.AuthorId, TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Price),
+            new OrderItem(TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Id, TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Name, TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.AuthorId, TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Price)], null);
 
         BuyerOfArchivedToursWalletWithAvalaPurchase = new(BuyerOfArchivedTour);
         BuyerOfArchivedToursWalletWithAvalaPurchase.Deposit(WellKnownUsers.Administrator, 5000);
         BuyerOfArchivedToursWalletWithAvalaPurchase.Purchase([
-            new OrderItem(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Name, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Price)]);
+            new OrderItem(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Name, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.AuthorId, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Price)], null);
     }
 
     public static Wallet[] All => [ExplorersFundedWallet, WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases, BuyerOfArchivedToursWalletWithAvalaPurchase];

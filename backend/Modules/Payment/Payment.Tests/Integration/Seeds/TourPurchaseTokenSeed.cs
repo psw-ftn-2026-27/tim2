@@ -18,7 +18,10 @@ internal static class TourPurchaseTokenSeed
     public static readonly TourPurchaseToken ArchivedTourBuyersBridgesBeforeEndedDiscount = new(WalletSeed.BuyerOfArchivedTour, TourSeed.PublishedBridgesWithTwoKeyPoints.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.Name, TourSeed.PublishedBridgesWithTwoKeyPoints.Price, Noon(-5));
     public static readonly TourPurchaseToken SecondExplorersBridgesLongBeforeEndedDiscount = new(WellKnownUsers.SecondExplorer, TourSeed.PublishedBridgesWithTwoKeyPoints.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.Name, TourSeed.PublishedBridgesWithTwoKeyPoints.Price, Noon(-7));
 
-    public static TourPurchaseToken[] All => [WealthyBuyersKalemegdan, WealthyBuyersSkadarlija, BuyerOfArchivedToursAvala, WealthyBuyersBridgesDuringEndedDiscount, ArchivedTourBuyersBridgesBeforeEndedDiscount, SecondExplorersBridgesLongBeforeEndedDiscount];
+    // Bought with the 15% coupon of the Fortress author: 15% of 1200 EC.
+    public static readonly TourPurchaseToken ThirdExplorersFortressWithCoupon = new(WellKnownUsers.ThirdExplorer, TourSeed.PublishedModeratelyPricedFortress.Id, TourSeed.PublishedModeratelyPricedFortress.Name, TourSeed.PublishedModeratelyPricedFortress.Price, CouponSeed.SecondExplorerAllToursCoupon.Code, 180);
+
+    public static TourPurchaseToken[] All => [WealthyBuyersKalemegdan, WealthyBuyersSkadarlija, BuyerOfArchivedToursAvala, WealthyBuyersBridgesDuringEndedDiscount, ArchivedTourBuyersBridgesBeforeEndedDiscount, SecondExplorersBridgesLongBeforeEndedDiscount, ThirdExplorersFortressWithCoupon];
 
     private static DateTime Noon(int daysFromToday)
     {

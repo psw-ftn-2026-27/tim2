@@ -3,7 +3,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { CartDto, CartWithGiftCardDto, UsableGiftCardDto } from '../../api/payment-api-types';
+import {
+  CartDto,
+  CartWithCouponDto,
+  CartWithGiftCardDto,
+  UsableGiftCardDto,
+} from '../../api/payment-api-types';
 import { Shopping } from '../shopping';
 
 @Component({
@@ -21,7 +26,29 @@ export class Cart {
   );
 
   // An empty giftCardId means "No gift card".
-  protected readonly form = form(signal({ giftCardId: '' }));
+  protected readonly form = form(signal({ couponCode: '', giftCardId: '' }));
+
+  // The code the customer last applied with "Apply coupon"; empty means no coupon.
+  // Typing in the field changes nothing until the button is clicked again.
+  private readonly appliedCouponCode = signal('');
+
+  // Asks for the discount only while a code is applied.
+  protected readonly cartWithCoupon = httpResource<CartWithCouponDto>(() => {
+    const couponCode = this.appliedCouponCode();
+    return couponCode === ''
+      ? undefined
+      : `/api/payment/shopping/cart/coupons/${encodeURIComponent(couponCode)}`;
+  });
+  protected readonly couponError = computed(() =>
+    this.cartWithCoupon.error()
+      ? serverMessage(this.cartWithCoupon.error(), 'Could not apply the coupon.')
+      : null,
+  );
+
+  // Only a coupon the server accepted lowers the price for the gift card and the purchase.
+  private readonly validCouponCode = computed(() =>
+    this.cartWithCoupon.hasValue() ? this.appliedCouponCode() : '',
+  );
 
   // A gift card is offered only for a cart that costs something; an empty or free cart
   // is bought without one.
@@ -30,10 +57,16 @@ export class Cart {
     this.canUseGiftCard() ? this.form.giftCardId().value() : '',
   );
 
-  // Asks for the new price only while a gift card is chosen.
+  // Asks for the new price only while a gift card is chosen. With a valid coupon the
+  // gift card discounts the total already lowered by the coupon.
   protected readonly cartWithGiftCard = httpResource<CartWithGiftCardDto>(() => {
     const giftCardId = this.chosenGiftCardId();
-    return giftCardId === '' ? undefined : `/api/payment/shopping/cart/gift-cards/${giftCardId}`;
+    if (giftCardId === '') {
+      return undefined;
+    }
+    const url = `/api/payment/shopping/cart/gift-cards/${giftCardId}`;
+    const couponCode = this.validCouponCode();
+    return couponCode === '' ? url : `${url}?couponCode=${encodeURIComponent(couponCode)}`;
   });
 
   protected readonly pending = signal(false);
@@ -42,6 +75,15 @@ export class Cart {
   protected readonly purchaseError = signal<string | null>(null);
 
   protected readonly isEmpty = computed(() => (this.cart.value()?.items.length ?? 0) === 0);
+
+  protected applyCoupon(): void {
+    const couponCode = this.form.couponCode().value().trim();
+    if (couponCode === this.appliedCouponCode()) {
+      this.cartWithCoupon.reload();
+    } else {
+      this.appliedCouponCode.set(couponCode);
+    }
+  }
 
   protected formatDate(value: string): string {
     return new Date(value).toLocaleDateString('en-GB');
@@ -53,6 +95,7 @@ export class Cart {
     try {
       await this.shopping.removeFromCart(tourId);
       this.cart.reload();
+      this.cartWithCoupon.reload();
       this.cartWithGiftCard.reload();
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Could not remove the tour from the cart.'));
@@ -66,10 +109,15 @@ export class Cart {
     this.purchased.set(false);
     this.purchaseError.set(null);
     const giftCardId = this.chosenGiftCardId();
+    const couponCode = this.validCouponCode();
     try {
-      await this.shopping.purchase({ giftCardId: giftCardId === '' ? null : giftCardId });
+      await this.shopping.purchase({
+        giftCardId: giftCardId === '' ? null : giftCardId,
+        couponCode: couponCode === '' ? null : couponCode,
+      });
       this.purchased.set(true);
-      this.form().reset({ giftCardId: '' });
+      this.form().reset({ couponCode: '', giftCardId: '' });
+      this.appliedCouponCode.set('');
       this.cart.reload();
       this.giftCards.reload();
     } catch (failure) {

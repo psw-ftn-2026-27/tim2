@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Payment.Domain.Coupons;
 using Payment.Domain.GiftCards;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
@@ -20,10 +21,28 @@ public class CartCheckoutTests
         var giftCard = new GiftCard(WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer, 50, "Poklon", DateTime.UtcNow);
         var now = DateTime.UtcNow;
 
-        var tokens = new CartCheckout().Checkout(cart, wallet, [product.EntityId], giftCard, now);
+        var tokens = new CartCheckout().Checkout(cart, wallet, [product.EntityId], giftCard, null, [], now);
 
         tokens.Should().ContainSingle(token => token.TourId == product.EntityId);
         giftCard.CurrentStatus(now).Should().Be(GiftCardStatus.Valid);
         wallet.Transactions.Should().NotContain(transaction => transaction.EntityId == giftCard.Id);
+    }
+
+    [Fact]
+    public void Gift_card_discounts_the_price_already_lowered_by_the_coupon()
+    {
+        var now = DateTime.UtcNow;
+        var product = new Product(Guid.NewGuid(), "Tura", WellKnownUsers.SecondExplorer, 100);
+        var cart = new ShoppingCart(WellKnownUsers.Explorer);
+        cart.AddItem(product, false);
+        var wallet = new Wallet(WellKnownUsers.Explorer);
+        var coupon = new Coupon(WellKnownUsers.SecondExplorer, null, null, 50, DateOnly.FromDateTime(now).AddDays(1), now);
+        var giftCard = new GiftCard(WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer, 80, "Poklon", now);
+
+        new CartCheckout().Checkout(cart, wallet, [product.EntityId], giftCard, coupon, [product.Name], now);
+
+        wallet.Transactions.Should().ContainSingle(transaction => transaction.EntityId == giftCard.Id)
+            .Which.Amount.Should().Be(50);
+        wallet.Balance().Should().Be(0);
     }
 }
