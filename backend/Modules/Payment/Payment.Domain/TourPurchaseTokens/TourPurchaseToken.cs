@@ -28,6 +28,13 @@ public sealed class TourPurchaseToken : AggregateRoot
     {
     }
 
+    // A purchase made at a given moment (UTC), so that one can be recorded as of a past day.
+    public TourPurchaseToken(Guid buyerId, Guid tourId, string name, int price, DateTime purchasedAt)
+        : this(buyerId, tourId, name, price, 0, false)
+    {
+        PurchasedAt = purchasedAt;
+    }
+
     private TourPurchaseToken(Guid buyerId, Guid tourId, string name, int price, int giftCardAmount, bool isReducedPrice)
         : base(Guid.NewGuid())
     {

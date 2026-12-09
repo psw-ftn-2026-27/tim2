@@ -22,13 +22,25 @@ public sealed record DiscountPeriod
         {
             throw new DomainException("A discount must end on or after the day it starts.");
         }
-        if (endsOn.DayNumber - startsOn.DayNumber + 1 > MaxDurationDays)
-        {
-            throw new DomainException($"A discount can last at most {MaxDurationDays} days.");
-        }
 
         StartsOn = startsOn;
         EndsOn = endsOn;
+        if (DurationDays() > MaxDurationDays)
+        {
+            throw new DomainException($"A discount can last at most {MaxDurationDays} days.");
+        }
+    }
+
+    // Days from the first to the last one, both included.
+    public int DurationDays()
+    {
+        return EndsOn.DayNumber - StartsOn.DayNumber + 1;
+    }
+
+    // The same number of days right before this period, ending the day before it starts.
+    public DiscountPeriod DaysBefore()
+    {
+        return this with { StartsOn = StartsOn.AddDays(-DurationDays()), EndsOn = StartsOn.AddDays(-1) };
     }
 
     public bool Intersects(DiscountPeriod other)
