@@ -11,6 +11,7 @@ import {
   KeyPointStatisticsTable,
   formatPercentage,
 } from '../key-point-statistics-table/key-point-statistics-table';
+import { RatingChart } from '../rating-chart/rating-chart';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
@@ -26,7 +27,14 @@ function arrivalTone(percentage: number): MapTone {
 }
 
 @Component({
-  imports: [KeyPointStatisticsDetails, KeyPointStatisticsTable, LoginRequired, MapView, RouterLink],
+  imports: [
+    KeyPointStatisticsDetails,
+    KeyPointStatisticsTable,
+    LoginRequired,
+    MapView,
+    RatingChart,
+    RouterLink,
+  ],
   selector: 'app-tour-statistics',
   styleUrl: './tour-statistics.scss',
   templateUrl: './tour-statistics.html',

@@ -79,6 +79,22 @@ public class TourAuthoringQueryTests : BaseIntegrationTest
         authoredTour.CompletionRate.Should().BeNull();
     }
 
+    [Fact]
+    public async Task Tour_with_reviews_has_the_average_of_its_ratings_while_a_published_tour_without_reviews_and_a_draft_have_none()
+    {
+        var reviewed = TourSeed.PublishedLakeside;
+        var unreviewed = TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade;
+        var draft = TourSeed.SecondExplorersDraftMarketWithTwoKeyPoints;
+        var expectedAverage = TourReviewSeed.All.Where(review => review.TourId == reviewed.Id).Average(review => review.Rating);
+        var client = Factory.CreateClientFor(reviewed.AuthorId, "explorer");
+
+        var tours = await client.GetFromJsonAsync<List<AuthoredTourDto>>("/api/exploration/tours/mine", JsonOptions);
+
+        tours!.Single(authored => authored.Id == reviewed.Id).AverageRating.Should().Be(expectedAverage);
+        tours!.Single(authored => authored.Id == unreviewed.Id).AverageRating.Should().BeNull();
+        tours!.Single(authored => authored.Id == draft.Id).AverageRating.Should().BeNull();
+    }
+
     private static List<TourSession> SessionsOf(Tour tour)
     {
         return TourSessionSeed.All.Where(session => session.TourId == tour.Id).ToList();

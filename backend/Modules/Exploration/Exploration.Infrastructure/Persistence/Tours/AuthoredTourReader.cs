@@ -6,13 +6,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Exploration.Infrastructure.Persistence.Tours;
 
-// Reads all of an author's tours with their session counts in one query; the indicators are derived
-// from those counts by the two methods below, which EF calls on each row as it is read.
+// Reads all of an author's tours with their session counts and average ratings in one query; the indicators are
+// derived from those values by the three methods below, which EF calls on each row as it is read.
 internal static class AuthoredTourReader
 {
     public static Task<List<AuthoredTourDto>> ReadAsync(ExplorationDbContext dbContext, Guid authorId)
     {
         var sessions = dbContext.TourSessions;
+        var reviews = dbContext.TourReviews;
         return dbContext.Tours
             .Where(tour => tour.AuthorId == authorId)
             .Select(tour => new AuthoredTourDto(
@@ -25,8 +26,7 @@ internal static class AuthoredTourReader
                 tour.Status,
                 tour.PublishedAt,
                 tour.TransportTimes.Select(time => new TransportTimeDto(time.Transport, time.Minutes)).ToList(),
-                tour.RecommendedGroupSize == null
-                    ? null
+                tour.RecommendedGroupSize == null ? null
                     : new RecommendedGroupSizeDto(tour.RecommendedGroupSize.Min, tour.RecommendedGroupSize.Max),
                 tour.Price,
                 tour.ArchivedAt,
@@ -34,7 +34,8 @@ internal static class AuthoredTourReader
                 TotalSessions(tour.Status, sessions.Count(session => session.TourId == tour.Id)),
                 CompletionRate(tour.Status,
                     sessions.Count(session => session.TourId == tour.Id && session.Status == TourSessionStatus.Completed),
-                    sessions.Count(session => session.TourId == tour.Id && session.Status == TourSessionStatus.Abandoned))))
+                    sessions.Count(session => session.TourId == tour.Id && session.Status == TourSessionStatus.Abandoned)),
+                AverageRating(tour.Status, reviews.Where(review => review.TourId == tour.Id).Average(review => (double?)review.Rating))))
             .ToListAsync();
     }
 
@@ -54,5 +55,12 @@ internal static class AuthoredTourReader
         }
 
         return completedCount * 100.0 / (completedCount + abandonedCount);
+    }
+
+    // The average of all the tour's ratings (P4), which the database leaves null when there are none;
+    // like the other indicators, a draft has none.
+    private static double? AverageRating(TourStatus status, double? averageRating)
+    {
+        return status == TourStatus.Draft ? null : averageRating;
     }
 }
