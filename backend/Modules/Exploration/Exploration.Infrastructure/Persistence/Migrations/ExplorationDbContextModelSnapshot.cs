@@ -24,6 +24,26 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Exploration.Domain.SurveyAnswers.SurveyAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SurveyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TouristId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SurveyId", "TouristId")
+                        .IsUnique();
+
+                    b.ToTable("SurveyAnswers", "exploration");
+                });
+
             modelBuilder.Entity("Exploration.Domain.Surveys.Survey", b =>
                 {
                     b.Property<Guid>("Id")
@@ -236,6 +256,59 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Tours", "exploration");
+                });
+
+            modelBuilder.Entity("Exploration.Domain.SurveyAnswers.SurveyAnswer", b =>
+                {
+                    b.OwnsOne("Exploration.Domain.SurveyAnswers.AnswerChoices", "Choices", b1 =>
+                        {
+                            b1.Property<Guid>("SurveyAnswerId")
+                                .HasColumnType("uuid");
+
+                            b1.PrimitiveCollection<string[]>("Difficulties")
+                                .IsRequired()
+                                .HasColumnType("text[]");
+
+                            b1.PrimitiveCollection<List<string>>("Tags")
+                                .IsRequired()
+                                .HasColumnType("text[]");
+
+                            b1.Property<string>("Transport")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)");
+
+                            b1.HasKey("SurveyAnswerId");
+
+                            b1.ToTable("SurveyAnswers", "exploration");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SurveyAnswerId");
+
+                            b1.OwnsOne("Exploration.Domain.Locations.Location", "Location", b2 =>
+                                {
+                                    b2.Property<Guid>("AnswerChoicesSurveyAnswerId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<double>("Latitude")
+                                        .HasColumnType("double precision");
+
+                                    b2.Property<double>("Longitude")
+                                        .HasColumnType("double precision");
+
+                                    b2.HasKey("AnswerChoicesSurveyAnswerId");
+
+                                    b2.ToTable("SurveyAnswers", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("AnswerChoicesSurveyAnswerId");
+                                });
+
+                            b1.Navigation("Location")
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Choices")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Exploration.Domain.TourLocationSearchRecords.TourLocationSearchRecord", b =>
