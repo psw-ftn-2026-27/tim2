@@ -202,3 +202,18 @@ export interface CreateSurveyDto {
   name: string;
   description: string;
 }
+
+export interface PublishedSurveyDto {
+  id: string;
+  name: string;
+  description: string;
+  isAnswered: boolean;
+}
+
+export interface SurveyAnswerDto {
+  difficulties: TourDifficulty[];
+  tags: string[];
+  latitude: number;
+  longitude: number;
+  transport: TransportMode | null;
+}
