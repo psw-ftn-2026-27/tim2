@@ -20,6 +20,7 @@ internal static class TreasureHuntAttemptSeed
     public static readonly TreasureHuntAttempt ExplorersQuayCompletedInAnHour;
     public static readonly TreasureHuntAttempt ThirdExplorersQuayCompletedInAnHourOnALaterDay;
     public static readonly TreasureHuntAttempt SecondExplorersQuayCompletedInHalfAnHour;
+    public static readonly TreasureHuntAttempt UnknownPlayersQuayCompletedInFortyFiveMinutes;
     public static readonly TreasureHuntAttempt XpHistoryPlayersCompletedFortress;
     public static readonly TreasureHuntAttempt XpHistoryPlayersNorthTrailAfterSolvedQuiz;
 
@@ -149,6 +150,22 @@ internal static class TreasureHuntAttemptSeed
             TreasureHuntSeed.RetiredQuay.LocationChallenges, new Location(45.2440, 19.8480), 20, quayStart.AddDays(3).AddMinutes(20));
         SecondExplorersQuayCompletedInHalfAnHour.DiscoverPoints(
             TreasureHuntSeed.RetiredQuay.LocationChallenges, new Location(45.2431, 19.8480), TreasureHuntSeed.RetiredQuay.Xp, quayStart.AddDays(3).AddMinutes(30));
+
+        // SeventhExplorer has no account in the identity schema, so the leaderboard shows this attempt's player as unknown.
+        UnknownPlayersQuayCompletedInFortyFiveMinutes = new(
+            TreasureHuntSeed.RetiredQuay.Id,
+            WellKnownUsers.SeventhExplorer,
+            quayStart.AddDays(4));
+        UnknownPlayersQuayCompletedInFortyFiveMinutes.AnswerQuizQuestion(0, true, 1, quayStart.AddDays(4).AddMinutes(5));
+        UnknownPlayersQuayCompletedInFortyFiveMinutes.ActivateLocationChallenge(
+            TreasureHuntSeed.RetiredQuay.LocationChallenges, new Location(45.2500, 19.8550), 20, quayStart.AddDays(4).AddMinutes(10));
+        UnknownPlayersQuayCompletedInFortyFiveMinutes.DiscoverPoints(
+            TreasureHuntSeed.RetiredQuay.LocationChallenges, new Location(45.2509, 19.8550), TreasureHuntSeed.RetiredQuay.Xp, quayStart.AddDays(4).AddMinutes(20));
+        UnknownPlayersQuayCompletedInFortyFiveMinutes.ActivateLocationChallenge(
+            TreasureHuntSeed.RetiredQuay.LocationChallenges, new Location(45.2440, 19.8480), 20, quayStart.AddDays(4).AddMinutes(30));
+        UnknownPlayersQuayCompletedInFortyFiveMinutes.DiscoverPoints(
+            TreasureHuntSeed.RetiredQuay.LocationChallenges, new Location(45.2431, 19.8480), TreasureHuntSeed.RetiredQuay.Xp, quayStart.AddDays(4).AddMinutes(45));
+
         // Completed by the XP history player in 95 minutes, the same way as SecondExplorer. The attempt is no longer in
         // progress, so its times are fixed and read back from the database exactly as seeded.
         XpHistoryPlayersCompletedFortress = new(
@@ -179,7 +196,7 @@ internal static class TreasureHuntAttemptSeed
         SecondExplorersKalemegdanTrailAfterSolvedQuiz, ThirdExplorersRetiredCityParkAtQuiz, SecondExplorersCompletedFortress,
         ThirdExplorersFortressPastItsDeadline, ExplorersFortressAbandonedByThePlayer, ExplorersFortressAtQuiz,
         ExplorersQuayAbandonedByThePlayer, ExplorersQuayCompletedInAnHour, ThirdExplorersQuayCompletedInAnHourOnALaterDay,
-        SecondExplorersQuayCompletedInHalfAnHour,
+        SecondExplorersQuayCompletedInHalfAnHour, UnknownPlayersQuayCompletedInFortyFiveMinutes,
         XpHistoryPlayersCompletedFortress, XpHistoryPlayersNorthTrailAfterSolvedQuiz
     ];
 }
