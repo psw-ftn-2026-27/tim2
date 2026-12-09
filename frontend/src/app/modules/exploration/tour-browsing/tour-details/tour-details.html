@@ -19,6 +19,12 @@
 
       @if (current.price === 0) {
         <p class="meta">Price: FREE</p>
+      } @else if (current.discountedPrice !== null) {
+        <p class="meta row">
+          Price: <s>{{ current.price }} EC</s>
+          <span class="amount">{{ current.discountedPrice }} EC</span>
+          <span class="badge">-{{ current.discountPercent }}%</span>
+        </p>
       } @else {
         <p class="meta">Price: <span class="amount">{{ current.price }} EC</span></p>
       }

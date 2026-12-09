@@ -150,7 +150,9 @@ internal sealed class TourReadRepository : ITourReadRepository
                         keyPoint.Location.Longitude))
                     .ToList(),
                 isPurchased,
-                isOwnTour))
+                isOwnTour,
+                null,
+                null))
             .FirstOrDefaultAsync();
     }
 
@@ -193,7 +195,9 @@ internal sealed class TourReadRepository : ITourReadRepository
                     .OrderBy(keyPoint => keyPoint.Order)
                     .Select(keyPoint => keyPoint.Location.Longitude)
                     .First(),
-                tour.LengthKm));
+                tour.LengthKm,
+                null,
+                null));
     }
 
     private static IQueryable<TourDto> ProjectToDtos(IQueryable<Tour> tours)
@@ -216,6 +220,8 @@ internal sealed class TourReadRepository : ITourReadRepository
                     : new RecommendedGroupSizeDto(tour.RecommendedGroupSize.Min, tour.RecommendedGroupSize.Max),
                 tour.Price,
                 tour.ArchivedAt,
-                tour.LengthKm));
+                tour.LengthKm,
+                null,
+                null));
     }
 }
