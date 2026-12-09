@@ -165,3 +165,49 @@ export interface DiscountedTourDto {
   discountPercent: number;
   discountedPrice: number;
 }
+
+export interface SalesAnalyticsDto {
+  earnings: number;
+  salesCount: number;
+  refundsCount: number;
+  refundedPercent: number;
+  averagePaidPrice: number;
+  days: DailySalesDto[];
+  topTours: TourSalesDto[];
+  priceRanges: PriceRangeSalesDto[];
+  durations: DurationSalesDto[];
+}
+
+export interface DailySalesDto {
+  day: string;
+  earnings: number;
+  salesCount: number;
+  refundsCount: number;
+}
+
+export interface TourSalesDto {
+  tourId: string;
+  name: string;
+  salesCount: number;
+  keptCount: number;
+  earnings: number;
+}
+
+export interface PriceRangeDto {
+  from: number;
+  to: number;
+}
+
+export interface PriceRangeSalesDto {
+  from: number;
+  to: number;
+  keptCount: number;
+  earnings: number;
+}
+
+export interface DurationSalesDto {
+  minMinutes: number;
+  maxMinutes: number | null;
+  keptCount: number;
+  earnings: number;
+}

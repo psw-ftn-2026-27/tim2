@@ -10,6 +10,7 @@ import { Auth } from '../../../core/auth/auth';
       <h1>Payment</h1>
       @if (isAdministrator()) {
         <p><a routerLink="/payment/wallets">User wallets</a></p>
+        <p><a routerLink="/payment/sales-analytics">Sales analytics</a></p>
       }
       @if (isExplorer()) {
         <p><a routerLink="/payment/wallet">My wallet</a></p>
