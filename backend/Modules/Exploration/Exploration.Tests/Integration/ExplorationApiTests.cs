@@ -64,4 +64,40 @@ public sealed class ExplorationApiTests : BaseIntegrationTest
 
         tours.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task A_tour_the_tourist_is_on_is_started()
+    {
+        var session = TourSessionSeed.ExplorersActiveFortressUnderground;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var started = await explorationApi.GetStartedTourIdsAsync(session.TouristId, [session.TourId]);
+
+        started.Should().Equal(session.TourId);
+    }
+
+    [Fact]
+    public async Task A_tour_the_tourist_has_completed_is_started()
+    {
+        var session = TourSessionSeed.BuyersCompletedKalemegdan;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var started = await explorationApi.GetStartedTourIdsAsync(session.TouristId, [session.TourId]);
+
+        started.Should().Equal(session.TourId);
+    }
+
+    [Fact]
+    public async Task A_tour_only_another_tourist_has_a_session_of_is_not_started()
+    {
+        var othersSession = TourSessionSeed.BuyersCompletedKalemegdan;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var started = await explorationApi.GetStartedTourIdsAsync(WellKnownUsers.Explorer, [othersSession.TourId]);
+
+        started.Should().BeEmpty();
+    }
 }

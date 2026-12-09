@@ -76,7 +76,7 @@ internal static class TreasureHuntAttemptSeed
         // progress, so its times are fixed and read back from the database exactly as seeded.
         XpHistoryPlayersCompletedFortress = new(
             TreasureHuntSeed.PublishedFortress.Id,
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             new DateTime(2026, 11, 25, 9, 0, 0, DateTimeKind.Utc));
         XpHistoryPlayersCompletedFortress.AnswerQuizQuestion(0, true, 1, new DateTime(2026, 11, 25, 9, 5, 0, DateTimeKind.Utc));
         XpHistoryPlayersCompletedFortress.ActivateLocationChallenge(
@@ -91,7 +91,7 @@ internal static class TreasureHuntAttemptSeed
         // Only the quiz is solved, so the attempt is still in progress and has awarded no XP.
         XpHistoryPlayersNorthTrailAfterSolvedQuiz = new(
             TreasureHuntSeed.PublishedNorthTrail.Id,
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             DateTime.UtcNow.AddHours(-2));
         XpHistoryPlayersNorthTrailAfterSolvedQuiz.AnswerQuizQuestion(0, true, 1, DateTime.UtcNow.AddHours(-2).AddMinutes(1));
     }

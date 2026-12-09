@@ -40,13 +40,25 @@ public class WalletViewingQueryTests : BaseIntegrationTest
     public async Task Explorer_sees_their_purchases_among_transactions_with_the_item_name()
     {
         var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
-        var seededPurchases = WalletSeed.WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases.Transactions
+        var seededPurchases = WalletSeed.WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchasesAndGalleryRefund.Transactions
             .Where(transaction => transaction.EntityId is not null);
 
         var transactions = await client.GetFromJsonAsync<PageResult<TransactionDto>>("/api/payment/wallet/transactions", JsonOptions);
 
         transactions!.Items.Select(transaction => (transaction.Id, transaction.Amount, transaction.Name)).Should()
             .Contain(seededPurchases.Select(transaction => (transaction.Id, transaction.Amount, transaction.Name)));
+    }
+
+    [Fact]
+    public async Task Explorer_sees_which_of_their_transactions_are_refunds()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var seededTransactions = WalletSeed.ThirdExplorersWalletWithKalemegdanAndSkadarlijaPurchasesAndMountainRefund.Transactions;
+
+        var transactions = await client.GetFromJsonAsync<PageResult<TransactionDto>>("/api/payment/wallet/transactions", JsonOptions);
+
+        transactions!.Items.Select(transaction => (transaction.Id, transaction.IsRefund)).Should()
+            .BeEquivalentTo(seededTransactions.Select(transaction => (transaction.Id, transaction.IsRefund)));
     }
 
     [Fact]

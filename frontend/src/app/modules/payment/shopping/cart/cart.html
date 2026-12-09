@@ -26,7 +26,17 @@
         @for (item of cart.value()?.items ?? []; track item.tourId) {
           <tr>
             <td>{{ item.name }}</td>
-            <td><span class="amount">{{ item.price }} EC</span></td>
+            <td>
+              @if (item.discountedPrice !== null) {
+                <div class="row">
+                  <s class="meta">{{ item.price }} EC</s>
+                  <span class="amount">{{ item.discountedPrice }} EC</span>
+                  <span class="badge">-{{ item.discountPercent }}%</span>
+                </div>
+              } @else {
+                <span class="amount">{{ item.price }} EC</span>
+              }
+            </td>
             <td>
               <button
                 class="button button--danger"

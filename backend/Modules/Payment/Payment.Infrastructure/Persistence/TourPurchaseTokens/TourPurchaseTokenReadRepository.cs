@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Payment.Domain.TourPurchaseTokens;
 using Payment.Application.PurchaseViewing;
 using Payment.Application.TourPurchaseTokens;
 using Shared.Domain;
@@ -28,7 +29,12 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
                 token.TourId,
                 token.Name,
                 token.Price,
+                token.Price - token.GiftCardAmount - (token.CouponDiscount ?? 0),
                 token.PurchasedAt,
+                token.PurchasedAt.AddDays(TourPurchaseToken.RefundDays),
+                token.RefundedAt,
+                token.IsReducedPrice,
+                false,
                 token.CouponCode,
                 token.CouponDiscount))
             .ToListAsync();
@@ -39,6 +45,7 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
     public Task<bool> ExistsAsync(Guid buyerId, Guid tourId)
     {
         return _dbContext.TourPurchaseTokens
+            .Unrefunded()
             .AnyAsync(token => token.BuyerId == buyerId && token.TourId == tourId);
     }
 

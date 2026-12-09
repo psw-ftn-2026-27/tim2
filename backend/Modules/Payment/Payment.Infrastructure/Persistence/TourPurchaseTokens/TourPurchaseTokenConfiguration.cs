@@ -14,7 +14,10 @@ internal static class TourPurchaseTokenConfiguration
 
     private static void ConfigureTourPurchaseToken(EntityTypeBuilder<TourPurchaseToken> builder)
     {
-        builder.HasIndex(token => new { token.BuyerId, token.TourId }).IsUnique();
+        // A buyer owns a tour once; a refunded purchase no longer counts, so the tour can be bought again.
+        builder.HasIndex(token => new { token.BuyerId, token.TourId })
+            .IsUnique()
+            .HasFilter("\"RefundedAt\" IS NULL");
         builder.Property(token => token.Name).HasMaxLength(200);
         builder.Property(token => token.CouponCode).HasMaxLength(Coupon.CodeLength);
     }
