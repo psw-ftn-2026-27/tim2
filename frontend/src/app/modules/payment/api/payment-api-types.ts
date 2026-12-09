@@ -41,6 +41,8 @@ export interface CartItemDto {
   tourId: string;
   name: string;
   price: number;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export interface CartDto {

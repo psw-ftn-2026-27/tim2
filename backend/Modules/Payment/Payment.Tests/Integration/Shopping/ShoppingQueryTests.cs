@@ -28,6 +28,24 @@ public class ShoppingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Explorer_sees_the_discounted_price_of_a_tour_in_the_cart_on_an_active_discount_and_the_total_to_pay()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var mountain = ProductSeed.ExpensiveMountain;
+        var gallery = ProductSeed.CheapGallery;
+        var discount = DiscountSeed.SecondExplorerActiveMountain;
+
+        var cart = await client.GetFromJsonAsync<CartDto>("/api/payment/shopping/cart", JsonOptions);
+
+        cart!.Items.Should().BeEquivalentTo(new[]
+        {
+            new CartItemDto(mountain.EntityId, mountain.Name, mountain.Price, discount.Percent, discount.Apply(mountain.Price)),
+            new CartItemDto(gallery.EntityId, gallery.Name, gallery.Price, null, null),
+        });
+        cart.TotalPrice.Should().Be(discount.Apply(mountain.Price) + gallery.Price);
+    }
+
+    [Fact]
     public async Task Explorer_sees_the_name_and_price_of_a_published_tour_on_offer()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
