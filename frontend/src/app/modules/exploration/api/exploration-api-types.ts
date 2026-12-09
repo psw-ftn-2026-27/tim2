@@ -217,3 +217,36 @@ export interface SurveyAnswerDto {
   longitude: number;
   transport: TransportMode | null;
 }
+
+export interface DifficultyVoteDto {
+  difficulty: TourDifficulty;
+  voteCount: number;
+}
+
+export interface TagVoteDto {
+  tag: string;
+  voteCount: number;
+}
+
+export interface TransportCountDto {
+  transport: TransportMode;
+  answerCount: number;
+}
+
+export interface MostWantedAreaDto {
+  latitude: number;
+  longitude: number;
+  radiusInMeters: number;
+  answerCount: number;
+}
+
+export interface SurveyResultsDto {
+  name: string;
+  answerCount: number;
+  difficultyVotes: DifficultyVoteDto[];
+  tagVotes: TagVoteDto[];
+  transportCounts: TransportCountDto[];
+  withoutTransportCount: number;
+  mostWantedArea: MostWantedAreaDto | null;
+  answers: SurveyAnswerDto[];
+}

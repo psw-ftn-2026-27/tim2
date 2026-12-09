@@ -1,6 +1,6 @@
 using Exploration.Domain.Tours;
 
-namespace Exploration.Application.SurveyAnswering;
+namespace Exploration.Application.SurveyAnswers;
 
 public sealed record SurveyAnswerDto(
     List<TourDifficulty> Difficulties,
