@@ -41,6 +41,29 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Purchasing_a_tour_on_an_active_discount_charges_the_discounted_price_and_records_it_as_the_price_paid()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var mountain = ProductSeed.ExpensiveMountain;
+        var gallery = ProductSeed.CheapGallery;
+        var discount = DiscountSeed.SecondExplorerActiveMountain;
+        int balance;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            balance = arrangeContext.Wallets.Single(wallet => wallet.UserId == WellKnownUsers.ThirdExplorer).Balance();
+        }
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.Wallets.Single(wallet => wallet.UserId == WellKnownUsers.ThirdExplorer)
+            .Balance().Should().Be(balance - discount.Apply(mountain.Price) - gallery.Price);
+        assertContext.TourPurchaseTokens.Single(token => token.BuyerId == WellKnownUsers.ThirdExplorer && token.TourId == mountain.EntityId)
+            .Price.Should().Be(discount.Apply(mountain.Price));
+    }
+
+    [Fact]
     public async Task Purchasing_without_enough_EC_is_rejected_and_the_cart_the_balance_and_the_tokens_stay_the_same()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

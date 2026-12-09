@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth/auth';
+import { NotificationConnection } from './core/notifications/notification-connection';
+import { NotificationInbox } from './core/notifications/notification-inbox';
 import { UnreadNotifications } from './core/notifications/unread-notifications';
 import { Analytics } from './shared/analytics/analytics';
 import { ConsentBanner } from './shared/analytics/consent-banner/consent-banner';
@@ -16,6 +18,12 @@ export class App {
   protected readonly analytics = inject(Analytics);
   private readonly router = inject(Router);
   private readonly unreadNotifications = inject(UnreadNotifications);
+  private readonly notificationInbox = inject(NotificationInbox);
+  // Injecting the connection here is what creates it, so it follows the login on every page.
+  protected readonly notificationConnection = inject(NotificationConnection);
+
+  // The notification that just arrived, shown in the strip under the header.
+  protected readonly latest = this.notificationConnection.latest;
 
   protected readonly isExplorer = computed(
     () => this.auth.user()?.roles.includes('explorer') ?? false,
@@ -33,6 +41,22 @@ export class App {
     () =>
       this.auth.user() !== null && (this.analytics.consent() === 'none' || this.settingsOpen()),
   );
+
+  protected async openLatest(): Promise<void> {
+    const notification = this.latest();
+    if (notification === null) {
+      return;
+    }
+    try {
+      await this.notificationInbox.markAsRead(notification.id);
+      this.notificationConnection.dismiss();
+      this.notificationConnection.listChanged();
+      this.unreadNotifications.reload();
+      await this.router.navigate([notification.link ?? '/notifications']);
+    } catch {
+      // The strip stays, so the user can open the notification again or from the list.
+    }
+  }
 
   protected openSettings(): void {
     this.settingsOpen.set(true);

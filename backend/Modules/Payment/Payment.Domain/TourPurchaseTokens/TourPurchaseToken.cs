@@ -57,6 +57,13 @@ public sealed class TourPurchaseToken : AggregateRoot
         return new TourPurchaseToken(buyerId, tourId, name, price, 0, true);
     }
 
+    // A purchase from the cart: a gift card may have paid part of its price, and a price cut by a
+    // discount makes it a reduced-price purchase.
+    public static TourPurchaseToken FromCart(Guid buyerId, Guid tourId, string name, int price, int giftCardAmount, bool isReducedPrice)
+    {
+        return new TourPurchaseToken(buyerId, tourId, name, price, giftCardAmount, isReducedPrice);
+    }
+
     // What the buyer paid from the wallet, and so what a refund returns.
     public int PaidPrice()
     {
