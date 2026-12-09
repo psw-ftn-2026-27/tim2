@@ -41,6 +41,19 @@ internal static class UserSeed
 
     public static readonly IdentityUserRole<Guid> SecondExplorerRole = new() { UserId = WellKnownUsers.SecondExplorer, RoleId = RoleSeed.Explorer.Id };
 
+    public static readonly ApplicationUser ThirdExplorer = new()
+    {
+        Id = WellKnownUsers.ThirdExplorer,
+        UserName = "third-explorer@test.com",
+        NormalizedUserName = "THIRD-EXPLORER@TEST.COM",
+        Email = "third-explorer@test.com",
+        NormalizedEmail = "THIRD-EXPLORER@TEST.COM",
+        PasswordHash = Hasher.HashPassword(null!, Password),
+        SecurityStamp = "3d7e9f2a-4b6c-4d8e-a1f3-5b7c9d2e4f6a"
+    };
+
+    public static readonly IdentityUserRole<Guid> ThirdExplorerRole = new() { UserId = WellKnownUsers.ThirdExplorer, RoleId = RoleSeed.Explorer.Id };
+
     public static readonly ApplicationUser Administrator = new()
     {
         Id = WellKnownUsers.Administrator,
@@ -54,7 +67,7 @@ internal static class UserSeed
 
     public static readonly IdentityUserRole<Guid> AdministratorRole = new() { UserId = WellKnownUsers.Administrator, RoleId = RoleSeed.Administrator.Id };
 
-    public static ApplicationUser[] Explorers => [Explorer, SecondExplorer];
+    public static ApplicationUser[] Explorers => [Explorer, SecondExplorer, ThirdExplorer];
 
-    public static object[] All => [Explorer, ExplorerRole, SecondExplorer, SecondExplorerRole, Administrator, AdministratorRole];
+    public static object[] All => [Explorer, ExplorerRole, SecondExplorer, SecondExplorerRole, ThirdExplorer, ThirdExplorerRole, Administrator, AdministratorRole];
 }
