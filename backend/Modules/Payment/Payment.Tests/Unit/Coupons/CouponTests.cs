@@ -77,7 +77,7 @@ public class CouponTests
 
         var discount = coupon.DiscountOn([ItemOf(pricierTourOfTheOwner), ItemOf(boundTour)], [pricierTourOfTheOwner, boundTour], []);
 
-        discount.Should().Be(new CouponDiscount(boundTour.EntityId, boundTour.Name, 100));
+        discount.Should().Be(new CouponDiscount(coupon.Code, boundTour.EntityId, boundTour.Name, 100));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class CouponTests
             [cheaperTourOfTheOwner, tourOfAnotherAuthor, pricierTourOfTheOwner],
             []);
 
-        discount.Should().Be(new CouponDiscount(pricierTourOfTheOwner.EntityId, pricierTourOfTheOwner.Name, 300));
+        discount.Should().Be(new CouponDiscount(coupon.Code, pricierTourOfTheOwner.EntityId, pricierTourOfTheOwner.Name, 300));
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class CouponTests
 
         var discount = coupon.DiscountOn([ItemOf(tourWithoutProduct), ItemOf(tourOfTheOwner)], [tourOfTheOwner], []);
 
-        discount.Should().Be(new CouponDiscount(tourOfTheOwner.EntityId, tourOfTheOwner.Name, 100));
+        discount.Should().Be(new CouponDiscount(coupon.Code, tourOfTheOwner.EntityId, tourOfTheOwner.Name, 100));
     }
 
     [Theory]

@@ -30,11 +30,9 @@ public sealed class CartCheckout
             .ToHashSet();
         var items = PricedToday(cartItems, activeDiscounts);
 
-        CouponDiscount? couponDiscount = null;
-        if (coupon is not null)
+        var couponDiscount = ApplyCoupon(coupon, items, products, now);
+        if (couponDiscount is not null)
         {
-            coupon.EnsureValidOn(DateOnly.FromDateTime(now));
-            couponDiscount = coupon.DiscountOn(items, products, []);
             // A tour bought with a coupon is a reduced-price purchase, like one bought at a discount.
             reducedPriceTourIds.Add(couponDiscount.EntityId);
         }
@@ -52,7 +50,23 @@ public sealed class CartCheckout
             wallet.Purchase(items, couponDiscount, giftCard.Id, giftCardDiscount);
         }
 
-        return Tokens(cart.BuyerId, items, giftCardDiscount, reducedPriceTourIds, coupon, couponDiscount);
+        return Tokens(cart.BuyerId, items, giftCardDiscount, reducedPriceTourIds, couponDiscount);
+    }
+
+    // The coupon discounts one tour at its price of the day.
+    private static CouponDiscount? ApplyCoupon(
+        Coupon? coupon,
+        IReadOnlyList<OrderItem> items,
+        IReadOnlyList<Product> products,
+        DateTime now)
+    {
+        if (coupon is null)
+        {
+            return null;
+        }
+
+        coupon.EnsureValidOn(DateOnly.FromDateTime(now));
+        return coupon.DiscountOn(items, products, []);
     }
 
     // The gift card pays the items in cart order until its discount is used up, so each purchase
@@ -64,7 +78,6 @@ public sealed class CartCheckout
         IReadOnlyList<OrderItem> items,
         int giftCardDiscount,
         IReadOnlySet<Guid> reducedPriceTourIds,
-        Coupon? coupon,
         CouponDiscount? couponDiscount)
     {
         var tokens = new List<TourPurchaseToken>();
@@ -82,8 +95,7 @@ public sealed class CartCheckout
                 item.Price,
                 giftCardAmount,
                 reducedPriceTourIds.Contains(item.EntityId),
-                isCouponTour ? coupon!.Code : null,
-                isCouponTour ? couponDiscount!.Amount : null));
+                isCouponTour ? couponDiscount : null));
         }
         return tokens;
     }
