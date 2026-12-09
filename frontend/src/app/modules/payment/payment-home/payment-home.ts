@@ -19,7 +19,7 @@ import { Auth } from '../../../core/auth/auth';
         <p><a routerLink="/payment/coupons">Coupons</a></p>
         <p><a routerLink="/payment/discounts">Discounts</a></p>
         <p><a routerLink="/payment/sales">On sale</a></p>
-        <p><a routerLink="/payment/sales-analytics">Sales of my tours</a></p>
+        <p><a routerLink="/payment/sales-analytics">Earnings from my tours</a></p>
       }
     </div>
   `,
