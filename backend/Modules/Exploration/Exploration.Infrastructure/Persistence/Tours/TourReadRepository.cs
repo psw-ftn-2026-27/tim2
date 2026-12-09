@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Exploration.Application.KeyPointAuthoring;
+using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
@@ -23,9 +24,10 @@ internal sealed class TourReadRepository : ITourReadRepository
         _dbContext = dbContext;
     }
 
-    public Task<List<TourDto>> GetByAuthorAsync(Guid authorId)
+    // Reading the tours with their session counts lives in its own class, next to this one.
+    public Task<List<AuthoredTourDto>> GetByAuthorAsync(Guid authorId)
     {
-        return ProjectToDtos(_dbContext.Tours.Where(tour => tour.AuthorId == authorId)).ToListAsync();
+        return AuthoredTourReader.ReadAsync(_dbContext, authorId);
     }
 
     public async Task<PageResult<TourDto>> GetPublishedAsync(TourSearchDto search, int page, int pageSize)

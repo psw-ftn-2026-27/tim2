@@ -32,6 +32,24 @@ export interface TourDto {
   discountedPrice: number | null;
 }
 
+export interface AuthoredTourDto {
+  id: string;
+  authorId: string;
+  name: string;
+  description: string;
+  difficulty: TourDifficulty;
+  tags: string[];
+  status: TourStatus;
+  publishedAt: string | null;
+  transportTimes: TransportTimeDto[];
+  recommendedGroupSize: RecommendedGroupSizeDto | null;
+  price: number;
+  archivedAt: string | null;
+  lengthKm: number | null;
+  totalSessions: number | null;
+  completionRate: number | null;
+}
+
 export type SortDirection = 'None' | 'Ascending' | 'Descending';
 
 export interface TourSearchDto {

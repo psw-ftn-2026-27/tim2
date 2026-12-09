@@ -15,6 +15,7 @@ import { TreasureHuntList } from './treasure-hunt-management/treasure-hunt-list/
 import { CreateTreasureHunt } from './treasure-hunt-management/create-treasure-hunt/create-treasure-hunt';
 import { TreasureHuntDetails } from './treasure-hunt-management/treasure-hunt-details/treasure-hunt-details';
 import { SolveTreasureHunt } from './treasure-hunt-solving/solve-treasure-hunt/solve-treasure-hunt';
+import { Leaderboard } from './treasure-hunt-leaderboard/leaderboard/leaderboard';
 import { XpHistoryList } from './xp-history/xp-history-list/xp-history-list';
 import { PersonalGoalList } from './personal-goals/personal-goal-list/personal-goal-list';
 import { PersonalGoalHistory } from './personal-goals/personal-goal-history/personal-goal-history';
@@ -30,6 +31,7 @@ export const gamesRoutes: Routes = [
   { path: 'challenges/location/:id', component: LocationChallengeDetails },
   { path: 'treasure-hunts', component: TreasureHuntList },
   { path: 'treasure-hunts/create', component: CreateTreasureHunt },
+  { path: 'treasure-hunts/:id/leaderboard', component: Leaderboard },
   { path: 'treasure-hunts/:id', component: TreasureHuntDetails },
   { path: 'play', component: NearbyChallengeList },
   { path: 'play/quiz/:id', component: SolveQuiz },

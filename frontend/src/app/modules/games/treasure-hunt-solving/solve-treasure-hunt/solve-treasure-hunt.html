@@ -155,6 +155,7 @@
 
           <section class="card stack">
             <p>Elapsed: {{ formatDuration(current.elapsedMinutes ?? 0) }}</p>
+            <p><a [routerLink]="['/games/treasure-hunts', current.treasureHuntId, 'leaderboard']">Leaderboard</a></p>
             @if (current.deadlineAt !== null) {
               <p>Solve the next challenge by {{ formatTime(current.deadlineAt) }}</p>
             }
@@ -175,6 +176,7 @@
             <h2>Treasure hunt completed</h2>
             <p>Duration: {{ formatDuration(current.elapsedMinutes ?? 0) }}</p>
             <p>Earned: <span class="amount">{{ current.awardedXp }} XP</span></p>
+            <p><a [routerLink]="['/games/treasure-hunts', current.treasureHuntId, 'leaderboard']">Leaderboard</a></p>
             <p><a routerLink="/games/play">Back to play</a></p>
           </section>
         }
@@ -184,6 +186,7 @@
           }
           <p>{{ current.description }}</p>
           <p class="meta">{{ current.challengeCount }} challenges, solved in order</p>
+          <p><a [routerLink]="['/games/treasure-hunts', current.treasureHuntId, 'leaderboard']">Leaderboard</a></p>
 
           @if (error()) {
             <p class="error">{{ error() }}</p>

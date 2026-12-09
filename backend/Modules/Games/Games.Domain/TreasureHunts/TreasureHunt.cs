@@ -89,6 +89,12 @@ public sealed class TreasureHunt : AggregateRoot
         Status = TreasureHuntStatus.Archived;
     }
 
+    // A draft is not visible to players yet, so its leaderboard is not available either.
+    public bool IsLeaderboardAvailable()
+    {
+        return Status != TreasureHuntStatus.Draft;
+    }
+
     // The treasure hunt starts with its quiz, so the player must stand inside the quiz range.
     public void EnsureCanBeStartedFrom(Location position)
     {

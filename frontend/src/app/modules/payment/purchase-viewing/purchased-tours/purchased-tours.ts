@@ -1,6 +1,8 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { PurchasedTourDto } from '../../api/payment-api-types';
@@ -9,12 +11,13 @@ import { PurchaseViewing } from '../purchase-viewing';
 const pageSize = 20;
 
 @Component({
-  imports: [RouterLink],
+  imports: [LoginRequired, RouterLink],
   selector: 'app-purchased-tours',
   styleUrl: './purchased-tours.scss',
   templateUrl: './purchased-tours.html',
 })
 export class PurchasedTours {
+  protected readonly auth = inject(Auth);
   private readonly purchaseViewing = inject(PurchaseViewing);
 
   protected readonly page = signal(1);
