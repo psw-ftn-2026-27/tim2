@@ -91,22 +91,7 @@
             <p class="error">Could not load your review.</p>
           } @else {
             @if (review.value(); as mine) {
-              <p>Rating: {{ mine.rating }} / 5</p>
-              <p>{{ mine.comment }}</p>
-              @if (mine.imageUrls.length > 0) {
-                <ul class="review-images">
-                  @for (url of mine.imageUrls; track $index) {
-                    <li><img class="thumbnail" [src]="url" alt="Review image" /></li>
-                  }
-                </ul>
-              }
-              <p class="meta">Written: {{ formatTime(mine.createdAt) }}</p>
-              @if (mine.lastModifiedAt; as modified) {
-                <p class="meta">Last edited: {{ formatTime(modified) }}</p>
-              }
-              <p class="meta">
-                Tour completed when written: {{ mine.completionPercentage.toFixed(0) }}%
-              </p>
+              <app-my-review-card [review]="mine" />
             }
 
             @if (reviewFormOpen()) {
@@ -161,7 +146,7 @@
                   <button
                     class="button button--primary"
                     type="submit"
-                    [disabled]="!reviewForm().valid() || reviewSaving()"
+                    [disabled]="!reviewForm().valid() || reviewSaving() || imagePending()"
                   >
                     Save
                   </button>
@@ -188,6 +173,34 @@
           }
         </section>
       }
+
+      <section class="card stack">
+        <h2>Tour reviews</h2>
+
+        <div class="field">
+          <label for="review-sort">Sort reviews</label>
+          <select id="review-sort" [formField]="reviewSortForm.order" (change)="backToFirstReviewPage()">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="highest">Highest rating</option>
+            <option value="lowest">Lowest rating</option>
+          </select>
+        </div>
+
+        <app-tour-reviews
+          [statistics]="reviewStatistics.value() ?? null"
+          [statisticsLoading]="reviewStatistics.isLoading()"
+          [statisticsFailed]="reviewStatistics.error() !== undefined"
+          [reviews]="reviews.value() ?? null"
+          [reviewsLoading]="reviews.isLoading()"
+          [reviewsFailed]="reviews.error() !== undefined"
+          [page]="reviewPage()"
+          [isFirstPage]="isFirstReviewPage()"
+          [isLastPage]="isLastReviewPage()"
+          (previousPage)="previousReviewPage()"
+          (nextPage)="nextReviewPage()"
+        />
+      </section>
 
       <h2>Key points</h2>
 

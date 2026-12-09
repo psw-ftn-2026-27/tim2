@@ -6,8 +6,8 @@ namespace Exploration.Domain.TourReviews;
 // together, so a valid rating (P6) and a non-empty comment are checked once, here.
 public sealed record ReviewContent
 {
-    private const int MinRating = 1;
-    private const int MaxRating = 5;
+    public const int MinRating = 1;
+    public const int MaxRating = 5;
 
     public int Rating { get; private init; }
     public string Comment { get; private init; }

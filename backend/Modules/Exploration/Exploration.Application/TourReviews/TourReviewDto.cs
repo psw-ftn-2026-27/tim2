@@ -1,4 +1,4 @@
-namespace Exploration.Application.TourReviewing;
+namespace Exploration.Application.TourReviews;
 
 public sealed record TourReviewDto(
     Guid Id,
@@ -7,4 +7,5 @@ public sealed record TourReviewDto(
     List<string> ImageUrls,
     DateTime CreatedAt,
     DateTime? LastModifiedAt,
-    double CompletionPercentage);
+    double CompletionPercentage,
+    int ReviewNumber);

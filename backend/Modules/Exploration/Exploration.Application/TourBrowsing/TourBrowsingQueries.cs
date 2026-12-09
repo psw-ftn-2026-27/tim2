@@ -1,3 +1,4 @@
+using Exploration.Application.TourReviews;
 using Exploration.Application.Tours;
 using Exploration.Domain.Locations;
 using Exploration.Domain.TourLocationSearchRecords;
@@ -13,11 +14,14 @@ public sealed class TourBrowsingQueries
     private const int FeaturedTourCount = 3;
 
     private readonly ITourReadRepository _tourReadRepository;
+    private readonly ITourReviewReadRepository _reviewReadRepository;
     private readonly IPaymentApi _paymentApi;
 
-    public TourBrowsingQueries(ITourReadRepository tourReadRepository, IPaymentApi paymentApi)
+    public TourBrowsingQueries(ITourReadRepository tourReadRepository, ITourReviewReadRepository reviewReadRepository,
+        IPaymentApi paymentApi)
     {
         _tourReadRepository = tourReadRepository;
+        _reviewReadRepository = reviewReadRepository;
         _paymentApi = paymentApi;
     }
 
@@ -61,9 +65,43 @@ public sealed class TourBrowsingQueries
         return _tourReadRepository.GetFeaturedAsync(FeaturedTourCount);
     }
 
-    // A draft is never open. The author opens their published tour without asking Payment; everyone else
-    // opens a published tour, and an archived one only after purchasing it.
     public async Task<TourDetailsDto> GetTourDetailsAsync(Guid tourId, Guid userId)
+    {
+        var (isPurchased, isOwnTour) = await EnsureCanOpenAsync(tourId, userId);
+
+        var details = await _tourReadRepository.GetDetailsAsync(tourId, isPurchased, isOwnTour);
+        if (details is null)
+        {
+            throw new NotFoundException($"Tour {tourId} does not exist.");
+        }
+
+        var discounts = await GetDiscountsAsync([new ProductPrice(details.Id, details.Price)]);
+        return discounts.TryGetValue(details.Id, out var discount)
+            ? details with { DiscountPercent = discount.Percent, DiscountedPrice = discount.DiscountedPrice }
+            : details;
+    }
+
+    public async Task<TourReviewStatisticsDto> GetTourReviewStatisticsAsync(Guid tourId, Guid userId)
+    {
+        await EnsureCanOpenAsync(tourId, userId);
+
+        return await _reviewReadRepository.GetStatisticsAsync(tourId);
+    }
+
+    public async Task<PageResult<TourReviewDto>> GetTourReviewsAsync(Guid tourId, Guid userId, TourReviewSortDto sort, int page, int pageSize)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        await EnsureCanOpenAsync(tourId, userId);
+
+        return await _reviewReadRepository.GetByTourAsync(tourId, sort, page, pageSize);
+    }
+
+    // A draft is never open. The author opens their published tour without asking Payment; everyone else
+    // opens a published tour, and an archived one only after purchasing it. The tour details and its reviews
+    // are open to the same users.
+    private async Task<(bool IsPurchased, bool IsOwnTour)> EnsureCanOpenAsync(Guid tourId, Guid userId)
     {
         var access = await _tourReadRepository.GetAccessAsync(tourId);
         if (access is null || access.Status == TourStatus.Draft)
@@ -83,16 +121,7 @@ public sealed class TourBrowsingQueries
             throw new NotFoundException($"Tour {tourId} does not exist.");
         }
 
-        var details = await _tourReadRepository.GetDetailsAsync(tourId, isPurchased, isOwnTour);
-        if (details is null)
-        {
-            throw new NotFoundException($"Tour {tourId} does not exist.");
-        }
-
-        var discounts = await GetDiscountsAsync([new ProductPrice(details.Id, details.Price)]);
-        return discounts.TryGetValue(details.Id, out var discount)
-            ? details with { DiscountPercent = discount.Percent, DiscountedPrice = discount.DiscountedPrice }
-            : details;
+        return (isPurchased, isOwnTour);
     }
 
     // Payment knows which tours are on discount today and what they cost after it; one call covers a

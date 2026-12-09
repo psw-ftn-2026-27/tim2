@@ -321,4 +321,23 @@ export interface TourReviewDto {
   createdAt: string;
   lastModifiedAt: string | null;
   completionPercentage: number;
+  reviewNumber: number;
+}
+
+export type TourReviewSortField = 'CreatedAt' | 'Rating';
+
+export interface TourReviewSortDto {
+  sortBy: TourReviewSortField;
+  direction: SortDirection;
+}
+
+export interface TourRatingCountDto {
+  rating: number;
+  count: number;
+}
+
+export interface TourReviewStatisticsDto {
+  averageRating: number | null;
+  totalCount: number;
+  ratingCounts: TourRatingCountDto[];
 }

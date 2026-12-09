@@ -1,0 +1,18 @@
+<div class="stack">
+  <p>Rating: {{ review().rating }} / 5</p>
+  <p>{{ review().comment }}</p>
+  @if (review().imageUrls.length > 0) {
+    <ul class="review-images">
+      @for (url of review().imageUrls; track $index) {
+        <li><img class="thumbnail" [src]="url" alt="Review image" /></li>
+      }
+    </ul>
+  }
+  <p class="meta">Written: {{ formatTime(review().createdAt) }}</p>
+  @if (review().lastModifiedAt; as modified) {
+    <p class="meta">Last edited: {{ formatTime(modified) }}</p>
+  }
+  <p class="meta">
+    Tour completed when written: {{ review().completionPercentage.toFixed(0) }}%
+  </p>
+</div>
