@@ -1,6 +1,8 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { UserWalletDto } from '../../api/payment-api-types';
@@ -10,12 +12,13 @@ import { WalletFunding } from '../wallet-funding';
 const pageSize = 20;
 
 @Component({
-  imports: [DepositForm, RouterLink],
+  imports: [DepositForm, LoginRequired, RouterLink],
   selector: 'app-user-wallets',
   styleUrl: './user-wallets.scss',
   templateUrl: './user-wallets.html',
 })
 export class UserWallets {
+  protected readonly auth = inject(Auth);
   private readonly walletFunding = inject(WalletFunding);
 
   protected readonly page = signal(1);

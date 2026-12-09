@@ -2,6 +2,8 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   CartDto,
@@ -12,12 +14,13 @@ import {
 import { Shopping } from '../shopping';
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, LoginRequired, RouterLink],
   selector: 'app-cart',
   styleUrl: './cart.scss',
   templateUrl: './cart.html',
 })
 export class Cart {
+  protected readonly auth = inject(Auth);
   private readonly shopping = inject(Shopping);
 
   protected readonly cart = httpResource<CartDto>(() => '/api/payment/shopping/cart');
