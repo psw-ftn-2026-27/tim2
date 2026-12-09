@@ -28,6 +28,8 @@ export interface TourDto {
   price: number;
   archivedAt: string | null;
   lengthKm: number | null;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export type SortDirection = 'None' | 'Ascending' | 'Descending';
@@ -84,6 +86,8 @@ export interface LocatedTourDto {
   markerLatitude: number;
   markerLongitude: number;
   lengthKm: number | null;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export interface CreateTourDto {
@@ -167,6 +171,8 @@ export interface TourDetailsDto {
   keyPoints: TourDetailsKeyPointDto[];
   isPurchased: boolean;
   isOwnTour: boolean;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export type TourSessionStatus = 'Active' | 'Completed' | 'Abandoned';
@@ -239,4 +245,20 @@ export interface SurveyAnswerDto {
   latitude: number;
   longitude: number;
   transport: TransportMode | null;
+}
+
+export interface TourReviewDataDto {
+  rating: number;
+  comment: string;
+  imageUrls: string[];
+}
+
+export interface TourReviewDto {
+  id: string;
+  rating: number;
+  comment: string;
+  imageUrls: string[];
+  createdAt: string;
+  lastModifiedAt: string | null;
+  completionPercentage: number;
 }

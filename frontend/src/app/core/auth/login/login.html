@@ -1,6 +1,10 @@
 <div class="card stack form-page form-page--sm">
   <h1>Log in</h1>
 
+  @if (sessionExpired) {
+    <p class="error">Your session has expired. Please log in again.</p>
+  }
+
   <form class="stack" (submit)="submit($event)">
     <div class="field">
       <label for="email">Email</label>

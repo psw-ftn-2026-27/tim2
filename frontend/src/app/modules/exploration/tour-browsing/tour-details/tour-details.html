@@ -19,6 +19,12 @@
 
       @if (current.price === 0) {
         <p class="meta">Price: FREE</p>
+      } @else if (current.discountedPrice !== null) {
+        <p class="meta row">
+          Price: <s>{{ current.price }} EC</s>
+          <span class="amount">{{ current.discountedPrice }} EC</span>
+          <span class="badge">-{{ current.discountPercent }}%</span>
+        </p>
       } @else {
         <p class="meta">Price: <span class="amount">{{ current.price }} EC</span></p>
       }
@@ -69,6 +75,104 @@
         }
       }
     </section>
+
+    @if (current.isPurchased) {
+      <section class="card stack">
+        <h2>My review</h2>
+
+        @if (review.isLoading()) {
+          <p>Loading your review...</p>
+        } @else if (review.error()) {
+          <p class="error">Could not load your review.</p>
+        } @else {
+          @if (review.value(); as mine) {
+            <p>Rating: {{ mine.rating }} / 5</p>
+            <p>{{ mine.comment }}</p>
+            @if (mine.imageUrls.length > 0) {
+              <ul class="review-images">
+                @for (url of mine.imageUrls; track $index) {
+                  <li><img class="thumbnail" [src]="url" alt="Review image" /></li>
+                }
+              </ul>
+            }
+            <p class="meta">Written: {{ formatTime(mine.createdAt) }}</p>
+            @if (mine.lastModifiedAt; as modified) {
+              <p class="meta">Last edited: {{ formatTime(modified) }}</p>
+            }
+            <p class="meta">Tour completed when written: {{ mine.completionPercentage.toFixed(0) }}%</p>
+          }
+
+          @if (reviewFormOpen()) {
+            <form class="stack" (submit)="saveReview($event)">
+              <div class="field">
+                <label for="rating">Rating, from 1 to 5</label>
+                <input id="rating" type="number" [formField]="reviewForm.rating" />
+                @if (reviewForm.rating().touched()) {
+                  @for (message of reviewForm.rating().errors(); track $index) {
+                    <p class="error">{{ message.message }}</p>
+                  }
+                }
+              </div>
+
+              <div class="field">
+                <label for="comment">Comment</label>
+                <textarea id="comment" rows="4" [formField]="reviewForm.comment"></textarea>
+                @if (reviewForm.comment().touched()) {
+                  @for (message of reviewForm.comment().errors(); track $index) {
+                    <p class="error">{{ message.message }}</p>
+                  }
+                }
+              </div>
+
+              <div class="field">
+                <span>Images (optional), added one at a time</span>
+                @if (reviewForm.imageUrls().value().length > 0) {
+                  <ul class="review-images">
+                    @for (url of reviewForm.imageUrls().value(); track $index) {
+                      <li class="stack">
+                        <img class="thumbnail" [src]="url" alt="Review image" />
+                        <button class="button button--danger" type="button" (click)="removeImage($index)">
+                          Remove
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+                <app-image-upload
+                  [pending]="imagePending()"
+                  [error]="imageError()"
+                  [uploadedUrl]="uploadedUrl()"
+                  (upload)="uploadImage($event)"
+                />
+              </div>
+
+              <div class="row">
+                <button
+                  class="button button--primary"
+                  type="submit"
+                  [disabled]="!reviewForm().valid() || reviewSaving()"
+                >
+                  Save
+                </button>
+                <button class="button" type="button" (click)="cancelReviewForm()">Cancel</button>
+              </div>
+
+              @if (reviewError()) {
+                <p class="error">{{ reviewError() }}</p>
+              }
+            </form>
+          } @else {
+            <div class="row">
+              @if (review.value()) {
+                <button class="button" type="button" (click)="openReviewForm()">Edit review</button>
+              } @else {
+                <button class="button" type="button" (click)="openReviewForm()">Write a review</button>
+              }
+            </div>
+          }
+        }
+      </section>
+    }
 
     <h2>Key points</h2>
 

@@ -2,12 +2,13 @@ import { httpResource } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { PageResult } from '../../../../shared/api/page-result';
 import { BlogDto } from '../../api/social-api-types';
 import { BlogCard } from '../blog-card/blog-card';
 
 @Component({
-  imports: [BlogCard, RouterLink],
+  imports: [BlogCard, LoginRequired, RouterLink],
   selector: 'app-blog-list',
   styleUrl: './blog-list.scss',
   templateUrl: './blog-list.html',

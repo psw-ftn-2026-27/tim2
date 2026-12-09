@@ -3,6 +3,7 @@ using Exploration.Domain.Tours;
 
 namespace Exploration.Application.TourBrowsing;
 
+// DiscountPercent and DiscountedPrice come from Payment and are null while the tour is not on discount.
 public sealed record TourDetailsDto(
     Guid Id,
     string Name,
@@ -15,4 +16,6 @@ public sealed record TourDetailsDto(
     List<TransportTimeDto> TransportTimes,
     List<TourDetailsKeyPointDto> KeyPoints,
     bool IsPurchased,
-    bool IsOwnTour);
+    bool IsOwnTour,
+    int? DiscountPercent,
+    int? DiscountedPrice);
