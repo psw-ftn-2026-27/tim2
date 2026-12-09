@@ -1,13 +1,45 @@
 <div class="stack">
   <header class="page-header">
     <h1>Notifications</h1>
-    <button class="button" type="button" [disabled]="pending()" (click)="markAllAsRead()">
-      Mark all as read
-    </button>
+    <div class="row">
+      <button class="button" type="button" [disabled]="pending()" (click)="markAllAsRead()">
+        Mark all as read
+      </button>
+      <button class="button" type="button" (click)="toggleSettings()">Settings</button>
+    </div>
   </header>
 
   @if (error()) {
     <p class="error">{{ error() }}</p>
+  }
+
+  @if (settingsOpen()) {
+    <section class="card stack">
+      <h2>Notification settings</h2>
+
+      @if (settingsError()) {
+        <p class="error">{{ settingsError() }}</p>
+      }
+
+      @if (settings.isLoading()) {
+        <p>Loading your notification settings...</p>
+      } @else if (settings.error()) {
+        <p class="error">Could not load your notification settings. Log in and try again.</p>
+      } @else {
+        @for (setting of settings.value() ?? []; track setting.type) {
+          <label class="row">
+            <input
+              type="checkbox"
+              role="switch"
+              [checked]="setting.isTurnedOn"
+              [disabled]="settingsPending()"
+              (change)="toggleType(setting)"
+            />
+            {{ typeLabel(setting.type) }}
+          </label>
+        }
+      }
+    </section>
   }
 
   @if (notifications.isLoading()) {
