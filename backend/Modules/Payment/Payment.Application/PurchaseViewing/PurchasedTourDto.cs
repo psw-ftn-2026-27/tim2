@@ -1,5 +1,6 @@
 namespace Payment.Application.PurchaseViewing;
 
+// CouponCode and CouponDiscount are null when no coupon discounted the tour.
 public sealed record PurchasedTourDto(
     Guid TourId,
     string Name,
@@ -9,4 +10,6 @@ public sealed record PurchasedTourDto(
     DateTime RefundDeadline,
     DateTime? RefundedAt,
     bool IsReducedPrice,
-    bool IsStarted);
+    bool IsStarted,
+    string? CouponCode,
+    int? CouponDiscount);

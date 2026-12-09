@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
+using Payment.Application.CartPricing;
 using Payment.Application.CartPurchasing;
 using Payment.Application.CouponManagement;
 using Payment.Application.Coupons;
@@ -69,6 +70,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<WalletFundingQueries>();
         services.AddScoped<ShoppingService>();
         services.AddScoped<ShoppingQueries>();
+        services.AddScoped<CartPricingQueries>();
         services.AddScoped<CartPurchasingService>();
         services.AddScoped<PurchaseViewingQueries>();
         services.AddScoped<PurchaseRefundingService>();

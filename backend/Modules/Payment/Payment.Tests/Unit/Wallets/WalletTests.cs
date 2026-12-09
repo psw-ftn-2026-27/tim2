@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Payment.Domain.Coupons;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.Wallets;
 using Shared.Domain.Exceptions;
@@ -86,7 +87,7 @@ public class WalletTests
         var balanceBefore = wallet.Balance();
         List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 51)];
 
-        var purchase = () => wallet.Purchase(items);
+        var purchase = () => wallet.Purchase(items, null);
 
         purchase.Should().Throw<DomainException>();
         wallet.Balance().Should().Be(balanceBefore);
@@ -99,7 +100,7 @@ public class WalletTests
         var balanceBefore = wallet.Balance();
         List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 50)];
 
-        wallet.Purchase(items);
+        wallet.Purchase(items, null);
 
         wallet.Transactions.Select(transaction => (transaction.EntityId, transaction.Name, transaction.Amount)).Should()
             .Contain(items.Select(item => ((Guid?)item.EntityId, (string?)item.Name, -item.Price)));
@@ -113,7 +114,7 @@ public class WalletTests
         var balanceBefore = wallet.Balance();
         List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
 
-        var purchase = () => wallet.Purchase(items, Guid.NewGuid(), 49);
+        var purchase = () => wallet.Purchase(items, null, Guid.NewGuid(), 49);
 
         purchase.Should().Throw<DomainException>();
         wallet.Balance().Should().Be(balanceBefore);
@@ -129,7 +130,7 @@ public class WalletTests
         var balanceBefore = wallet.Balance();
         List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
 
-        var purchase = () => wallet.Purchase(items, Guid.NewGuid(), discount);
+        var purchase = () => wallet.Purchase(items, null, Guid.NewGuid(), discount);
 
         purchase.Should().Throw<DomainException>();
         wallet.Balance().Should().Be(balanceBefore);
@@ -154,9 +155,49 @@ public class WalletTests
         var balanceBefore = wallet.Balance();
         List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
 
-        wallet.Purchase(items, Guid.NewGuid(), 60);
+        wallet.Purchase(items, null, Guid.NewGuid(), 60);
 
         wallet.Balance().Should().Be(balanceBefore - 140);
+    }
+
+    [Fact]
+    public void Purchase_with_a_negative_coupon_discount_is_rejected_and_the_balance_stays_the_same()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        var tour = new OrderItem(Guid.NewGuid(), "Tura", 100);
+
+        var purchase = () => wallet.Purchase([tour], new CouponDiscount(tour.EntityId, tour.Name, -1));
+
+        purchase.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
+    }
+
+    [Fact]
+    public void Purchase_with_a_coupon_discount_above_the_price_of_its_tour_is_rejected_and_the_balance_stays_the_same()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        var tour = new OrderItem(Guid.NewGuid(), "Tura", 100);
+        var otherTour = new OrderItem(Guid.NewGuid(), "Druga tura", 50);
+
+        var purchase = () => wallet.Purchase([tour, otherTour], new CouponDiscount(tour.EntityId, tour.Name, 101));
+
+        purchase.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
+    }
+
+    [Fact]
+    public void Purchase_with_a_coupon_discount_for_a_tour_that_is_not_in_the_purchase_is_rejected_and_the_balance_stays_the_same()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        var tour = new OrderItem(Guid.NewGuid(), "Tura", 100);
+
+        var purchase = () => wallet.Purchase([tour], new CouponDiscount(Guid.NewGuid(), "Tura van korpe", 10));
+
+        purchase.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
     }
 
     [Fact]
