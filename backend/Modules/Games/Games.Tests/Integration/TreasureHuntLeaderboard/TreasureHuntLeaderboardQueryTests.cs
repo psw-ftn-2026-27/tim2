@@ -34,7 +34,7 @@ public class TreasureHuntLeaderboardQueryTests : BaseIntegrationTest
             Math.Abs((pair.First.CompletedAt - pair.Second.CompletedAt!.Value).TotalMilliseconds) < 1);
     }
 
-    // The emails are the ones IdentityReseed puts into the identity schema; ThirdExplorer is not there.
+    // The emails are the ones IdentityReseed puts into the identity schema; SeventhExplorer is not there.
     [Fact]
     public async Task Each_player_is_shown_by_a_masked_email_or_as_unknown_and_only_the_rows_of_the_current_player_are_marked()
     {
@@ -43,7 +43,8 @@ public class TreasureHuntLeaderboardQueryTests : BaseIntegrationTest
         var maskedEmails = new Dictionary<Guid, string>
         {
             [WellKnownUsers.Explorer] = "e***@test.com",
-            [WellKnownUsers.SecondExplorer] = "s***@test.com"
+            [WellKnownUsers.SecondExplorer] = "s***@test.com",
+            [WellKnownUsers.ThirdExplorer] = "t***@test.com"
         };
         var expected = TreasureHuntAttemptSeed.All
             .Where(attempt => attempt.TreasureHuntId == treasureHunt.Id && attempt.Status == TreasureHuntAttemptStatus.Completed)
