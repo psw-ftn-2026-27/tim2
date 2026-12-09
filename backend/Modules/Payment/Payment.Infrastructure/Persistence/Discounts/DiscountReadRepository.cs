@@ -44,7 +44,8 @@ internal sealed class DiscountReadRepository : IDiscountReadRepository
     // lasts at most two weeks, so the active ones stay few.
     public async Task<List<ActiveDiscountDto>> GetActiveAsync(DateOnly today)
     {
-        var discounts = await ActiveOn(today)
+        var discounts = await _dbContext.Discounts
+            .ActiveOn(today)
             .AsNoTracking()
             .Select(discount => new { discount.Percent, discount.Products })
             .ToListAsync();
@@ -57,18 +58,10 @@ internal sealed class DiscountReadRepository : IDiscountReadRepository
     // A product is in at most one discount at a time, because overlapping discounts are rejected.
     public Task<ActiveDiscountDto?> GetActiveForProductAsync(Guid productEntityId, DateOnly today)
     {
-        return ActiveOn(today)
+        return _dbContext.Discounts
+            .ActiveOn(today)
             .Where(discount => discount.Products.Any(product => product.ProductEntityId == productEntityId))
             .Select(discount => new ActiveDiscountDto(productEntityId, discount.Percent))
             .FirstOrDefaultAsync();
-    }
-
-    // The same condition as Discount.Status(today) == Active, written so the database filters the rows:
-    // started, not yet over, and not ended early on or before today.
-    private IQueryable<Discount> ActiveOn(DateOnly today)
-    {
-        return _dbContext.Discounts
-            .Where(discount => discount.Period.StartsOn <= today && today <= discount.Period.EndsOn
-                && (discount.EndedOn == null || today < discount.EndedOn));
     }
 }
