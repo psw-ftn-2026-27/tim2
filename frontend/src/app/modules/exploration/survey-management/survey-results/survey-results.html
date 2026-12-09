@@ -5,118 +5,122 @@
     <h1>Survey results</h1>
   </header>
 
-  @if (results.isLoading()) {
-    <p>Loading the results...</p>
-  } @else if (results.error()) {
-    <p class="error">Could not load the results. Log in and try again.</p>
-  } @else if (results.value(); as current) {
-    <p>{{ current.name }}: {{ current.answerCount }} answers</p>
+  @if (auth.isLoggedIn()) {
+    @if (results.isLoading()) {
+      <p>Loading the results...</p>
+    } @else if (results.error()) {
+      <p class="error">Could not load the results. Log in and try again.</p>
+    } @else if (results.value(); as current) {
+      <p>{{ current.name }}: {{ current.answerCount }} answers</p>
 
-    @if (current.answerCount === 0) {
-      <p>This survey has no answers yet.</p>
-    } @else {
-      <section class="stack">
-        <h2>Difficulty</h2>
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">Difficulty</th>
-              <th scope="col">Votes</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (vote of current.difficultyVotes; track vote.difficulty) {
+      @if (current.answerCount === 0) {
+        <p>This survey has no answers yet.</p>
+      } @else {
+        <section class="stack">
+          <h2>Difficulty</h2>
+          <table class="table">
+            <thead>
               <tr>
-                <td>{{ vote.difficulty }}</td>
-                <td>{{ vote.voteCount }}</td>
+                <th scope="col">Difficulty</th>
+                <th scope="col">Votes</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </section>
+            </thead>
+            <tbody>
+              @for (vote of current.difficultyVotes; track vote.difficulty) {
+                <tr>
+                  <td>{{ vote.difficulty }}</td>
+                  <td>{{ vote.voteCount }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
 
-      <section class="stack">
-        <h2>Tags</h2>
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">Tag</th>
-              <th scope="col">Votes</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (vote of current.tagVotes; track vote.tag) {
+        <section class="stack">
+          <h2>Tags</h2>
+          <table class="table">
+            <thead>
               <tr>
-                <td>{{ vote.tag }}</td>
-                <td>{{ vote.voteCount }}</td>
+                <th scope="col">Tag</th>
+                <th scope="col">Votes</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </section>
+            </thead>
+            <tbody>
+              @for (vote of current.tagVotes; track vote.tag) {
+                <tr>
+                  <td>{{ vote.tag }}</td>
+                  <td>{{ vote.voteCount }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
 
-      <section class="stack">
-        <h2>Transport</h2>
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">Transport</th>
-              <th scope="col">Answers</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (count of current.transportCounts; track count.transport) {
+        <section class="stack">
+          <h2>Transport</h2>
+          <table class="table">
+            <thead>
               <tr>
-                <td>{{ count.transport }}</td>
-                <td>{{ count.answerCount }}</td>
+                <th scope="col">Transport</th>
+                <th scope="col">Answers</th>
               </tr>
-            }
-            <tr>
-              <td>Without transport</td>
-              <td>{{ current.withoutTransportCount }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section class="stack">
-        <h2>Locations</h2>
-        @if (current.mostWantedArea; as area) {
-          <p>
-            Most wanted area: {{ area.answerCount }} answers within
-            {{ area.radiusInMeters / 1000 }} km
-          </p>
-        }
-        <app-map [locations]="answerLocations()" [circle]="mostWantedArea()" />
-      </section>
-
-      <section class="stack">
-        <h2>Answers</h2>
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">Difficulty</th>
-              <th scope="col">Tags</th>
-              <th scope="col">Transport</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (answer of current.answers; track $index) {
+            </thead>
+            <tbody>
+              @for (count of current.transportCounts; track count.transport) {
+                <tr>
+                  <td>{{ count.transport }}</td>
+                  <td>{{ count.answerCount }}</td>
+                </tr>
+              }
               <tr>
-                <td>{{ answer.difficulties.join(', ') }}</td>
-                <td>{{ answer.tags.join(', ') }}</td>
-                <td>
-                  @if (answer.transport) {
-                    {{ answer.transport }}
-                  } @else {
-                    <span class="meta">none</span>
-                  }
-                </td>
+                <td>Without transport</td>
+                <td>{{ current.withoutTransportCount }}</td>
               </tr>
-            }
-          </tbody>
-        </table>
-      </section>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="stack">
+          <h2>Locations</h2>
+          @if (current.mostWantedArea; as area) {
+            <p>
+              Most wanted area: {{ area.answerCount }} answers within
+              {{ area.radiusInMeters / 1000 }} km
+            </p>
+          }
+          <app-map [locations]="answerLocations()" [circle]="mostWantedArea()" />
+        </section>
+
+        <section class="stack">
+          <h2>Answers</h2>
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Difficulty</th>
+                <th scope="col">Tags</th>
+                <th scope="col">Transport</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (answer of current.answers; track $index) {
+                <tr>
+                  <td>{{ answer.difficulties.join(', ') }}</td>
+                  <td>{{ answer.tags.join(', ') }}</td>
+                  <td>
+                    @if (answer.transport) {
+                      {{ answer.transport }}
+                    } @else {
+                      <span class="meta">none</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
     }
+  } @else {
+    <app-login-required />
   }
 </div>

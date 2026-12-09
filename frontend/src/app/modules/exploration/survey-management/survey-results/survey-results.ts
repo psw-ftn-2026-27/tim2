@@ -1,16 +1,20 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MapCircle, MapLocation, MapView } from '../../../../shared/map/map';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { SurveyResultsDto } from '../../api/exploration-api-types';
 
 @Component({
-  imports: [MapView, RouterLink],
+  imports: [LoginRequired, MapView, RouterLink],
   selector: 'app-survey-results',
   styleUrl: './survey-results.scss',
   templateUrl: './survey-results.html',
 })
 export class SurveyResults {
+  protected readonly auth = inject(Auth);
+
   readonly id = input.required<string>();
 
   protected readonly results = httpResource<SurveyResultsDto>(
