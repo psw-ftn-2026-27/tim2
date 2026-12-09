@@ -36,8 +36,9 @@ frontend/src/
     core/                    auth (state, interceptor, login, register), home,
                              map-demo (live example of shared/map for the team),
                              my-position (sets the explorer's simulated position),
-                             notifications (the user's notifications page and the
-                             unread count shown in the header),
+                             notifications (the user's notifications page, the
+                             unread count shown in the header, and the live
+                             connection that delivers new notifications),
                              app.routes.ts                                    [platform]
     shared/
       util/
@@ -152,9 +153,18 @@ construct means adding a lesson, so treat it as a platform decision.
   otherwise the file could be uploaded for the wrong item. The same component releases the
   chosen file's browser address in the `onCleanup` of an `effect()`, when a new file is
   chosen or the component is destroyed, so a presentational component still injects
-  nothing. Page-scoped state, including its read resources, lives in the page.
+  nothing. Two more one-off effects serve live notifications in `core/notifications`. In
+  `NotificationConnection` the token drives the connection to the server's hub, which lives
+  outside the component tree: a login opens one, a logout closes it. The notifications page
+  reloads its list when the service's `listChanges` count grows, because a notification
+  that arrives live, or is opened from the strip under the header, is not in the list it
+  already loaded. That connection is the one use of `@microsoft/signalr`, only in
+  `notification-connection.ts`.
+  Page-scoped state, including its read resources, lives in the page.
   State that outlives a page lives in a service holding signals, `providedIn: 'root'`.
-- Timers: a page that repeats a command on a fixed interval uses a plain `setInterval`,
+- Timers: the one `setTimeout` hides the strip of a new notification after 8 seconds in
+  `NotificationConnection`; a new notification or Dismiss clears it with `clearTimeout`.
+  A page that repeats a command on a fixed interval uses a plain `setInterval`,
   never RxJS `interval` and never `effect()`. It stops the timer through `DestroyRef`,
   taken with `inject()` like any dependency, and registers `onDestroy` in a constructor
   without parameters, right after starting the timer, so the start and the stop sit
