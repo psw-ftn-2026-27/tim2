@@ -52,7 +52,7 @@ public sealed class GiftCardGiftingService
 
         await _notificationsApi.SendAsync(
             recipient.UserId,
-            NotificationType.Payment,
+            NotificationType.GiftCard,
             "You received a gift card",
             $"You received a gift card worth {giftCard.Amount} EC.",
             "/payment/gift-cards");

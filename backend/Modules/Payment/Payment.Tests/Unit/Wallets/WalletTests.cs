@@ -167,7 +167,7 @@ public class WalletTests
         var balanceBefore = wallet.Balance();
         var tour = new OrderItem(Guid.NewGuid(), "Tura", 100);
 
-        var purchase = () => wallet.Purchase([tour], new CouponDiscount(tour.EntityId, tour.Name, -1));
+        var purchase = () => wallet.Purchase([tour], new CouponDiscount("KUPON123", tour.EntityId, tour.Name, -1));
 
         purchase.Should().Throw<DomainException>();
         wallet.Balance().Should().Be(balanceBefore);
@@ -181,7 +181,7 @@ public class WalletTests
         var tour = new OrderItem(Guid.NewGuid(), "Tura", 100);
         var otherTour = new OrderItem(Guid.NewGuid(), "Druga tura", 50);
 
-        var purchase = () => wallet.Purchase([tour, otherTour], new CouponDiscount(tour.EntityId, tour.Name, 101));
+        var purchase = () => wallet.Purchase([tour, otherTour], new CouponDiscount("KUPON123", tour.EntityId, tour.Name, 101));
 
         purchase.Should().Throw<DomainException>();
         wallet.Balance().Should().Be(balanceBefore);
@@ -194,7 +194,7 @@ public class WalletTests
         var balanceBefore = wallet.Balance();
         var tour = new OrderItem(Guid.NewGuid(), "Tura", 100);
 
-        var purchase = () => wallet.Purchase([tour], new CouponDiscount(Guid.NewGuid(), "Tura van korpe", 10));
+        var purchase = () => wallet.Purchase([tour], new CouponDiscount("KUPON123", Guid.NewGuid(), "Tura van korpe", 10));
 
         purchase.Should().Throw<DomainException>();
         wallet.Balance().Should().Be(balanceBefore);

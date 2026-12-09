@@ -53,6 +53,7 @@
                     >
                       Close
                     </button>
+                    <a class="button" [routerLink]="['/exploration/surveys', survey.id, 'results']">Results</a>
                   } @else if (survey.status === 'Closed') {
                     <button
                       class="button button--primary"
@@ -70,6 +71,7 @@
                     >
                       Delete
                     </button>
+                    <a class="button" [routerLink]="['/exploration/surveys', survey.id, 'results']">Results</a>
                   }
                 </div>
               </td>
