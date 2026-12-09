@@ -7,8 +7,9 @@ using Xunit;
 
 namespace Host.Tests.MiddlewareTests;
 
-// Two requests rarely collide in an integration test, so the mapping of a lost race is tested here,
-// with a request that fails the way the second of two simultaneous saves does.
+// Whether two simultaneous requests in an integration test collide on the concurrency token or
+// one simply finds the purchase already refunded depends on timing, so the mapping of a lost race
+// is tested here, with a request that fails the way the second of two colliding saves does.
 public class ExceptionHandlingMiddlewareTests
 {
     [Fact]
