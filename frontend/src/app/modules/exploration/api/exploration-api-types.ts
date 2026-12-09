@@ -240,3 +240,19 @@ export interface SurveyAnswerDto {
   longitude: number;
   transport: TransportMode | null;
 }
+
+export interface TourReviewDataDto {
+  rating: number;
+  comment: string;
+  imageUrls: string[];
+}
+
+export interface TourReviewDto {
+  id: string;
+  rating: number;
+  comment: string;
+  imageUrls: string[];
+  createdAt: string;
+  lastModifiedAt: string | null;
+  completionPercentage: number;
+}
