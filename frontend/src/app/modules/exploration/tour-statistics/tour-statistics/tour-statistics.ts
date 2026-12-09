@@ -1,5 +1,5 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MapLocation, MapView } from '../../../../shared/map/map';
 import { TourStatisticsDto } from '../../api/exploration-api-types';
@@ -11,14 +11,18 @@ import {
   KeyPointStatisticsTable,
   formatPercentage,
 } from '../key-point-statistics-table/key-point-statistics-table';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 @Component({
-  imports: [KeyPointStatisticsDetails, KeyPointStatisticsTable, MapView, RouterLink],
+  imports: [KeyPointStatisticsDetails, KeyPointStatisticsTable, LoginRequired, MapView, RouterLink],
   selector: 'app-tour-statistics',
   styleUrl: './tour-statistics.scss',
   templateUrl: './tour-statistics.html',
 })
 export class TourStatistics {
+  protected readonly auth = inject(Auth);
+
   readonly id = input.required<string>();
 
   protected readonly statistics = httpResource<TourStatisticsDto>(

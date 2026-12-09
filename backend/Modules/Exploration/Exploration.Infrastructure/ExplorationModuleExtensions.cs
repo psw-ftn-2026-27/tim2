@@ -3,6 +3,7 @@ using Exploration.Application.KeyPointAuthoring;
 using Exploration.Application.SurveyAnswering;
 using Exploration.Application.SurveyAnswers;
 using Exploration.Application.SurveyManagement;
+using Exploration.Application.SurveyResults;
 using Exploration.Application.Surveys;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
@@ -18,6 +19,7 @@ using Exploration.Application.TourSessions;
 using Exploration.Application.TourStatistics;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
+using Exploration.Domain.SurveyAnswers;
 using Exploration.Domain.TourReviews;
 using Exploration.Domain.TourSessions;
 using Exploration.Infrastructure.Persistence;
@@ -73,6 +75,7 @@ public static class ExplorationModuleExtensions
     {
         services.AddScoped<TourStarting>();
         services.AddScoped<KeyPointArrival>();
+        services.AddScoped<SurveyResultsCalculator>();
         services.AddScoped<TourReviewWriting>();
         services.AddScoped<TourAuthoringService>();
         services.AddScoped<TourPublishingService>();
@@ -95,6 +98,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourStatisticsQueries>();
         services.AddScoped<SurveyManagementQueries>();
         services.AddScoped<SurveyAnsweringQueries>();
+        services.AddScoped<SurveyResultsQueries>();
         services.AddScoped<TourReviewingQueries>();
     }
 }

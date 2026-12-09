@@ -20,6 +20,9 @@ custom properties, never to a hex value.
 | `--color-accent-hover` | `#1a4554` | hover of the above | — |
 | `--color-danger` | `#733e24` | delete, archive, cancel, errors | 8.6:1 |
 | `--color-highlight` | `#733e24` | money (EC) and points (XP) | 8.6:1 |
+| `--color-map-low` | `#9a2f2f` | map pin with `tone: 'low'` | 7.4:1 |
+| `--color-map-medium` | `#7a5a00` | map pin with `tone: 'medium'` | 6.4:1 |
+| `--color-map-high` | `#2e6b3f` | map pin with `tone: 'high'` | 6.4:1 |
 
 `--color-danger` and `--color-highlight` share a value but not a meaning: pick the token
 by what the element means, so either can change later without touching the other.
@@ -104,7 +107,8 @@ A page whose content is one form is a centred card instead:
 | `.paging` | Previous / Page N / Next under a paged list. |
 | `.meta` | Small secondary text: dates, hints, "none". |
 | `.error` | An error message, from the server or from a form validator. |
-| `.map-label` | Set by `app-map` on a pin whose location has a `label`; pages never use it. |
+| `.map-label` | Set by `app-map` on a pin whose location has a `label` or a `tone`; pages never use it. |
+| `.map-label--low`, `--medium`, `--high` | Set by `app-map` on a pin with that `tone`; pages never use them. |
 
 ## Rules
 

@@ -9,6 +9,8 @@ import { MapLocation, MapView } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { TourDetailsDto, TourReviewDto } from '../../api/exploration-api-types';
 import { TourBrowsing } from '../tour-browsing';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 interface ReviewFormModel {
   rating: number | null;
@@ -25,12 +27,14 @@ const EMPTY_REVIEW: ReviewFormModel = {
 const wholeRatingError = { kind: 'wholeNumber', message: 'Rating must be a whole number.' };
 
 @Component({
-  imports: [FormField, ImageUpload, MapView, RouterLink],
+  imports: [FormField, ImageUpload, LoginRequired, MapView, RouterLink],
   selector: 'app-tour-details',
   styleUrl: './tour-details.scss',
   templateUrl: './tour-details.html',
 })
 export class TourDetails {
+  protected readonly auth = inject(Auth);
+
   private readonly tourBrowsing = inject(TourBrowsing);
   private readonly images = inject(Images);
   private readonly router = inject(Router);

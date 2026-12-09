@@ -2,6 +2,8 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   CartDto,
@@ -12,12 +14,13 @@ import {
 import { Shopping } from '../shopping';
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, LoginRequired, RouterLink],
   selector: 'app-cart',
   styleUrl: './cart.scss',
   templateUrl: './cart.html',
 })
 export class Cart {
+  protected readonly auth = inject(Auth);
   private readonly shopping = inject(Shopping);
 
   protected readonly cart = httpResource<CartDto>(() => '/api/payment/shopping/cart');
@@ -32,6 +35,21 @@ export class Cart {
   // Typing in the field changes nothing until the button is clicked again.
   private readonly appliedCouponCode = signal('');
   protected readonly hasAppliedCoupon = computed(() => this.appliedCouponCode() !== '');
+  // A code typed but not applied, still being checked, or turned away by the server would be
+  // left out of the purchase, so Buy waits until the coupon is accepted or the field is cleared.
+  // A reload of the same code keeps the accepted discount, so it does not lock Buy.
+  protected readonly hasUnappliedCouponCode = computed(() => {
+    const typedCode = this.form.couponCode().value().trim();
+    return (
+      typedCode !== '' &&
+      (typedCode !== this.appliedCouponCode() || !this.cartWithCoupon.hasValue())
+    );
+  });
+  // The hint under the field is only for a code that was typed but not applied yet.
+  protected readonly isCouponCodeNotApplied = computed(() => {
+    const typedCode = this.form.couponCode().value().trim();
+    return typedCode !== '' && typedCode !== this.appliedCouponCode();
+  });
 
   // Asks for the discount only while a code is applied.
   protected readonly cartWithCoupon = httpResource<CartWithCouponDto>(() => {

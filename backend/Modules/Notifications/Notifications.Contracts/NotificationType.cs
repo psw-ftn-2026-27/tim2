@@ -2,6 +2,8 @@ namespace Notifications.Contracts;
 
 public enum NotificationType
 {
-    Payment,
+    GiftCard,
+    WalletDeposit,
+    TourPurchase,
     Challenge
 }

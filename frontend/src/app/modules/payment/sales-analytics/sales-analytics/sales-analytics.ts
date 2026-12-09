@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import {
   FormField,
   SchemaPathTree,
@@ -9,6 +9,8 @@ import {
   required,
   validate,
 } from '@angular/forms/signals';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   DurationSalesDto,
@@ -61,12 +63,14 @@ function analyticsUrl(filter: SalesFilterModel): string {
 }
 
 @Component({
-  imports: [FormField, SalesChart],
+  imports: [FormField, LoginRequired, SalesChart],
   selector: 'app-sales-analytics',
   styleUrl: './sales-analytics.scss',
   templateUrl: './sales-analytics.html',
 })
 export class SalesAnalytics {
+  protected readonly auth = inject(Auth);
+
   private readonly model = signal<SalesFilterModel>({
     from: daysAgo(29),
     to: daysAgo(0),

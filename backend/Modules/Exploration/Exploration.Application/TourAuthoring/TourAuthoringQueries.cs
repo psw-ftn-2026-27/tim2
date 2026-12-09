@@ -11,7 +11,7 @@ public sealed class TourAuthoringQueries
         _tourReadRepository = tourReadRepository;
     }
 
-    public Task<List<TourDto>> GetByAuthorAsync(Guid authorId)
+    public Task<List<AuthoredTourDto>> GetByAuthorAsync(Guid authorId)
     {
         return _tourReadRepository.GetByAuthorAsync(authorId);
     }

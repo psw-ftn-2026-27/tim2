@@ -32,6 +32,24 @@ export interface TourDto {
   discountedPrice: number | null;
 }
 
+export interface AuthoredTourDto {
+  id: string;
+  authorId: string;
+  name: string;
+  description: string;
+  difficulty: TourDifficulty;
+  tags: string[];
+  status: TourStatus;
+  publishedAt: string | null;
+  transportTimes: TransportTimeDto[];
+  recommendedGroupSize: RecommendedGroupSizeDto | null;
+  price: number;
+  archivedAt: string | null;
+  lengthKm: number | null;
+  totalSessions: number | null;
+  completionRate: number | null;
+}
+
 export type SortDirection = 'None' | 'Ascending' | 'Descending';
 
 export interface TourSearchDto {
@@ -245,6 +263,39 @@ export interface SurveyAnswerDto {
   latitude: number;
   longitude: number;
   transport: TransportMode | null;
+}
+
+export interface DifficultyVoteDto {
+  difficulty: TourDifficulty;
+  voteCount: number;
+}
+
+export interface TagVoteDto {
+  tag: string;
+  voteCount: number;
+}
+
+export interface TransportCountDto {
+  transport: TransportMode;
+  answerCount: number;
+}
+
+export interface MostWantedAreaDto {
+  latitude: number;
+  longitude: number;
+  radiusInMeters: number;
+  answerCount: number;
+}
+
+export interface SurveyResultsDto {
+  name: string;
+  answerCount: number;
+  difficultyVotes: DifficultyVoteDto[];
+  tagVotes: TagVoteDto[];
+  transportCounts: TransportCountDto[];
+  withoutTransportCount: number;
+  mostWantedArea: MostWantedAreaDto | null;
+  answers: SurveyAnswerDto[];
 }
 
 export interface TourReviewDataDto {

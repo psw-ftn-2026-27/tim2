@@ -318,4 +318,27 @@ public class TreasureHuntTests
 
         start.Should().NotThrow();
     }
+
+    [Fact]
+    public void Draft_treasure_hunt_has_no_leaderboard_available()
+    {
+        var treasureHunt = CreateTreasureHuntIn(TreasureHuntStatus.Draft);
+
+        var isAvailable = treasureHunt.IsLeaderboardAvailable();
+
+        isAvailable.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(TreasureHuntStatus.Published)]
+    [InlineData(TreasureHuntStatus.Retired)]
+    [InlineData(TreasureHuntStatus.Archived)]
+    public void Treasure_hunt_that_is_not_a_draft_has_its_leaderboard_available(TreasureHuntStatus status)
+    {
+        var treasureHunt = CreateTreasureHuntIn(status);
+
+        var isAvailable = treasureHunt.IsLeaderboardAvailable();
+
+        isAvailable.Should().BeTrue();
+    }
 }
