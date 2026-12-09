@@ -60,9 +60,7 @@ public sealed class Coupon : AggregateRoot
     // no longer exists gets no discount. The names of the tours it applies to only fill the rejection message.
     public CouponDiscount DiscountOn(IReadOnlyList<OrderItem> items, IReadOnlyList<Product> products, IReadOnlyList<string> applicableTourNames)
     {
-        var item = items
-            .Where(item => products.Any(product => product.EntityId == item.EntityId && AppliesTo(product)))
-            .MaxBy(item => item.Price);
+        var item = ApplicableItems(items, products).MaxBy(item => item.Price);
         if (item is null && applicableTourNames.Count == 0)
         {
             throw new DomainException("The coupon does not apply to any tour in your cart.");
@@ -72,13 +70,19 @@ public sealed class Coupon : AggregateRoot
             throw new DomainException($"The coupon applies only to these tours: {string.Join(", ", applicableTourNames)}.");
         }
 
-        return new CouponDiscount(item.EntityId, item.Name, item.Price * Percent / 100);
+        return new CouponDiscount(Code, item.EntityId, item.Name, item.Price * Percent / 100);
     }
 
     // Lets the caller look up the names for the rejection message only when the coupon does not apply.
     public bool AppliesToAnyOf(IReadOnlyList<OrderItem> items, IReadOnlyList<Product> products)
     {
-        return items.Any(item => products.Any(product => product.EntityId == item.EntityId && AppliesTo(product)));
+        return ApplicableItems(items, products).Any();
+    }
+
+    // The items whose product the coupon applies to; an item whose product no longer exists gets none.
+    private IEnumerable<OrderItem> ApplicableItems(IReadOnlyList<OrderItem> items, IReadOnlyList<Product> products)
+    {
+        return items.Where(item => products.Any(product => product.EntityId == item.EntityId && AppliesTo(product)));
     }
 
     private bool AppliesTo(Product product)

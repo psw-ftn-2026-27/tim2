@@ -4,14 +4,18 @@ import { RouterLink } from '@angular/router';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { SurveyDto } from '../../api/exploration-api-types';
 import { SurveyManagement } from '../survey-management';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 @Component({
-  imports: [RouterLink],
+  imports: [LoginRequired, RouterLink],
   selector: 'app-my-surveys',
   styleUrl: './my-surveys.scss',
   templateUrl: './my-surveys.html',
 })
 export class MySurveys {
+  protected readonly auth = inject(Auth);
+
   private readonly surveyManagement = inject(SurveyManagement);
 
   protected readonly surveys = httpResource<SurveyDto[]>(() => '/api/exploration/surveys/mine');

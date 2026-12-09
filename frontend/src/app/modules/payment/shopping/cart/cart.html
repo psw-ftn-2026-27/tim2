@@ -62,6 +62,9 @@
       <div class="field">
         <label for="couponCode">Coupon code</label>
         <input id="couponCode" type="text" [formField]="form.couponCode" />
+        @if (isCouponCodeNotApplied()) {
+          <p class="meta">Apply the coupon or clear the field.</p>
+        }
       </div>
       <div class="row">
         <button
@@ -83,6 +86,7 @@
         <p>Applying the coupon...</p>
       } @else if (couponError()) {
         <p class="error">{{ couponError() }}</p>
+        <p class="meta">Clear the field to buy without the coupon.</p>
       } @else if (cartWithCoupon.value(); as withCoupon) {
         <p>
           Coupon: <span class="amount">−{{ withCoupon.discount }} EC</span> on
@@ -129,7 +133,7 @@
         <button
           class="button button--primary"
           type="button"
-          [disabled]="pending() || isEmpty()"
+          [disabled]="pending() || isEmpty() || hasUnappliedCouponCode()"
           (click)="purchase()"
         >
           Buy

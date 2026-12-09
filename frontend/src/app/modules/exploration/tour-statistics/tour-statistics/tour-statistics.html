@@ -1,67 +1,71 @@
 <div class="stack">
   <p><a routerLink="/exploration/mine">Back to my tours</a></p>
 
-  @if (statistics.isLoading()) {
-    <p>Loading the statistics...</p>
-  } @else if (notFound()) {
-    <p class="error">Tour not found.</p>
-  } @else if (statistics.error()) {
-    <p class="error">Could not load the statistics of this tour.</p>
-  } @else if (statistics.value(); as current) {
-    <header class="page-header">
-      <h1>Statistics: {{ current.tourName }}</h1>
-    </header>
+  @if (auth.isLoggedIn()) {
+    @if (statistics.isLoading()) {
+      <p>Loading the statistics...</p>
+    } @else if (notFound()) {
+      <p class="error">Tour not found.</p>
+    } @else if (statistics.error()) {
+      <p class="error">Could not load the statistics of this tour.</p>
+    } @else if (statistics.value(); as current) {
+      <header class="page-header">
+        <h1>Statistics: {{ current.tourName }}</h1>
+      </header>
 
-    <section class="grid">
-      <div class="card">
-        <p class="meta">Started sessions</p>
-        <p class="figure">{{ current.startedCount }}</p>
-      </div>
-      <div class="card">
-        <p class="meta">Completed sessions</p>
-        <p class="figure">{{ current.completedCount }}</p>
-      </div>
-      <div class="card">
-        <p class="meta">Abandoned sessions</p>
-        <p class="figure">{{ current.abandonedCount }}</p>
-      </div>
-      <div class="card">
-        <p class="meta">Active sessions</p>
-        <p class="figure">{{ current.activeCount }}</p>
-      </div>
-      <div class="card">
-        <p class="meta">Average completed session</p>
-        @if (averageCompletion(); as averageCompletion) {
-          <p class="figure">{{ averageCompletion }}</p>
-        } @else {
-          <p class="meta">Not enough data yet.</p>
+      <section class="grid">
+        <div class="card">
+          <p class="meta">Started sessions</p>
+          <p class="figure">{{ current.startedCount }}</p>
+        </div>
+        <div class="card">
+          <p class="meta">Completed sessions</p>
+          <p class="figure">{{ current.completedCount }}</p>
+        </div>
+        <div class="card">
+          <p class="meta">Abandoned sessions</p>
+          <p class="figure">{{ current.abandonedCount }}</p>
+        </div>
+        <div class="card">
+          <p class="meta">Active sessions</p>
+          <p class="figure">{{ current.activeCount }}</p>
+        </div>
+        <div class="card">
+          <p class="meta">Average completed session</p>
+          @if (averageCompletion(); as averageCompletion) {
+            <p class="figure">{{ averageCompletion }}</p>
+          } @else {
+            <p class="meta">Not enough data yet.</p>
+          }
+        </div>
+        <div class="card">
+          <p class="meta">Abandoned before the first key point</p>
+          <p class="figure">{{ current.abandonedBeforeFirstKeyPointCount }}</p>
+        </div>
+      </section>
+
+      <section class="stack">
+        <h2>Map</h2>
+        <app-map [locations]="keyPointLocations()" />
+      </section>
+
+      <section class="stack">
+        <h2>Key points</h2>
+        <app-key-point-statistics-table
+          [keyPoints]="current.keyPoints"
+          [selectedKeyPointId]="selectedKeyPointId()"
+          (selected)="selectedKeyPointId.set($event)"
+        />
+        @if (noAbandonmentPoint()) {
+          <p class="meta">No session was abandoned after a key point.</p>
         }
-      </div>
-      <div class="card">
-        <p class="meta">Abandoned before the first key point</p>
-        <p class="figure">{{ current.abandonedBeforeFirstKeyPointCount }}</p>
-      </div>
-    </section>
+      </section>
 
-    <section class="stack">
-      <h2>Map</h2>
-      <app-map [locations]="keyPointLocations()" />
-    </section>
-
-    <section class="stack">
-      <h2>Key points</h2>
-      <app-key-point-statistics-table
-        [keyPoints]="current.keyPoints"
-        [selectedKeyPointId]="selectedKeyPointId()"
-        (selected)="selectedKeyPointId.set($event)"
-      />
-      @if (noAbandonmentPoint()) {
-        <p class="meta">No session was abandoned after a key point.</p>
+      @if (selectedKeyPoint(); as keyPoint) {
+        <app-key-point-statistics-details [keyPoint]="keyPoint" />
       }
-    </section>
-
-    @if (selectedKeyPoint(); as keyPoint) {
-      <app-key-point-statistics-details [keyPoint]="keyPoint" />
     }
+  } @else {
+    <app-login-required />
   }
 </div>

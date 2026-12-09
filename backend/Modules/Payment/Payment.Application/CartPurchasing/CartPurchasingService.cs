@@ -61,7 +61,10 @@ public sealed class CartPurchasingService
 
         var giftCard = await GetGiftCardAsync(buyerId, dto.GiftCardId);
         var coupon = await GetCouponAsync(dto.CouponCode);
-        var products = await _productRepository.GetByEntityIdsAsync(cart.Items.Select(item => item.EntityId).ToList());
+        // The products tell whom a coupon applies to, so they are needed only with a coupon.
+        var products = coupon is null
+            ? []
+            : await _productRepository.GetByEntityIdsAsync(cart.Items.Select(item => item.EntityId).ToList());
         var publishedTourIds = await GetPublishedTourIdsAsync(cart);
         var activeDiscounts = await _discountRepository.GetActiveAsync(DiscountCalendar.Today());
         var wallet = await _walletRepository.GetByUserIdAsync(buyerId);
