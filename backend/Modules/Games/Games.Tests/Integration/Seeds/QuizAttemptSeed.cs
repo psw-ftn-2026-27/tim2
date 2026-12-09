@@ -60,10 +60,10 @@ internal static class QuizAttemptSeed
             QuizSeed.PublishedSynagogue.Questions.Count,
             new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc));
 
-        // The XP history player is not one of WellKnownUsers, so these attempts change nothing other tests read.
+        // The XP history player is FourthExplorer, whom no other seed refers to, so these attempts change nothing other tests read.
         XpHistoryPlayersSynagogueSolvedWithOneOfOne = new(
             QuizSeed.PublishedSynagogue.Id,
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             QuizSeed.PublishedSynagogue.Questions.Count,
             new DateTime(2026, 11, 20, 10, 0, 0, DateTimeKind.Utc));
         XpHistoryPlayersSynagogueSolvedWithOneOfOne.RecordAnswer(
@@ -73,7 +73,7 @@ internal static class QuizAttemptSeed
         // Every answer is wrong, so the solved attempt earned 0 XP.
         XpHistoryPlayersDanubeParkSolvedWithNoneOfThree = new(
             QuizSeed.PublishedDanubePark.Id,
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             QuizSeed.PublishedDanubePark.Questions.Count,
             new DateTime(2026, 11, 21, 9, 0, 0, DateTimeKind.Utc));
         XpHistoryPlayersDanubeParkSolvedWithNoneOfThree.RecordAnswer(
@@ -89,7 +89,7 @@ internal static class QuizAttemptSeed
         // Its quiz carried 50 XP and was deleted afterwards, so no seeded quiz has this ID.
         XpHistoryPlayersDeletedQuizSolvedWithOneOfOne = new(
             Guid.Parse("00000000-0000-0000-0000-0000000000c1"),
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             1,
             new DateTime(2026, 11, 18, 11, 0, 0, DateTimeKind.Utc));
         XpHistoryPlayersDeletedQuizSolvedWithOneOfOne.RecordAnswer(

@@ -48,7 +48,7 @@ internal static class SocialChallengeRunSeed
         // Solved by the XP history player and two other players before the challenge was archived.
         MarketVisitSolvedWithXpHistoryPlayer = new(
             SocialChallengeSeed.ArchivedMarketVisit.Id,
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             new DateTime(2026, 11, 9, 8, 0, 0, DateTimeKind.Utc),
             new DateTime(2026, 11, 9, 9, 30, 0, DateTimeKind.Utc));
         MarketVisitSolvedWithXpHistoryPlayer.Join(Guid.Parse("00000000-0000-0000-0000-0000000000b2"), new DateTime(2026, 11, 9, 8, 1, 0, DateTimeKind.Utc));

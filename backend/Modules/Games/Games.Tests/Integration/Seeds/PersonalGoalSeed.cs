@@ -1,4 +1,5 @@
 using Games.Domain.PersonalGoals;
+using Shared.Tests;
 
 namespace Games.Tests.Integration.Seeds;
 
@@ -22,7 +23,7 @@ internal static class PersonalGoalSeed
     {
         // Set before every gain of the XP history player, so its progress is the player's whole XP history.
         XpHistoryPlayersCollectXpSetBeforeAllGains = new(
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             GoalType.CollectXp,
             5000,
             DateTime.UtcNow.Date.AddDays(30),
@@ -30,7 +31,7 @@ internal static class PersonalGoalSeed
 
         // Set after the first round of the courtyard and the cathedral were solved, so only the second round counts.
         XpHistoryPlayersLocationChallengesSetAfterTheCathedral = new(
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             GoalType.SolveLocationChallenges,
             10,
             DateTime.UtcNow.Date.AddDays(20),
@@ -38,7 +39,7 @@ internal static class PersonalGoalSeed
 
         // The synagogue quiz solved on 20 November reached the target value of one quiz.
         XpHistoryPlayersQuizzesCompletedByTheSynagogueQuiz = new(
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             GoalType.SolveQuizzes,
             1,
             DateTime.UtcNow.Date.AddDays(30),
@@ -46,7 +47,7 @@ internal static class PersonalGoalSeed
 
         // Only the market visit run counts towards it, so it was not completed before its deadline passed.
         XpHistoryPlayersSocialChallengesExpiredAtTheEndOfNovember = new(
-            Guid.Parse("00000000-0000-0000-0000-0000000000b1"),
+            WellKnownUsers.FourthExplorer,
             GoalType.SolveSocialChallenges,
             5,
             new DateTime(2026, 11, 30, 23, 0, 0, DateTimeKind.Utc),
