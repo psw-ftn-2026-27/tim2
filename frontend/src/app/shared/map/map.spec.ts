@@ -216,7 +216,7 @@ describe('MapView', () => {
     });
 
     it('colours the pin of a location with a tone and keeps its label', async () => {
-      await show([{ ...FORTRESS, label: '1', tone: 'high' }, { ...SQUARE, tone: 'low' }], false);
+      await show([{ ...FORTRESS, label: '1', tone: 'high' }, { ...SQUARE, label: '2', tone: 'low' }], false);
 
       expect(count('.map-label--high')).toBe(1);
       expect(count('.map-label--low')).toBe(1);

@@ -321,8 +321,9 @@ assigned to the platform team, and misalignment is an accepted learning experien
   To colour pins, give a location a `tone`: `'low'`, `'medium'` or `'high'`, a closed set
   whose colours are the tokens `--color-map-low`, `--color-map-medium` and
   `--color-map-high`. A location without `tone` keeps the ordinary pin. The colour is never
-  the only sign: a toned location also carries a `label` or a `name` that says what the
-  colour means, such as the percentage it stands for.
+  the only sign: a toned location always carries a `label` written on the pin, such as its
+  order number, because a `name` shows only when the mouse is over the pin; the `name` says
+  what the colour means, such as the percentage it stands for.
 
   To react to a click on a pin, give each location an `id` and listen to
   `locationClicked`, which emits the same `MapLocation` object the page passed, `id`

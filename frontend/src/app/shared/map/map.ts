@@ -11,7 +11,8 @@ export interface MapLocation {
   name?: string;
   // A short mark written on the pin itself, such as "S" or "1", so pins can be told apart.
   label?: string;
-  // Colours the pin. The colour is never the only sign: give the pin a label or a name as well.
+  // Colours the pin. The colour is never the only sign: a toned pin always has a label written on it,
+  // and its name says what the colour means.
   tone?: MapTone;
   // Lets the page tell which of its locations was clicked; the map only passes it back.
   id?: string;
