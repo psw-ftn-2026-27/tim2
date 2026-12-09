@@ -278,6 +278,7 @@ export interface SurveyResultsDto {
   withoutTransportCount: number;
   mostWantedArea: MostWantedAreaDto | null;
   answers: SurveyAnswerDto[];
+}
 
 export interface TourReviewDataDto {
   rating: number;
