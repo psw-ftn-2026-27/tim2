@@ -72,6 +72,11 @@
                 <a class="button" [routerLink]="['/exploration/mine', tour.id, 'key-points']">
                   Key points
                 </a>
+                @if (tour.status !== 'Draft') {
+                  <a class="button" [routerLink]="['/exploration/mine', tour.id, 'statistics']">
+                    Statistics
+                  </a>
+                }
                 <button class="button" type="button" (click)="select(tour.id)">Add time</button>
                 @if (tour.status === 'Draft') {
                   <button class="button" type="button" (click)="selectGroupSize(tour)">

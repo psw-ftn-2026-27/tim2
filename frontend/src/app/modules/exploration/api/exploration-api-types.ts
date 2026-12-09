@@ -189,6 +189,29 @@ export interface TourProgressDto {
   completedKeyPoints: CompletedKeyPointDto[];
 }
 
+export interface TourStatisticsKeyPointDto {
+  id: string;
+  order: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  arrivalCount: number;
+  arrivalPercentage: number | null;
+  averageSecondsFromPreviousKeyPoint: number | null;
+  isMostCommonAbandonmentPoint: boolean;
+}
+
+export interface TourStatisticsDto {
+  tourName: string;
+  startedCount: number;
+  completedCount: number;
+  abandonedCount: number;
+  activeCount: number;
+  averageCompletionSeconds: number | null;
+  abandonedBeforeFirstKeyPointCount: number;
+  keyPoints: TourStatisticsKeyPointDto[];
+}
+
 export type SurveyStatus = 'Draft' | 'Published' | 'Closed';
 
 export interface SurveyDto {
@@ -201,4 +224,19 @@ export interface SurveyDto {
 export interface CreateSurveyDto {
   name: string;
   description: string;
+}
+
+export interface PublishedSurveyDto {
+  id: string;
+  name: string;
+  description: string;
+  isAnswered: boolean;
+}
+
+export interface SurveyAnswerDto {
+  difficulties: TourDifficulty[];
+  tags: string[];
+  latitude: number;
+  longitude: number;
+  transport: TransportMode | null;
 }
