@@ -1,6 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Identity.Tests.Integration.Seeds;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Notifications.Application.Notifications;
 using Notifications.Infrastructure.Persistence;
 using Notifications.Tests.Integration.Seeds;
 using Payment.Tests.Integration.Seeds;
@@ -9,7 +13,16 @@ using Xunit;
 
 namespace Notifications.Tests.Integration;
 
-public sealed class NotificationsApiFactory : ExplorerApiFactory;
+public sealed class NotificationsApiFactory : ExplorerApiFactory
+{
+    public FakeNotificationDelivery Delivery { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services => services.AddSingleton<INotificationDelivery>(Delivery));
+    }
+}
 
 [CollectionDefinition("Integration")]
 public sealed class IntegrationCollection : ICollectionFixture<NotificationsApiFactory>;

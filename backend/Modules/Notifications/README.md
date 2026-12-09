@@ -12,7 +12,7 @@ Projekat `Notifications.Contracts` sadrži interfejs `INotificationsApi` sa jedn
 Task SendAsync(Guid recipientId, NotificationType type, string title, string text, string? link);
 ```
 
-Komanda pravi novu, nepročitanu notifikaciju za korisnika `recipientId`. Modul koji šalje ne zna kako se notifikacija isporučuje: korisnik je vidi na stranici `/notifications` i kao broj na bedžu u zaglavlju, kada sledeći put otvori ili osveži aplikaciju.
+Komanda pravi i čuva novu, nepročitanu notifikaciju za korisnika `recipientId`. Modul koji šalje ne zna kako se notifikacija isporučuje: ako je korisnik prijavljen, notifikacija mu odmah stiže uživo i broj na bedžu u zaglavlju se uvećava, a u svakom slučaju je vidi na stranici `/notifications` i kada sledeći put otvori ili osveži aplikaciju.
 
 Enum `NotificationType` iz kontrakta je zatvoren spisak tipova platforme: `Payment` (uplata u novčanik, poklon kartica, kupljena tura) i `Challenge` (društveni izazov).
 
@@ -47,7 +47,7 @@ Notifikacija se čuva u sopstvenoj transakciji modula Notifications, a ne u tran
 - Link je adresa stranice unutar aplikacije i mora da počinje sa `/`, na primer `/payment/gift-cards`. Puna adresa (`https://...`) ili adresa bez početne kose crte se odbija.
 - Tip mora biti jedan od tipova iz enuma `NotificationType`.
 
-Notifikacija koja ne poštuje ova pravila se odbija izuzetkom `DomainException`, pa akcija koja ju je izazvala vraća grešku 400 na stranici modula pošiljaoca. Zato poziv napišite tako da su naslov i tekst uvek popunjeni, a link uvek ispravan.
+Notifikacija koja ne poštuje ova pravila se odbija izuzetkom `DomainException`. Greška se zapisuje kao Error u izlaz servera, a akcija modula pošiljaoca i dalje uspeva, jer neuspela notifikacija nikada ne obara akciju koja ju je izazvala. Zato tokom razvoja pratite izlaz servera i napišite poziv tako da su naslov i tekst uvek popunjeni, a link uvek ispravan.
 
 Ako objekat na koji link vodi kasnije više ne postoji, o tome brine stranica tog objekta, a ne notifikacija.
 
