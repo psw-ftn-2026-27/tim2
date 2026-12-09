@@ -1,8 +1,10 @@
 using FluentAssertions;
+using Payment.Domain.Discounts;
 using Payment.Domain.GiftCards;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.Wallets;
+using Shared.Domain.Exceptions;
 using Shared.Tests;
 using Xunit;
 
@@ -20,7 +22,7 @@ public class CartCheckoutTests
         var giftCard = new GiftCard(WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer, 50, "Poklon", DateTime.UtcNow);
         var now = DateTime.UtcNow;
 
-        var tokens = new CartCheckout().Checkout(cart, wallet, [product.EntityId], giftCard, now);
+        var tokens = new CartCheckout().Checkout(cart, wallet, [product.EntityId], [], giftCard, now);
 
         tokens.Should().ContainSingle(token => token.TourId == product.EntityId);
         giftCard.CurrentStatus(now).Should().Be(GiftCardStatus.Valid);
@@ -39,9 +41,71 @@ public class CartCheckoutTests
         wallet.Deposit(WellKnownUsers.Administrator, 100);
         var giftCard = new GiftCard(WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer, 80, "Poklon", DateTime.UtcNow);
 
-        var tokens = new CartCheckout().Checkout(cart, wallet, [first.EntityId, second.EntityId], giftCard, DateTime.UtcNow);
+        var tokens = new CartCheckout().Checkout(cart, wallet, [first.EntityId, second.EntityId], [], giftCard, DateTime.UtcNow);
 
         tokens.Single(token => token.TourId == first.EntityId).GiftCardAmount.Should().Be(60);
         tokens.Single(token => token.TourId == second.EntityId).GiftCardAmount.Should().Be(20);
+    }
+
+    [Fact]
+    public void Tour_bought_at_a_discount_is_recorded_as_a_reduced_price_purchase_which_cannot_be_refunded()
+    {
+        var mountain = new Product(Guid.NewGuid(), "Uspon na Crveni čot", WellKnownUsers.SecondExplorer, 3000);
+        var gallery = new Product(Guid.NewGuid(), "Obilazak galerija", WellKnownUsers.SecondExplorer, 500);
+        var cart = new ShoppingCart(WellKnownUsers.Explorer);
+        cart.AddItem(mountain, false);
+        cart.AddItem(gallery, false);
+        var wallet = new Wallet(WellKnownUsers.Explorer);
+        wallet.Deposit(WellKnownUsers.Administrator, 5000);
+
+        var tokens = new CartCheckout().Checkout(cart, wallet, [mountain.EntityId, gallery.EntityId], [ActiveDiscount(mountain, 25)], null, DateTime.UtcNow);
+
+        var discounted = tokens.Single(token => token.TourId == mountain.EntityId);
+        discounted.IsReducedPrice.Should().BeTrue();
+        discounted.Invoking(token => token.Refund(false, DateTime.UtcNow)).Should().Throw<DomainException>();
+        tokens.Single(token => token.TourId == gallery.EntityId).IsReducedPrice.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Tour_on_an_active_discount_is_charged_and_recorded_at_its_discounted_price_while_the_others_keep_theirs()
+    {
+        var mountain = new Product(Guid.NewGuid(), "Uspon na Crveni čot", WellKnownUsers.SecondExplorer, 3000);
+        var gallery = new Product(Guid.NewGuid(), "Obilazak galerija", WellKnownUsers.SecondExplorer, 500);
+        var cart = new ShoppingCart(WellKnownUsers.Explorer);
+        cart.AddItem(mountain, false);
+        cart.AddItem(gallery, false);
+        var wallet = new Wallet(WellKnownUsers.Explorer);
+        wallet.Deposit(WellKnownUsers.Administrator, 5000);
+        var discount = ActiveDiscount(mountain, 25);
+
+        var tokens = new CartCheckout().Checkout(cart, wallet, [mountain.EntityId, gallery.EntityId], [discount], null, DateTime.UtcNow);
+
+        tokens.Select(token => (token.TourId, token.Price)).Should()
+            .BeEquivalentTo(new[] { (mountain.EntityId, discount.Apply(mountain.Price)), (gallery.EntityId, gallery.Price) });
+        wallet.Balance().Should().Be(5000 - discount.Apply(mountain.Price) - gallery.Price);
+    }
+
+    [Fact]
+    public void Gift_card_covers_the_discounted_price_and_not_the_price_before_the_discount()
+    {
+        var fortress = new Product(Guid.NewGuid(), "Podzemlje tvrđave", WellKnownUsers.SecondExplorer, GiftCard.MaxAmount);
+        var cart = new ShoppingCart(WellKnownUsers.Explorer);
+        cart.AddItem(fortress, false);
+        var wallet = new Wallet(WellKnownUsers.Explorer);
+        var giftCard = new GiftCard(WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer, fortress.Price, "Za tvrdjavu", DateTime.UtcNow);
+        var discount = ActiveDiscount(fortress, 25);
+
+        new CartCheckout().Checkout(cart, wallet, [fortress.EntityId], [discount], giftCard, DateTime.UtcNow);
+
+        wallet.Balance().Should().Be(0);
+        wallet.Transactions.Should().ContainSingle(transaction => transaction.EntityId == giftCard.Id)
+            .Which.Amount.Should().Be(discount.Apply(fortress.Price));
+    }
+
+    private static Discount ActiveDiscount(Product product, int percent)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        return new Discount(product.OwnerId, [new DiscountedProduct(product.EntityId, product.OwnerId)], percent, new DiscountPeriod(today, today.AddDays(3), today));
     }
 }
