@@ -2,12 +2,19 @@ import { Component, ElementRef, computed, effect, input, output, signal, viewChi
 import L from 'leaflet';
 import 'leaflet-routing-machine';
 
+// A closed set of pin colours; each one is a token, so a page cannot pass any colour it likes.
+export type MapTone = 'low' | 'medium' | 'high';
+
 export interface MapLocation {
   latitude: number;
   longitude: number;
   name?: string;
   // A short mark written on the pin itself, such as "S" or "1", so pins can be told apart.
   label?: string;
+  // Colours the pin. The colour is never the only sign: give the pin a label or a name as well.
+  tone?: MapTone;
+  // Lets the page tell which of its locations was clicked; the map only passes it back.
+  id?: string;
 }
 
 // An area drawn on the map, such as the place where a hidden location must be searched for.
@@ -29,13 +36,14 @@ const ROUTING_TIMEOUT_MS = 10_000;
 const PIN = new L.Icon.Default({ imagePath: 'leaflet/' });
 const LABEL_SIZE = 28;
 
-// Leaflet draws the pin outside the component, so its look is the global class .map-label.
-function labeledPin(label: string): L.DivIcon {
+// Leaflet draws the pin outside the component, so its look is the global class .map-label,
+// and a tone adds .map-label--<tone>.
+function labeledPin(label: string, tone: MapTone | undefined): L.DivIcon {
   const text = document.createElement('span');
   // textContent, not HTML, so a label is always shown as plain text.
   text.textContent = label;
   return L.divIcon({
-    className: 'map-label',
+    className: tone ? `map-label map-label--${tone}` : 'map-label',
     html: text,
     iconSize: [LABEL_SIZE, LABEL_SIZE],
     tooltipAnchor: [LABEL_SIZE / 2, 0],
@@ -60,6 +68,7 @@ export class MapView {
 
   readonly pathLength = output<number | null>();
   readonly locationPicked = output<MapLocation>();
+  readonly locationClicked = output<MapLocation>();
 
   protected readonly loadingPath = signal(false);
   protected readonly routingFailed = signal(false);
@@ -94,11 +103,15 @@ export class MapView {
 
       const circle = this.circle();
       const pins = this.locations().map((location) => {
-        const icon = location.label ? labeledPin(location.label) : PIN;
-        const pin = L.marker([location.latitude, location.longitude], { icon });
+        // The default pin is an image that cannot be coloured, so a toned pin is drawn like a labeled one.
+        const icon = location.label || location.tone ? labeledPin(location.label ?? '', location.tone) : PIN;
+        // Leaflet keeps a click on a pin from reaching the map, so it never picks a new location too.
+        const pin = L.marker([location.latitude, location.longitude], { icon, bubblingMouseEvents: false });
         if (location.name) {
           pin.bindTooltip(location.name);
         }
+        // The page gets back the object it passed, id included.
+        pin.on('click', () => this.locationClicked.emit(location));
         return pin.addTo(map);
       });
 

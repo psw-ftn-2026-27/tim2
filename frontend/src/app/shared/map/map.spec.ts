@@ -206,6 +206,63 @@ describe('MapView', () => {
     expect(label.textContent).toBe('<b>1</b>');
   });
 
+  describe('pins with a tone', () => {
+    it('draws a pin without a tone as before', async () => {
+      await show([FORTRESS, { ...SQUARE, label: '1' }], false);
+
+      expect(count('img.leaflet-marker-icon')).toBe(1);
+      expect(count('.map-label')).toBe(1);
+      expect(count('.map-label--low, .map-label--medium, .map-label--high')).toBe(0);
+    });
+
+    it('colours the pin of a location with a tone and keeps its label', async () => {
+      await show([{ ...FORTRESS, label: '1', tone: 'high' }, { ...SQUARE, tone: 'low' }], false);
+
+      expect(count('.map-label--high')).toBe(1);
+      expect(count('.map-label--low')).toBe(1);
+      expect(fixture.nativeElement.querySelector('.map-label--high').textContent).toBe('1');
+    });
+  });
+
+  describe('clicking a pin', () => {
+    const MARKED_PARK: MapLocation = { ...PARK, id: 'park', label: '2' };
+    let clicks: MapLocation[];
+    let picks: MapLocation[];
+
+    beforeEach(() => {
+      clicks = [];
+      picks = [];
+      fixture.componentInstance.locationClicked.subscribe((location) => clicks.push(location));
+      fixture.componentInstance.locationPicked.subscribe((location) => picks.push(location));
+    });
+
+    // A real click in the page, so it goes through Leaflet the way the user's click does.
+    function clickPin(): void {
+      fixture.nativeElement
+        .querySelector('.leaflet-marker-icon')
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+
+    it('reports the clicked location as the page passed it, id included', async () => {
+      await show([MARKED_PARK], false);
+
+      clickPin();
+
+      expect(clicks).toEqual([MARKED_PARK]);
+      expect(clicks[0]).toBe(MARKED_PARK);
+    });
+
+    it('does not pick a new location when a pin is clicked while pickLocation is on', async () => {
+      fixture.componentRef.setInput('pickLocation', true);
+      await show([MARKED_PARK], false);
+
+      clickPin();
+
+      expect(clicks).toEqual([MARKED_PARK]);
+      expect(picks).toEqual([]);
+    });
+  });
+
   describe('showing a circle', () => {
     const SEARCH_AREA: MapCircle = { latitude: BEACH.latitude, longitude: BEACH.longitude, radiusMeters: 800 };
     let leafletMap: L.Map;

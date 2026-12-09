@@ -317,6 +317,22 @@ assigned to the platform team, and misalignment is an accepted learning experien
   ```html
   <app-map [locations]="locations" [circle]="searchArea" />
   ```
+
+  To colour pins, give a location a `tone`: `'low'`, `'medium'` or `'high'`, a closed set
+  whose colours are the tokens `--color-map-low`, `--color-map-medium` and
+  `--color-map-high`. A location without `tone` keeps the ordinary pin. The colour is never
+  the only sign: a toned location also carries a `label` or a `name` that says what the
+  colour means, such as the percentage it stands for.
+
+  To react to a click on a pin, give each location an `id` and listen to
+  `locationClicked`, which emits the same `MapLocation` object the page passed, `id`
+  included. With `pickLocation` on, a click on an empty part of the map still emits
+  `locationPicked`, while a click on a pin emits only `locationClicked` and never picks a
+  new location. `/map-demo` shows this too:
+
+  ```html
+  <app-map [locations]="keyPoints()" (locationClicked)="selectedId.set($event.id ?? null)" />
+  ```
 - The explorer's position is simulated: until there is a mobile app, the explorer clicks
   on a map to say where they are. The server keeps exactly one position per explorer, so
   it does not matter on which page it was set. `/my-position` is the temporary place to
