@@ -10,9 +10,10 @@ internal static class PersonalGoalSeed
 {
     public static readonly PersonalGoal XpHistoryPlayersCollectXpSetBeforeAllGains;
     public static readonly PersonalGoal XpHistoryPlayersLocationChallengesSetAfterTheCathedral;
-    public static readonly PersonalGoal XpHistoryPlayersQuizzesCompletedByTheSynagogueQuiz;
+    public static readonly PersonalGoal XpHistoryPlayersQuizzesCompletedByTheDeletedQuiz;
     public static readonly PersonalGoal XpHistoryPlayersSocialChallengesExpiredAtTheEndOfNovember;
     public static readonly PersonalGoal OtherPlayersActiveCollectXp;
+    public static readonly PersonalGoal OtherPlayersTreasureHuntsExpiredInNovember;
     public static readonly PersonalGoal FullPlayersCollectXp;
     public static readonly PersonalGoal FullPlayersQuizzes;
     public static readonly PersonalGoal FullPlayersLocationChallenges;
@@ -37,8 +38,8 @@ internal static class PersonalGoalSeed
             DateTime.UtcNow.Date.AddDays(20),
             new DateTime(2026, 11, 12, 16, 0, 0, DateTimeKind.Utc));
 
-        // The synagogue quiz solved on 20 November reached the target value of one quiz.
-        XpHistoryPlayersQuizzesCompletedByTheSynagogueQuiz = new(
+        // The deleted quiz solved on 18 November, the first quiz gain after the goal was set, reached the target value of one quiz.
+        XpHistoryPlayersQuizzesCompletedByTheDeletedQuiz = new(
             WellKnownUsers.FourthExplorer,
             GoalType.SolveQuizzes,
             1,
@@ -60,6 +61,14 @@ internal static class PersonalGoalSeed
             DateTime.UtcNow.Date.AddDays(30),
             new DateTime(2026, 11, 1, 8, 0, 0, DateTimeKind.Utc));
 
+        // The other player completed no treasure hunt, so the goal expired, and the goal history player must not see it.
+        OtherPlayersTreasureHuntsExpiredInNovember = new(
+            Guid.Parse("00000000-0000-0000-0000-0000000000b2"),
+            GoalType.CompleteTreasureHunts,
+            1,
+            new DateTime(2026, 11, 25, 22, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 1, 8, 0, 0, DateTimeKind.Utc));
+
         // The full player has five active goals and no gains, so a sixth goal is refused.
         FullPlayersCollectXp = new(Guid.Parse("00000000-0000-0000-0000-0000000000d1"), GoalType.CollectXp, 500, DateTime.UtcNow.Date.AddDays(10), new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc));
         FullPlayersQuizzes = new(Guid.Parse("00000000-0000-0000-0000-0000000000d1"), GoalType.SolveQuizzes, 3, DateTime.UtcNow.Date.AddDays(10), new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc));
@@ -70,8 +79,8 @@ internal static class PersonalGoalSeed
 
     public static PersonalGoal[] All =>
     [
-        XpHistoryPlayersCollectXpSetBeforeAllGains, XpHistoryPlayersLocationChallengesSetAfterTheCathedral, XpHistoryPlayersQuizzesCompletedByTheSynagogueQuiz,
-        XpHistoryPlayersSocialChallengesExpiredAtTheEndOfNovember, OtherPlayersActiveCollectXp,
+        XpHistoryPlayersCollectXpSetBeforeAllGains, XpHistoryPlayersLocationChallengesSetAfterTheCathedral, XpHistoryPlayersQuizzesCompletedByTheDeletedQuiz,
+        XpHistoryPlayersSocialChallengesExpiredAtTheEndOfNovember, OtherPlayersActiveCollectXp, OtherPlayersTreasureHuntsExpiredInNovember,
         FullPlayersCollectXp, FullPlayersQuizzes, FullPlayersLocationChallenges, FullPlayersSocialChallenges, FullPlayersTreasureHunts
     ];
 }

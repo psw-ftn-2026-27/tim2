@@ -44,4 +44,12 @@ public sealed class PersonalGoalsController : ControllerBase
     {
         return await _goalsQueries.GetActiveAsync(User.GetUserId());
     }
+
+    [HttpGet("history")]
+    public async Task<ActionResult<PersonalGoalHistoryDto>> GetHistory(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        return await _goalsQueries.GetHistoryAsync(User.GetUserId(), page, pageSize);
+    }
 }

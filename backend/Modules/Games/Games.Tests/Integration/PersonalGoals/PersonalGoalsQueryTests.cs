@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Games.Application.PersonalGoals;
+using Games.Domain.PersonalGoals;
 using Games.Tests.Integration.Seeds;
 using Shared.Tests;
 using Xunit;
@@ -44,6 +45,83 @@ public class PersonalGoalsQueryTests : BaseIntegrationTest
         var response = await client.GetAsync("/api/games/personal-goals/active");
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    // The active goals and the expired goal of the other player are left out. The quizzes goal shows that the gains
+    // reached the calculation, because without them it would have expired too.
+    [Fact]
+    public async Task Player_sees_exactly_their_ended_goals_from_the_most_recently_ended_with_statistics_over_them()
+    {
+        var client = Factory.CreateClientFor(GoalPlayer, "explorer");
+
+        var history = await client.GetFromJsonAsync<PersonalGoalHistoryDto>("/api/games/personal-goals/history", JsonOptions);
+
+        history!.Goals.Items.Should().BeEquivalentTo(ExpectedEndedGoals(), options => options.ComparingRecordsByMembers().WithStrictOrdering());
+        history.Goals.TotalCount.Should().Be(ExpectedEndedGoals().Count);
+        history.Statistics.Single(statistics => statistics.Type == GoalType.SolveQuizzes).CompletionRate.Should().Be(1);
+        history.Statistics.Single(statistics => statistics.Type == GoalType.SolveSocialChallenges).CompletionRate.Should().Be(0);
+    }
+
+    // The statistics still count the expired social challenges goal, which is only on the first page.
+    [Fact]
+    public async Task Second_small_page_continues_the_ended_goals_and_the_statistics_and_count_cover_all_ended_goals()
+    {
+        var client = Factory.CreateClientFor(GoalPlayer, "explorer");
+
+        var history = await client.GetFromJsonAsync<PersonalGoalHistoryDto>("/api/games/personal-goals/history?page=2&pageSize=1", JsonOptions);
+
+        history!.Goals.Items.Should().BeEquivalentTo(ExpectedEndedGoals().Skip(1).Take(1), options => options.ComparingRecordsByMembers().WithStrictOrdering());
+        history.Goals.TotalCount.Should().Be(ExpectedEndedGoals().Count);
+        history.Statistics.Single(statistics => statistics.Type == GoalType.SolveQuizzes).CompletionRate.Should().Be(1);
+        history.Statistics.Single(statistics => statistics.Type == GoalType.SolveSocialChallenges).CompletionRate.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Player_without_goals_has_an_empty_history_and_statistics_without_values()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
+
+        var history = await client.GetFromJsonAsync<PersonalGoalHistoryDto>("/api/games/personal-goals/history", JsonOptions);
+
+        history!.Goals.Items.Should().BeEmpty();
+        history.Goals.TotalCount.Should().Be(0);
+        history.Statistics.Should().OnlyContain(statistics => statistics.CompletionRate == null && statistics.AverageCompletionDuration == null);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_see_a_goal_history()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync("/api/games/personal-goals/history");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_see_a_goal_history()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync("/api/games/personal-goals/history");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    // From the most recently ended: the social challenges goal ended at its deadline at the end of November, and the
+    // quizzes goal at the deleted quiz solved on 18 November, the first quiz gain after the goal was set. The synagogue
+    // quiz on 20 November counts towards the progress too.
+    private static List<EndedPersonalGoalDto> ExpectedEndedGoals()
+    {
+        var socialChallenges = PersonalGoalSeed.XpHistoryPlayersSocialChallengesExpiredAtTheEndOfNovember;
+        var quizzes = PersonalGoalSeed.XpHistoryPlayersQuizzesCompletedByTheDeletedQuiz;
+
+        return
+        [
+            new(socialChallenges.Id, socialChallenges.Type, socialChallenges.TargetValue, 1, socialChallenges.Deadline, GoalState.Expired, null),
+            new(quizzes.Id, quizzes.Type, quizzes.TargetValue, 2, quizzes.Deadline, GoalState.Completed,
+                QuizAttemptSeed.XpHistoryPlayersDeletedQuizSolvedWithOneOfOne.SolvedAt)
+        ];
     }
 
     private static List<PersonalGoalDto> ExpectedGoals()

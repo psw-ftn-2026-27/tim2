@@ -62,6 +62,29 @@ public sealed class PersonalGoal : AggregateRoot
         return now >= Deadline ? GoalState.Expired : GoalState.Active;
     }
 
+    // The only home of the completion time: a goal completed by a change was completed at the change, even when an
+    // earlier gain had already reached the target value; otherwise at the gain that reached it.
+    public DateTime? CompletionTime(GoalProgress progress)
+    {
+        return CompletedAt ?? progress.ReachedAt;
+    }
+
+    public TimeSpan? CompletionDuration(GoalProgress progress)
+    {
+        return CompletionTime(progress) - CreatedAt;
+    }
+
+    // A completed goal ended when it was completed and an expired one at its deadline; an active goal has not ended.
+    public DateTime? EndedAt(GoalProgress progress, DateTime now)
+    {
+        return StateAt(progress, now) switch
+        {
+            GoalState.Completed => CompletionTime(progress),
+            GoalState.Expired => Deadline,
+            _ => null
+        };
+    }
+
     public void Update(int targetValue, DateTime deadline, GoalProgress progress, DateTime now)
     {
         EnsureIsActive(progress, now);

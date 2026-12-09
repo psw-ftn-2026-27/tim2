@@ -99,6 +99,81 @@ public class PersonalGoalTests
         state.Should().Be(GoalState.Expired);
     }
 
+    [Fact]
+    public void Goal_completed_by_a_change_lasted_from_setting_it_to_the_change_and_not_to_the_earlier_gain()
+    {
+        var goal = CreateGoal(GoalType.SolveQuizzes, 5);
+        var gains = new List<XpGain>
+        {
+            new(XpSource.Quiz, 40, SetAt.AddHours(1)),
+            new(XpSource.Quiz, 40, SetAt.AddHours(2))
+        };
+        goal.Update(2, Deadline, goal.ProgressFrom(gains), BeforeDeadline);
+
+        var duration = goal.CompletionDuration(goal.ProgressFrom(gains));
+
+        duration.Should().Be(BeforeDeadline - SetAt);
+    }
+
+    [Fact]
+    public void Goal_completed_by_a_gain_lasted_from_setting_it_to_the_gain_that_reached_the_target_value()
+    {
+        var goal = CreateGoal(GoalType.SolveQuizzes, 1);
+        var progress = goal.ProgressFrom(
+        [
+            new XpGain(XpSource.Quiz, 40, SetAt.AddHours(3)),
+            new XpGain(XpSource.Quiz, 40, SetAt.AddHours(5))
+        ]);
+
+        var duration = goal.CompletionDuration(progress);
+
+        duration.Should().Be(TimeSpan.FromHours(3));
+    }
+
+    [Fact]
+    public void Unfinished_goal_has_no_completion_duration()
+    {
+        var goal = CreateGoal(GoalType.SolveQuizzes, 2);
+        var progress = goal.ProgressFrom([new XpGain(XpSource.Quiz, 40, SetAt.AddHours(1))]);
+
+        var duration = goal.CompletionDuration(progress);
+
+        duration.Should().BeNull();
+    }
+
+    [Fact]
+    public void Completed_goal_ended_when_it_was_completed()
+    {
+        var goal = CreateGoal(GoalType.SolveQuizzes, 1);
+        var progress = goal.ProgressFrom([new XpGain(XpSource.Quiz, 40, SetAt.AddHours(1))]);
+
+        var endedAt = goal.EndedAt(progress, AfterDeadline);
+
+        endedAt.Should().Be(SetAt.AddHours(1));
+    }
+
+    [Fact]
+    public void Expired_goal_ended_at_its_deadline()
+    {
+        var goal = CreateGoal(GoalType.SolveQuizzes, 2);
+        var progress = goal.ProgressFrom([new XpGain(XpSource.Quiz, 40, SetAt.AddHours(1))]);
+
+        var endedAt = goal.EndedAt(progress, AfterDeadline);
+
+        endedAt.Should().Be(Deadline);
+    }
+
+    [Fact]
+    public void Active_goal_has_not_ended()
+    {
+        var goal = CreateGoal(GoalType.SolveQuizzes, 2);
+        var progress = goal.ProgressFrom([new XpGain(XpSource.Quiz, 40, SetAt.AddHours(1))]);
+
+        var endedAt = goal.EndedAt(progress, BeforeDeadline);
+
+        endedAt.Should().BeNull();
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-5)]

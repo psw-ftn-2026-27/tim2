@@ -3,6 +3,7 @@ using Games.Application.QuizAttempts;
 using Games.Application.SocialChallengeRuns;
 using Games.Application.TreasureHuntAttempts;
 using Games.Domain.PersonalGoals;
+using Shared.Domain;
 
 namespace Games.Application.PersonalGoals;
 
@@ -17,6 +18,7 @@ public sealed class PersonalGoalsQueries
     private readonly ITreasureHuntAttemptRepository _treasureHuntAttemptRepository;
     private readonly XpGainCollector _gainCollector;
     private readonly GoalPlanner _planner;
+    private readonly GoalStatisticsCalculator _statisticsCalculator;
 
     public PersonalGoalsQueries(
         IPersonalGoalRepository goalRepository,
@@ -25,7 +27,8 @@ public sealed class PersonalGoalsQueries
         ISocialChallengeRunRepository socialChallengeRunRepository,
         ITreasureHuntAttemptRepository treasureHuntAttemptRepository,
         XpGainCollector gainCollector,
-        GoalPlanner planner)
+        GoalPlanner planner,
+        GoalStatisticsCalculator statisticsCalculator)
     {
         _goalRepository = goalRepository;
         _quizAttemptRepository = quizAttemptRepository;
@@ -34,6 +37,7 @@ public sealed class PersonalGoalsQueries
         _treasureHuntAttemptRepository = treasureHuntAttemptRepository;
         _gainCollector = gainCollector;
         _planner = planner;
+        _statisticsCalculator = statisticsCalculator;
     }
 
     public async Task<ActivePersonalGoalsDto> GetActiveAsync(Guid playerId)
@@ -51,6 +55,44 @@ public sealed class PersonalGoalsQueries
                 entry.Goal.Id, entry.Goal.Type, entry.Goal.TargetValue, entry.Progress.Value, entry.Goal.Deadline))
             .ToList();
         return new ActivePersonalGoalsDto(activeGoals, _planner.CanSet(playerGoals, gains, now));
+    }
+
+    // The statistics need every ended goal of the player anyway, so all goals are loaded and the page is cut in memory.
+    public async Task<PersonalGoalHistoryDto> GetHistoryAsync(Guid playerId, int page, int pageSize)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var now = DateTime.UtcNow;
+        var playerGoals = await _goalRepository.GetAllByPlayerAsync(playerId);
+        var since = playerGoals.Count == 0 ? now : playerGoals.Min(goal => goal.CreatedAt);
+        var gains = await GetGainsAsync(playerId, since);
+
+        var statistics = _statisticsCalculator.Calculate(playerGoals, gains, now)
+            .Select(typeStatistics => new GoalTypeStatisticsDto(
+                typeStatistics.Type, typeStatistics.CompletionRate, typeStatistics.AverageCompletionDuration))
+            .ToList();
+
+        var endedGoals = playerGoals
+            .Select(goal => new { Goal = goal, Progress = goal.ProgressFrom(gains) })
+            .Select(entry => new { entry.Goal, entry.Progress, EndedAt = entry.Goal.EndedAt(entry.Progress, now) })
+            .Where(entry => entry.EndedAt is not null)
+            .OrderByDescending(entry => entry.EndedAt)
+            .ToList();
+        var pageGoals = endedGoals
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(entry => new EndedPersonalGoalDto(
+                entry.Goal.Id,
+                entry.Goal.Type,
+                entry.Goal.TargetValue,
+                entry.Progress.Value,
+                entry.Goal.Deadline,
+                entry.Goal.StateAt(entry.Progress, now),
+                entry.Goal.CompletionTime(entry.Progress)))
+            .ToList();
+
+        return new PersonalGoalHistoryDto(statistics, new PageResult<EndedPersonalGoalDto>(pageGoals, endedGoals.Count));
     }
 
     private async Task<List<XpGain>> GetGainsAsync(Guid playerId, DateTime since)

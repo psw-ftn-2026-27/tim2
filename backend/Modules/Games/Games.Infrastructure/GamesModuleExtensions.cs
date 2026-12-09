@@ -96,6 +96,7 @@ public static class GamesModuleExtensions
         services.AddScoped<TreasureHuntArchiver>();
         services.AddScoped<XpGainCollector>();
         services.AddScoped<GoalPlanner>();
+        services.AddScoped<GoalStatisticsCalculator>();
         services.AddScoped<SocialChallengeManagementService>();
         services.AddScoped<SocialChallengeLifecycleService>();
         services.AddScoped<QuizManagementService>();
