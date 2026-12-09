@@ -3,14 +3,18 @@ import { FormField, form, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { SurveyManagement } from '../survey-management';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, LoginRequired, RouterLink],
   selector: 'app-create-survey',
   styleUrl: './create-survey.scss',
   templateUrl: './create-survey.html',
 })
 export class CreateSurvey {
+  protected readonly auth = inject(Auth);
+
   private readonly surveyManagement = inject(SurveyManagement);
   private readonly router = inject(Router);
 

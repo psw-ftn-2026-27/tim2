@@ -6,14 +6,18 @@ import { Analytics } from '../../../../shared/analytics/analytics';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { AuthoredTourDto, TransportMode } from '../../api/exploration-api-types';
 import { TourAuthoring } from '../tour-authoring';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, LoginRequired, RouterLink],
   selector: 'app-my-tours',
   styleUrl: './my-tours.scss',
   templateUrl: './my-tours.html',
 })
 export class MyTours {
+  protected readonly auth = inject(Auth);
+
   private readonly tourAuthoring = inject(TourAuthoring);
   private readonly analytics = inject(Analytics);
 

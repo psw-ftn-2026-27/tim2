@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using Exploration.Application.SurveyAnswering;
+using Exploration.Application.SurveyAnswers;
 using Exploration.Domain.Tours;
 using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;

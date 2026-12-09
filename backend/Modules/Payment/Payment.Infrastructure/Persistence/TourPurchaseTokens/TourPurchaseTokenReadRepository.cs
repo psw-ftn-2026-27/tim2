@@ -29,12 +29,17 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
                 token.TourId,
                 token.Name,
                 token.Price,
-                token.Price - token.GiftCardAmount,
+                // PaidPrice: the price after the coupon, Price - (CouponDiscount ?? 0), less the gift
+                // card's part. The same price after the coupon is in the three sales analytics queries;
+                // a change to it is made in all of them.
+                token.Price - token.GiftCardAmount - (token.CouponDiscount ?? 0),
                 token.PurchasedAt,
                 token.PurchasedAt.AddDays(TourPurchaseToken.RefundDays),
                 token.RefundedAt,
                 token.IsReducedPrice,
-                false))
+                false,
+                token.CouponCode,
+                token.CouponDiscount))
             .ToListAsync();
 
         return new PageResult<PurchasedTourDto>(items, totalCount);

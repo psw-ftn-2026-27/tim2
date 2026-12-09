@@ -10,7 +10,7 @@ import { UnreadNotifications } from './unread-notifications';
 // The host's mirror of the Notifications DTOs, kept next to the page like core/home's type.
 export interface NotificationDto {
   id: string;
-  type: 'Payment' | 'Challenge';
+  type: 'GiftCard' | 'WalletDeposit' | 'TourPurchase' | 'Challenge';
   title: string;
   text: string;
   link: string | null;
@@ -21,6 +21,19 @@ export interface NotificationDto {
 export interface UnreadNotificationCountDto {
   count: number;
 }
+
+export interface NotificationTypeSettingDto {
+  type: 'GiftCard' | 'WalletDeposit' | 'TourPurchase' | 'Challenge';
+  isTurnedOn: boolean;
+}
+
+// The name of each type as the user reads it; the server sends only the type.
+const typeLabels: Record<NotificationTypeSettingDto['type'], string> = {
+  GiftCard: 'Gift card',
+  WalletDeposit: 'Wallet deposit',
+  TourPurchase: 'Tour purchase',
+  Challenge: 'Challenge',
+};
 
 const pageSize = 20;
 
@@ -57,6 +70,26 @@ export class Notifications {
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  // Whether "Settings" opened the settings section; view state, not a service operation.
+  protected readonly settingsOpen = signal(false);
+
+  // No address while the section is closed, so the settings load only when it opens.
+  protected readonly settings = httpResource<NotificationTypeSettingDto[]>(() =>
+    this.settingsOpen() ? '/api/notifications/settings/mine' : undefined,
+  );
+
+  protected readonly settingsPending = signal(false);
+  protected readonly settingsError = signal<string | null>(null);
+
+  protected typeLabel(type: NotificationTypeSettingDto['type']): string {
+    return typeLabels[type];
+  }
+
+  protected toggleSettings(): void {
+    this.settingsOpen.update((open) => !open);
+    this.settingsError.set(null);
+  }
 
   protected formatTime(value: string): string {
     return new Date(value).toLocaleString('en-GB');
@@ -117,6 +150,24 @@ export class Notifications {
       this.error.set(serverMessage(failure, 'Could not delete the notification.'));
     } finally {
       this.pending.set(false);
+    }
+  }
+
+  protected async toggleType(setting: NotificationTypeSettingDto): Promise<void> {
+    this.settingsPending.set(true);
+    this.settingsError.set(null);
+    try {
+      if (setting.isTurnedOn) {
+        await this.inbox.turnOff(setting.type);
+      } else {
+        await this.inbox.turnOn(setting.type);
+      }
+    } catch (failure) {
+      this.settingsError.set(serverMessage(failure, 'Could not change the notification setting.'));
+    } finally {
+      // Reloading after a failure too puts the switch back to the saved state.
+      this.settings.reload();
+      this.settingsPending.set(false);
     }
   }
 }

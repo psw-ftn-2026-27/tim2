@@ -18,7 +18,7 @@ public sealed class NotificationsApiTests : BaseIntegrationTest
     public NotificationsApiTests(NotificationsApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task Gifting_a_gift_card_leaves_the_recipient_an_unread_payment_notification()
+    public async Task Gifting_a_gift_card_leaves_the_recipient_an_unread_gift_card_notification()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var dto = new PurchaseGiftCardDto("second-explorer@test.com", 40, "Uzivaj");
@@ -35,8 +35,29 @@ public sealed class NotificationsApiTests : BaseIntegrationTest
         var received = assertContext.Notifications.Where(notification => notification.RecipientId == WellKnownUsers.SecondExplorer).ToList();
         received.Should().HaveCount(notificationCount + 1);
         var sent = received.Should().ContainSingle(notification => NotificationSeed.All.All(seeded => seeded.Id != notification.Id)).Subject;
-        sent.Type.Should().Be(NotificationType.Payment);
+        sent.Type.Should().Be(NotificationType.GiftCard);
         sent.IsRead.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Gifting_a_gift_card_to_a_recipient_who_turned_off_gift_cards_gifts_the_card_and_leaves_no_notification()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var dto = new PurchaseGiftCardDto("third-explorer@test.com", 20, "Srecno");
+        int notificationCount;
+        using (var arrangeContext = Factory.CreateContext<NotificationsDbContext>())
+        {
+            notificationCount = arrangeContext.Notifications.Count(notification => notification.RecipientId == WellKnownUsers.ThirdExplorer);
+        }
+
+        var response = await client.PostAsJsonAsync("/api/payment/gift-cards", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<Guid>()).Should().NotBeEmpty();
+        using var assertContext = Factory.CreateContext<NotificationsDbContext>();
+        assertContext.Notifications.Count(notification => notification.RecipientId == WellKnownUsers.ThirdExplorer)
+            .Should().Be(notificationCount);
+        Factory.Delivery.Deliveries.Should().NotContain(delivered => delivered.RecipientId == WellKnownUsers.ThirdExplorer);
     }
 
     [Fact]

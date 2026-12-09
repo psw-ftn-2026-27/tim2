@@ -19,6 +19,10 @@ internal static class TourSessionSeed
     public static readonly TourSession SixthExplorersActiveSubotica;
     public static readonly TourSession SeventhExplorersVrsacAbandonedBeforeFirstKeyPoint;
     public static readonly TourSession EighthExplorersVrsacAbandonedBeforeFirstKeyPoint;
+    public static readonly TourSession FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached;
+    public static readonly TourSession FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached;
+    public static readonly TourSession SixthExplorersOlderCompletedAvala;
+    public static readonly TourSession SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached;
 
     static TourSessionSeed()
     {
@@ -80,6 +84,37 @@ internal static class TourSessionSeed
         EighthExplorersVrsacAbandonedBeforeFirstKeyPoint = new(WellKnownUsers.EighthExplorer,
             TourSeed.ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.Id, new Location(45.1206, 21.3003));
         EighthExplorersVrsacAbandonedBeforeFirstKeyPoint.Abandon();
+
+        FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached = new(WellKnownUsers.FourthExplorer,
+            TourSeed.PublishedMonasteries.Id, new Location(45.1185, 19.9473));
+        FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached.RecordActivity();
+        FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached.CompleteKeyPoint(TourSeed.PublishedMonasteries.KeyPoints[0].Id, false);
+        FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached.CompleteKeyPoint(TourSeed.PublishedMonasteries.KeyPoints[1].Id, false);
+        // Left (not active), because this tourist already has an active run of another tour and a tourist has at most one active run.
+        FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached.Abandon();
+
+        FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached = new(WellKnownUsers.FifthExplorer,
+            TourSeed.PublishedLakeside.Id, new Location(46.1005, 19.7633));
+        FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached.RecordActivity();
+        FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached.CompleteKeyPoint(TourSeed.PublishedLakeside.KeyPoints[0].Id, false);
+        // Left (not active), because this tourist already has an active run of another tour and a tourist has at most one active run.
+        FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached.Abandon();
+
+        SixthExplorersOlderCompletedAvala = new(WellKnownUsers.SixthExplorer,
+            TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id, new Location(44.8176, 20.4600));
+        SixthExplorersOlderCompletedAvala.RecordActivity();
+        SixthExplorersOlderCompletedAvala.CompleteKeyPoint(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.KeyPoints[0].Id, false);
+        SixthExplorersOlderCompletedAvala.CompleteKeyPoint(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.KeyPoints[1].Id, false);
+        SixthExplorersOlderCompletedAvala.CompleteKeyPoint(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.KeyPoints[2].Id, true);
+
+        // The latest run must start strictly after the older one, so the order by StartedAt is certain.
+        Thread.Sleep(10);
+        SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached = new(WellKnownUsers.SixthExplorer,
+            TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id, new Location(44.8176, 20.4600));
+        SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached.RecordActivity();
+        SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached.CompleteKeyPoint(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.KeyPoints[0].Id, false);
+        // Left (not active), because this tourist already has an active run of another tour and a tourist has at most one active run.
+        SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached.Abandon();
     }
 
     public static TourSession[] All =>
@@ -88,6 +123,8 @@ internal static class TourSessionSeed
         FourthExplorersCompletedZrenjanin, FifthExplorersCompletedZrenjanin, SixthExplorersZrenjaninAbandonedAfterFirstKeyPoint,
         SeventhExplorersZrenjaninAbandonedAfterSecondKeyPoint, EighthExplorersZrenjaninAbandonedBeforeFirstKeyPoint,
         FourthExplorersActiveZrenjaninWithFirstKeyPointReached, FifthExplorersActiveSuboticaWithFirstKeyPointReached,
-        SixthExplorersActiveSubotica, SeventhExplorersVrsacAbandonedBeforeFirstKeyPoint, EighthExplorersVrsacAbandonedBeforeFirstKeyPoint
+        SixthExplorersActiveSubotica, SeventhExplorersVrsacAbandonedBeforeFirstKeyPoint, EighthExplorersVrsacAbandonedBeforeFirstKeyPoint,
+        FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached, FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached,
+        SixthExplorersOlderCompletedAvala, SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached
     ];
 }

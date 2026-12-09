@@ -1,3 +1,4 @@
+using Payment.Domain.Coupons;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -12,11 +13,14 @@ public sealed class TourPurchaseToken : AggregateRoot
     public string Name { get; private set; }
     public int Price { get; private set; }
     public DateTime PurchasedAt { get; private set; }
-    // Bought in a bundle or at a discount; such a purchase cannot be refunded.
+    // Bought in a bundle, at a discount or with a coupon; such a purchase cannot be refunded.
     public bool IsReducedPrice { get; private set; }
     // The part of the price a gift card paid; the rest came from the wallet.
     public int GiftCardAmount { get; private set; }
     public DateTime? RefundedAt { get; private set; }
+    // Set only on the tour a coupon discounted; Price stays the price before the coupon.
+    public string? CouponCode { get; private set; }
+    public int? CouponDiscount { get; private set; }
 
     private TourPurchaseToken()
     {
@@ -57,17 +61,23 @@ public sealed class TourPurchaseToken : AggregateRoot
         return new TourPurchaseToken(buyerId, tourId, name, price, 0, true);
     }
 
-    // A purchase from the cart: a gift card may have paid part of its price, and a price cut by a
-    // discount makes it a reduced-price purchase.
-    public static TourPurchaseToken FromCart(Guid buyerId, Guid tourId, string name, int price, int giftCardAmount, bool isReducedPrice)
+    // A purchase from the cart: a gift card may have paid part of its price, a price cut by a
+    // discount or a coupon makes it a reduced-price purchase, and the tour a coupon discounted
+    // records the coupon code and the discount.
+    public static TourPurchaseToken FromCart(Guid buyerId, Guid tourId, string name, int price, int giftCardAmount, bool isReducedPrice, CouponDiscount? couponDiscount)
     {
-        return new TourPurchaseToken(buyerId, tourId, name, price, giftCardAmount, isReducedPrice);
+        var token = new TourPurchaseToken(buyerId, tourId, name, price, giftCardAmount, isReducedPrice);
+        token.CouponCode = couponDiscount?.Code;
+        token.CouponDiscount = couponDiscount?.Amount;
+        return token;
     }
 
-    // What the buyer paid from the wallet, and so what a refund returns.
+    // What the buyer paid from the wallet, and so what a refund returns. The price after the coupon,
+    // Price - (CouponDiscount ?? 0), is also written in TourPurchaseTokenReadRepository and in the
+    // three sales analytics queries; a change to it is made in all of them.
     public int PaidPrice()
     {
-        return Price - GiftCardAmount;
+        return Price - GiftCardAmount - (CouponDiscount ?? 0);
     }
 
     // The last moment the purchase can still be refunded.
@@ -85,7 +95,7 @@ public sealed class TourPurchaseToken : AggregateRoot
         }
         if (IsReducedPrice)
         {
-            throw new DomainException("A tour bought in a bundle or at a discount cannot be refunded.");
+            throw new DomainException("A tour bought in a bundle, at a discount or with a coupon cannot be refunded.");
         }
         if (isTourStarted)
         {

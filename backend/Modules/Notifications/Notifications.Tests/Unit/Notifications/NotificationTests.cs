@@ -15,7 +15,7 @@ public class NotificationTests
     [InlineData("https://example.com/payment/gift-cards")]
     public void Notification_with_a_link_that_does_not_start_with_a_slash_cannot_be_created(string link)
     {
-        var create = () => new Notification(Recipient, NotificationType.Payment, "Gift card received", "You received a gift card.", link, DateTime.UtcNow);
+        var create = () => new Notification(Recipient, NotificationType.GiftCard, "Gift card received", "You received a gift card.", link, DateTime.UtcNow);
 
         create.Should().Throw<DomainException>();
     }
@@ -45,6 +45,6 @@ public class NotificationTests
 
     private static Notification CreateNotification()
     {
-        return new Notification(Recipient, NotificationType.Payment, "Gift card received", "You received a gift card.", "/payment/gift-cards", DateTime.UtcNow);
+        return new Notification(Recipient, NotificationType.GiftCard, "Gift card received", "You received a gift card.", "/payment/gift-cards", DateTime.UtcNow);
     }
 }

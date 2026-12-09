@@ -14,7 +14,9 @@ Task SendAsync(Guid recipientId, NotificationType type, string title, string tex
 
 Komanda pravi i čuva novu, nepročitanu notifikaciju za korisnika `recipientId`. Modul koji šalje ne zna kako se notifikacija isporučuje: ako je korisnik prijavljen, notifikacija mu odmah stiže uživo i broj na bedžu u zaglavlju se uvećava, a u svakom slučaju je vidi na stranici `/notifications` i kada sledeći put otvori ili osveži aplikaciju.
 
-Enum `NotificationType` iz kontrakta je zatvoren spisak tipova platforme: `Payment` (uplata u novčanik, poklon kartica, kupljena tura) i `Challenge` (društveni izazov).
+Enum `NotificationType` iz kontrakta je zatvoren spisak tipova platforme: `GiftCard` (poklon kartica), `WalletDeposit` (uplata u novčanik), `TourPurchase` (kupljena tura) i `Challenge` (društveni izazov).
+
+Korisnik može da isključi pojedine tipove, i notifikacija isključenog tipa se tada ne pravi, što modul koji šalje ne mora da obrađuje: on uvek samo pozove `SendAsync`.
 
 ## Kako modul šalje notifikaciju
 
@@ -32,7 +34,7 @@ await _unitOfWork.SaveChangesAsync();
 
 await _notificationsApi.SendAsync(
     recipient.UserId,
-    NotificationType.Payment,
+    NotificationType.GiftCard,
     "You received a gift card",
     $"You received a gift card worth {giftCard.Amount} EC.",
     "/payment/gift-cards");
@@ -61,4 +63,4 @@ Za saradnju modula u projektu važi pravilo da modul koji snosi posledicu pita d
 
 ## Testovi
 
-Integracioni test u `Notifications.Tests` proverava da kupovina poklon kartice ostavlja primaocu nepročitanu notifikaciju tipa `Payment`. Za to pre svakog testa poziva `IdentityReseed.Apply` i `PaymentReseed.Apply`, pa krajnja tačka modula Payment nalazi korisnike i novčanike iz semena.
+Integracioni test u `Notifications.Tests` proverava da kupovina poklon kartice ostavlja primaocu nepročitanu notifikaciju tipa `GiftCard`. Za to pre svakog testa poziva `IdentityReseed.Apply` i `PaymentReseed.Apply`, pa krajnja tačka modula Payment nalazi korisnike i novčanike iz semena.
