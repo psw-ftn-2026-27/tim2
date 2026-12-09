@@ -4,6 +4,7 @@ using Payment.Application;
 using Payment.Application.CartPurchasing;
 using Payment.Application.CouponManagement;
 using Payment.Application.Coupons;
+using Payment.Application.DiscountBrowsing;
 using Payment.Application.DiscountManagement;
 using Payment.Application.Discounts;
 using Payment.Application.GiftCardGifting;
@@ -70,6 +71,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<CouponManagementQueries>();
         services.AddScoped<DiscountManagementService>();
         services.AddScoped<DiscountManagementQueries>();
+        services.AddScoped<DiscountBrowsingQueries>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 
