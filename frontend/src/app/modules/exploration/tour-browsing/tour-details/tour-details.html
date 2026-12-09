@@ -177,9 +177,9 @@
       <section class="card stack">
         <h2>Tour reviews</h2>
 
-        <div class="field" (change)="backToFirstReviewPage()">
+        <div class="field">
           <label for="review-sort">Sort reviews</label>
-          <select id="review-sort" [formField]="reviewSortForm.order">
+          <select id="review-sort" [formField]="reviewSortForm.order" (change)="backToFirstReviewPage()">
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
             <option value="highest">Highest rating</option>

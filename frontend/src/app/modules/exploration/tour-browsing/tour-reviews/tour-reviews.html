@@ -42,9 +42,10 @@
     <p>Loading reviews...</p>
   } @else if (reviewsFailed()) {
     <p class="error">Could not load reviews.</p>
-  } @else if ((reviews()?.items ?? []).length === 0) {
-    <p class="meta">No reviews yet</p>
   } @else {
+    @if ((reviews()?.items ?? []).length === 0) {
+      <p class="meta">No reviews yet</p>
+    }
     @for (review of reviews()?.items ?? []; track review.id) {
       <article class="review stack">
         <div class="row">
@@ -64,14 +65,17 @@
       </article>
     }
 
-    <div class="paging">
-      <button class="button" type="button" [disabled]="isFirstPage()" (click)="previousPage.emit()">
-        Previous
-      </button>
-      <span>Page {{ page() }}</span>
-      <button class="button" type="button" [disabled]="isLastPage()" (click)="nextPage.emit()">
-        Next
-      </button>
-    </div>
+    <!-- Shown also on an empty page after the first, so the user can always go back. -->
+    @if ((reviews()?.items ?? []).length > 0 || !isFirstPage()) {
+      <div class="paging">
+        <button class="button" type="button" [disabled]="isFirstPage()" (click)="previousPage.emit()">
+          Previous
+        </button>
+        <span>Page {{ page() }}</span>
+        <button class="button" type="button" [disabled]="isLastPage()" (click)="nextPage.emit()">
+          Next
+        </button>
+      </div>
+    }
   }
 </div>
