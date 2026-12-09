@@ -8,4 +8,5 @@ public interface ITourPurchaseTokenReadRepository
     Task<PageResult<PurchasedTourDto>> GetByBuyerIdAsync(Guid buyerId, int page, int pageSize);
     Task<bool> ExistsAsync(Guid buyerId, Guid tourId);
     Task<int> CountPurchasesAsync(IReadOnlyList<Guid> tourIds, DateOnly from, DateOnly to);
+
 }

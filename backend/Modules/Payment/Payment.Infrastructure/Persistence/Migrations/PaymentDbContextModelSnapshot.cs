@@ -170,6 +170,13 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("BuyerId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<int?>("CouponDiscount")
+                        .HasColumnType("integer");
+
                     b.Property<int>("GiftCardAmount")
                         .HasColumnType("integer");
 
@@ -192,6 +199,12 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("TourId")
                         .HasColumnType("uuid");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 

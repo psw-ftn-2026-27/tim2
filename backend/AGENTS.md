@@ -17,7 +17,8 @@ backend/
   Directory.Packages.props         central package versions                  [platform]
   Host.Api/                        composition root: program, JWT validation,
                                    exception middleware, OpenAPI + Scalar    [platform]
-  Host.Tests/                      ArchUnitNET architecture tests            [platform]
+  Host.Tests/                      ArchUnitNET architecture tests,           [platform]
+                                   unit tests of the host's middleware
   Shared/
     Shared.Domain/                 Entity, AggregateRoot, PageResult,
                                    DomainException, NotFoundException       [platform]
@@ -182,6 +183,14 @@ are named after what the module actually needs and return aggregates.
 `DbContext` implements it, which requires no code because the method is already there.
 Commands call it exactly once, at the end. This is the transaction boundary.
 
+**Concurrency token.** When two simultaneous requests can both pass a command's guard on
+the same aggregate and both act on it (two refunds of one purchase pay out twice), the
+aggregate's configuration adds PostgreSQL's `xmin` as a shadow row version,
+`builder.Property<uint>("xmin").IsRowVersion()`. The domain does not see it and the
+migration adds no column, since `xmin` is a system column. The request that saves second
+then fails as a whole and the middleware answers 409. Aggregates whose commands cannot
+race that way get no token.
+
 **Read side.** `I<Aggregate>ReadRepository` is implemented in `Infrastructure` by
 projecting directly to DTOs. Aggregates may also expose side-effect-free
 query methods that return values derived from their own state; commands use them as guards,
@@ -225,7 +234,8 @@ There is no validation layer at the API. Request binding does type-shape checkin
 nothing more; the domain is the sole authority on what valid means. Invariants are
 enforced in aggregate constructors and methods, which throw `DomainException` (or
 `NotFoundException` where a referenced thing does not exist). One platform-owned
-middleware in `Host.Api` maps `DomainException` to 400, `NotFoundException` to 404, and
+middleware in `Host.Api` maps `DomainException` to 400, `NotFoundException` to 404,
+`DbUpdateConcurrencyException` (another request changed the same row first) to 409, and
 anything else to a logged 500, all as ProblemDetails. Services and controllers contain no
 try/catch and no validation code. The one exception is `NotificationsApi.SendAsync` in
 module Notifications: it logs a failure through `ILogger` and swallows it, so a failed

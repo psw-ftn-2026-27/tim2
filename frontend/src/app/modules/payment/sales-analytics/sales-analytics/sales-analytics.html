@@ -1,0 +1,221 @@
+<div class="stack">
+  <header class="page-header">
+    <h1>Earnings from my tours</h1>
+  </header>
+
+  <form class="card stack" (submit)="show($event)">
+    <div class="row">
+      <div class="field">
+        <label for="from">From</label>
+        <input id="from" type="date" [formField]="form.from" />
+        @for (message of form.from().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      </div>
+      <div class="field">
+        <label for="to">To</label>
+        <input id="to" type="date" [formField]="form.to" />
+        @for (message of form.to().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      </div>
+    </div>
+
+    <fieldset class="stack">
+      <legend>Price ranges (EC)</legend>
+      <p class="meta">Ranges may overlap; a sale counts in every range its price falls in.</p>
+      @for (range of form.ranges; track $index; let index = $index) {
+        <div class="row">
+          <div class="field">
+            <label for="range-{{ index }}-from">From</label>
+            <input id="range-{{ index }}-from" type="number" step="1" [formField]="range.from" />
+            @for (message of range.from().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          </div>
+          <div class="field">
+            <label for="range-{{ index }}-to">To</label>
+            <input id="range-{{ index }}-to" type="number" step="1" [formField]="range.to" />
+            @for (message of range.to().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          </div>
+          <button class="button button--danger" type="button" (click)="removeRange(index)">
+            Remove
+          </button>
+        </div>
+      }
+      <div class="row">
+        <button class="button" type="button" (click)="addRange()">Add range</button>
+      </div>
+    </fieldset>
+
+    <div class="row">
+      <button class="button button--primary" type="submit" [disabled]="form().invalid()">
+        Show
+      </button>
+    </div>
+  </form>
+
+  @if (analytics.isLoading()) {
+    <p>Loading the sales analytics...</p>
+  } @else if (analytics.error()) {
+    <p class="error">{{ errorMessage() }}</p>
+  } @else if (analytics.value(); as sales) {
+    <div class="grid">
+      <div class="card">
+        <p class="meta">Earnings</p>
+        <p>
+          <span class="amount">{{ sales.earnings }} EC</span>
+        </p>
+      </div>
+      <div class="card">
+        <p class="meta">Sales</p>
+        <p>{{ sales.salesCount }}</p>
+      </div>
+      <div class="card">
+        <p class="meta">Refunds</p>
+        <p>{{ sales.refundsCount }}</p>
+      </div>
+      <div class="card">
+        <p class="meta">Refunded purchases</p>
+        <p>{{ sales.refundedPercent }}%</p>
+      </div>
+      <div class="card">
+        <p class="meta">Average paid price</p>
+        <p>
+          <span class="amount">{{ sales.averagePaidPrice }} EC</span>
+        </p>
+      </div>
+    </div>
+
+    <section class="stack">
+      <h2>By day</h2>
+      <app-sales-chart
+        [days]="sales.days"
+        [selectedDay]="selectedDay()"
+        (dayPicked)="selectedDay.set($event)"
+      />
+
+      @if (selectedDay(); as day) {
+        <h3>Tours sold on {{ dayLabel(day) }}</h3>
+        @if (dayTours.isLoading()) {
+          <p>Loading the tours...</p>
+        } @else if (dayTours.error()) {
+          <p class="error">Could not load the tours sold on that day.</p>
+        } @else if (dayTours.value(); as tours) {
+          @if (tours.length === 0) {
+            <p class="meta">None of your tours were sold on this day.</p>
+          } @else {
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Tour</th>
+                  <th scope="col">Sales</th>
+                  <th scope="col">Kept</th>
+                  <th scope="col">Earnings</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (tour of tours; track tour.tourId) {
+                  <tr>
+                    <td>{{ tour.name }}</td>
+                    <td>{{ tour.salesCount }}</td>
+                    <td>{{ tour.keptCount }}</td>
+                    <td>
+                      <span class="amount">{{ tour.earnings }} EC</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+      }
+    </section>
+
+    <section class="stack">
+      <h2>Best-selling tours</h2>
+      @if (sales.topTours.length === 0) {
+        <p class="meta">None of your tours were sold in this period.</p>
+      } @else {
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Tour</th>
+              <th scope="col">Kept sales</th>
+              <th scope="col">Earnings</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tour of sales.topTours; track tour.tourId) {
+              <tr>
+                <td>{{ tour.name }}</td>
+                <td>{{ tour.keptCount }}</td>
+                <td>
+                  <span class="amount">{{ tour.earnings }} EC</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="stack">
+      <h2>By price range</h2>
+      @if (sales.priceRanges.length === 0) {
+        <p class="meta">Add a price range above to split the sales by price.</p>
+      } @else {
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Price</th>
+              <th scope="col">Kept sales</th>
+              <th scope="col">Earnings</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (range of sales.priceRanges; track $index) {
+              <tr>
+                <td>{{ range.from }} to {{ range.to }} EC</td>
+                <td>{{ range.keptCount }}</td>
+                <td>
+                  <span class="amount">{{ range.earnings }} EC</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="stack">
+      <h2>By planned tour length</h2>
+      <p class="meta">
+        Which kinds of tours sell best by length. A tour is as long as its shortest transport time,
+        not how long tourists actually took.
+      </p>
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Planned length</th>
+            <th scope="col">Kept sales</th>
+            <th scope="col">Earnings</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (group of sales.durations; track group.minMinutes) {
+            <tr>
+              <td>{{ durationLabel(group) }}</td>
+              <td>{{ group.keptCount }}</td>
+              <td>
+                <span class="amount">{{ group.earnings }} EC</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>

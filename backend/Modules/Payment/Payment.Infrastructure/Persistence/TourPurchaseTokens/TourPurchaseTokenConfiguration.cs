@@ -20,5 +20,8 @@ internal static class TourPurchaseTokenConfiguration
             .HasFilter("\"RefundedAt\" IS NULL");
         builder.Property(token => token.Name).HasMaxLength(200);
         builder.Property(token => token.CouponCode).HasMaxLength(Coupon.CodeLength);
+        // PostgreSQL's xmin changes with every update of the row. As a concurrency token it makes the
+        // second of two refunds of the same purchase fail when it saves, instead of paying twice.
+        builder.Property<uint>("xmin").IsRowVersion();
     }
 }

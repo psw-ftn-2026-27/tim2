@@ -188,3 +188,17 @@ export interface TourProgressDto {
   nextKeyPoint: TourProgressKeyPointDto | null;
   completedKeyPoints: CompletedKeyPointDto[];
 }
+
+export type SurveyStatus = 'Draft' | 'Published' | 'Closed';
+
+export interface SurveyDto {
+  id: string;
+  name: string;
+  description: string;
+  status: SurveyStatus;
+}
+
+export interface CreateSurveyDto {
+  name: string;
+  description: string;
+}
