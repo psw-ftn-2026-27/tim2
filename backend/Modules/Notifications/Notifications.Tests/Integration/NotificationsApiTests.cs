@@ -12,6 +12,9 @@ namespace Notifications.Tests.Integration;
 
 public sealed class NotificationsApiTests : BaseIntegrationTest
 {
+    // The wealthy buyer from WalletSeed in Payment.Tests; the seed is internal there, so its id is repeated here.
+    private static readonly Guid WealthyBuyer = Guid.Parse("00000000-0000-0000-0000-0000000000a1");
+
     public NotificationsApiTests(NotificationsApiFactory factory) : base(factory) { }
 
     [Fact]
@@ -34,5 +37,39 @@ public sealed class NotificationsApiTests : BaseIntegrationTest
         var sent = received.Should().ContainSingle(notification => NotificationSeed.All.All(seeded => seeded.Id != notification.Id)).Subject;
         sent.Type.Should().Be(NotificationType.Payment);
         sent.IsRead.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Sending_a_notification_stores_it_and_hands_it_to_delivery_only_for_its_recipient()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var dto = new PurchaseGiftCardDto("second-explorer@test.com", 25, "Srecno");
+
+        var response = await client.PostAsJsonAsync("/api/payment/gift-cards", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var assertContext = Factory.CreateContext<NotificationsDbContext>();
+        var stored = assertContext.Notifications
+            .Where(notification => notification.RecipientId == WellKnownUsers.SecondExplorer)
+            .ToList()
+            .Should().ContainSingle(notification => NotificationSeed.All.All(seeded => seeded.Id != notification.Id)).Subject;
+        var delivery = Factory.Delivery.Deliveries.Should().ContainSingle(delivered => delivered.Notification.Id == stored.Id).Subject;
+        delivery.RecipientId.Should().Be(WellKnownUsers.SecondExplorer);
+    }
+
+    [Fact]
+    public async Task Gifting_a_gift_card_succeeds_even_when_delivering_the_notification_fails()
+    {
+        var client = Factory.CreateClientFor(WealthyBuyer, "explorer");
+        var dto = new PurchaseGiftCardDto("explorer@test.com", 30, "Srecno");
+
+        var response = await client.PostAsJsonAsync("/api/payment/gift-cards", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var assertContext = Factory.CreateContext<NotificationsDbContext>();
+        assertContext.Notifications
+            .Where(notification => notification.RecipientId == FakeNotificationDelivery.FailingRecipient)
+            .ToList()
+            .Should().ContainSingle(notification => NotificationSeed.All.All(seeded => seeded.Id != notification.Id));
     }
 }

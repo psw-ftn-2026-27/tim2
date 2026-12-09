@@ -237,7 +237,9 @@ enforced in aggregate constructors and methods, which throw `DomainException` (o
 middleware in `Host.Api` maps `DomainException` to 400, `NotFoundException` to 404,
 `DbUpdateConcurrencyException` (another request changed the same row first) to 409, and
 anything else to a logged 500, all as ProblemDetails. Services and controllers contain no
-try/catch and no validation code.
+try/catch and no validation code. The one exception is `NotificationsApi.SendAsync` in
+module Notifications: it logs a failure through `ILogger` and swallows it, so a failed
+notification never fails the sender's action.
 
 ## Events
 
@@ -360,7 +362,8 @@ is added.
 - Each module wires itself through exactly two extensions, both called by `Host.Api` and
   nothing else: `AddXxxModule(IServiceCollection, IConfiguration)` in `Infrastructure`
   (which registers the module's `DbContext` on its own schema via `AddModuleDbContext`)
-  and `Add<Name>Controllers(IMvcBuilder)` in `Api`.
+  and `Add<Name>Controllers(IMvcBuilder)` in `Api`. Notifications' `Api` extension also
+  registers its live delivery (SignalR), and `Host.Api` maps its hub at `/hubs/notifications`.
 - EF mapping configuration is one static class per aggregate, `<Aggregate>Configuration`,
   exposing a `Configure<Aggregates>(this ModelBuilder)` extension and holding one private
   method per mapped type. `OnModelCreating` calls one extension per aggregate; inner
