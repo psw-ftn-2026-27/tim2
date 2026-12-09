@@ -100,4 +100,28 @@ public sealed class ExplorationApiTests : BaseIntegrationTest
 
         started.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task A_tour_lasts_as_long_as_its_shortest_transport_time()
+    {
+        var tour = TourSeed.PublishedLakeside;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var durations = await explorationApi.GetTourDurationsAsync([tour.Id]);
+
+        durations.Should().Equal(new TourDuration(tour.Id, tour.TransportTimes.Min(time => time.Minutes)));
+    }
+
+    [Fact]
+    public async Task An_archived_tour_still_has_a_duration_and_an_unknown_tour_has_none()
+    {
+        var archived = TourSeed.ArchivedCastle;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var durations = await explorationApi.GetTourDurationsAsync([archived.Id, Guid.NewGuid()]);
+
+        durations.Should().Equal(new TourDuration(archived.Id, archived.TransportTimes.Single().Minutes));
+    }
 }

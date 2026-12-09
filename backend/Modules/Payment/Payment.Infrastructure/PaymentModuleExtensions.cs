@@ -12,6 +12,7 @@ using Payment.Application.GiftCards;
 using Payment.Application.Products;
 using Payment.Application.PurchaseRefunding;
 using Payment.Application.PurchaseViewing;
+using Payment.Application.SalesAnalytics;
 using Payment.Application.Shopping;
 using Payment.Application.ShoppingCarts;
 using Payment.Application.TourPurchaseTokens;
@@ -76,6 +77,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<DiscountManagementService>();
         services.AddScoped<DiscountManagementQueries>();
         services.AddScoped<DiscountBrowsingQueries>();
+        services.AddScoped<SalesAnalyticsQueries>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 

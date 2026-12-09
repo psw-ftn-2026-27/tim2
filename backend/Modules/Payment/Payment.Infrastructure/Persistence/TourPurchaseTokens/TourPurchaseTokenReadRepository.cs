@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Domain.TourPurchaseTokens;
 using Payment.Application.PurchaseViewing;
+using Payment.Application.SalesAnalytics;
 using Payment.Application.TourPurchaseTokens;
+using Payment.Domain.SalesAnalytics;
 using Shared.Domain;
 
 namespace Payment.Infrastructure.Persistence.TourPurchaseTokens;
@@ -56,5 +58,77 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
 
         return _dbContext.TourPurchaseTokens
             .CountAsync(token => tourIds.Contains(token.TourId) && token.PurchasedAt >= start && token.PurchasedAt < end);
+    }
+
+    // A day's sales are the purchases made that day, its earnings come from those not refunded, and
+    // its refunds are the refunds made that day, whenever their purchase was made.
+    public async Task<List<DailySalesDto>> GetDailySalesAsync(SalesPeriod period)
+    {
+        var start = period.Start();
+        var end = period.End();
+
+        var purchaseDays = await _dbContext.TourPurchaseTokens
+            .Where(token => token.PurchasedAt >= start && token.PurchasedAt < end)
+            .GroupBy(token => DateOnly.FromDateTime(token.PurchasedAt))
+            .Select(day => new
+            {
+                Day = day.Key,
+                Earnings = day.Sum(token => token.RefundedAt == null ? token.Price : 0),
+                SalesCount = day.Count(),
+            })
+            .ToListAsync();
+        var refundDays = await _dbContext.TourPurchaseTokens
+            .Where(token => token.RefundedAt >= start && token.RefundedAt < end)
+            .GroupBy(token => DateOnly.FromDateTime(token.RefundedAt!.Value))
+            .Select(day => new { Day = day.Key, RefundsCount = day.Count() })
+            .ToListAsync();
+
+        return purchaseDays.Select(day => day.Day)
+            .Union(refundDays.Select(day => day.Day))
+            .Order()
+            .Select(day => new DailySalesDto(
+                day,
+                purchaseDays.SingleOrDefault(purchases => purchases.Day == day)?.Earnings ?? 0,
+                purchaseDays.SingleOrDefault(purchases => purchases.Day == day)?.SalesCount ?? 0,
+                refundDays.SingleOrDefault(refunds => refunds.Day == day)?.RefundsCount ?? 0))
+            .ToList();
+    }
+
+    public Task<List<TourSalesDto>> GetTourSalesAsync(SalesPeriod period)
+    {
+        var start = period.Start();
+        var end = period.End();
+
+        return _dbContext.TourPurchaseTokens
+            .Where(token => token.PurchasedAt >= start && token.PurchasedAt < end)
+            .GroupBy(token => token.TourId)
+            // EF can order by the fields of an anonymous type, but not of a record built by its
+            // constructor, so the DTO is made after ordering.
+            .Select(tour => new
+            {
+                TourId = tour.Key,
+                Name = tour.Max(token => token.Name)!,
+                SalesCount = tour.Count(),
+                KeptCount = tour.Count(token => token.RefundedAt == null),
+                Earnings = tour.Sum(token => token.RefundedAt == null ? token.Price : 0),
+            })
+            .OrderByDescending(tour => tour.KeptCount)
+            .ThenByDescending(tour => tour.Earnings)
+            .ThenBy(tour => tour.Name)
+            .Select(tour => new TourSalesDto(tour.TourId, tour.Name, tour.SalesCount, tour.KeptCount, tour.Earnings))
+            .ToListAsync();
+    }
+
+    public Task<List<PriceSalesDto>> GetKeptSalesByPriceAsync(SalesPeriod period)
+    {
+        var start = period.Start();
+        var end = period.End();
+
+        return _dbContext.TourPurchaseTokens
+            .Unrefunded()
+            .Where(token => token.PurchasedAt >= start && token.PurchasedAt < end)
+            .GroupBy(token => token.Price)
+            .Select(price => new PriceSalesDto(price.Key, price.Count()))
+            .ToListAsync();
     }
 }

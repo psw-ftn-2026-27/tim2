@@ -29,4 +29,9 @@ public sealed class ExplorationApi : IExplorationApi
     {
         return _tourSessionReadRepository.GetStartedTourIdsAsync(touristId, tourIds);
     }
+
+    public Task<List<TourDuration>> GetTourDurationsAsync(IReadOnlyList<Guid> tourIds)
+    {
+        return _tourReadRepository.GetDurationsAsync(tourIds);
+    }
 }
