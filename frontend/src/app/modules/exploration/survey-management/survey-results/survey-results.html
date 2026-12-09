@@ -80,6 +80,39 @@
           </table>
         </section>
 
+        @if (current.tourSuggestion; as suggestion) {
+          <section class="card stack">
+            <h2>Suggested tour</h2>
+            <p>Difficulty: {{ suggestion.difficulty }}</p>
+            @if (suggestion.tiedDifficulties.length > 0) {
+              <p class="meta">
+                Votes are tied between {{ suggestion.tiedDifficulties.join(', ') }}, so the easiest,
+                {{ suggestion.difficulty }}, is suggested.
+              </p>
+            }
+            <p>
+              Tags:
+              @if (suggestion.tags.length > 0) {
+                {{ suggestion.tags.join(', ') }}
+              } @else {
+                <span class="meta">none</span>
+              }
+            </p>
+            <p>
+              Most wanted area: {{ suggestion.area.answerCount }} answers within
+              {{ suggestion.area.radiusInMeters / 1000 }} km, shown on the map below
+            </p>
+            <div class="row">
+              <a
+                class="button button--primary"
+                [routerLink]="['/exploration/create/from-survey', id()]"
+              >
+                Create tour from suggestion
+              </a>
+            </div>
+          </section>
+        }
+
         <section class="stack">
           <h2>Locations</h2>
           @if (current.mostWantedArea; as area) {

@@ -9,6 +9,7 @@ public sealed class SurveyResultsCalculator
         var orderedAnswers = answers.OrderBy(answer => answer.AnsweredAt).ToList();
 
         return new SurveyResults(
+            orderedAnswers.Count,
             CountDifficultyVotes(orderedAnswers),
             CountTagVotes(orderedAnswers),
             CountTransports(orderedAnswers),

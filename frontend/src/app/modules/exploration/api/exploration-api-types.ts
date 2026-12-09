@@ -97,6 +97,7 @@ export interface CreateTourDto {
   tags: string[];
   recommendedGroupSize: RecommendedGroupSizeDto | null;
   price: number;
+  sourceSurveyId: string | null;
 }
 
 export interface TourPriceDto {
@@ -278,6 +279,14 @@ export interface SurveyResultsDto {
   withoutTransportCount: number;
   mostWantedArea: MostWantedAreaDto | null;
   answers: SurveyAnswerDto[];
+  tourSuggestion: TourSuggestionDto | null;
+}
+
+export interface TourSuggestionDto {
+  difficulty: TourDifficulty;
+  tiedDifficulties: TourDifficulty[];
+  tags: string[];
+  area: MostWantedAreaDto;
 }
 
 export interface TourReviewDataDto {

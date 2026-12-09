@@ -39,17 +39,23 @@ public sealed class SurveyResultsQueries
         var results = _resultsCalculator.Calculate(answers);
         var shownAnswers = await _answerReadRepository.GetAllBySurveyAsync(surveyId);
 
-        var area = results.MostWantedArea;
+        var suggestion = results.SuggestTour();
         return new SurveyResultsDto(
             survey.Name,
-            answers.Count,
+            results.AnswerCount,
             results.DifficultyVotes.Select(vote => new DifficultyVoteDto(vote.Difficulty, vote.VoteCount)).ToList(),
             results.TagVotes.Select(vote => new TagVoteDto(vote.Tag, vote.VoteCount)).ToList(),
             results.TransportCounts.Select(count => new TransportCountDto(count.Transport, count.AnswerCount)).ToList(),
             results.WithoutTransportCount,
-            area is null
+            results.MostWantedArea is null ? null : ToAreaDto(results.MostWantedArea),
+            shownAnswers,
+            suggestion is null
                 ? null
-                : new MostWantedAreaDto(area.Center.Latitude, area.Center.Longitude, MostWantedArea.RadiusInMeters, area.AnswerCount),
-            shownAnswers);
+                : new TourSuggestionDto(suggestion.Difficulty, suggestion.TiedDifficulties, suggestion.Tags, ToAreaDto(suggestion.Area)));
+    }
+
+    private static MostWantedAreaDto ToAreaDto(MostWantedArea area)
+    {
+        return new MostWantedAreaDto(area.Center.Latitude, area.Center.Longitude, MostWantedArea.RadiusInMeters, area.AnswerCount);
     }
 }

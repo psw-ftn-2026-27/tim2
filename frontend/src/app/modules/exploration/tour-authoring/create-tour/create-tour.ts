@@ -1,14 +1,16 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { httpResource } from '@angular/common/http';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form, min, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
+import { MapCircle, MapLocation, MapView } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { TourDifficulty } from '../../api/exploration-api-types';
+import { SurveyResultsDto, TourDifficulty } from '../../api/exploration-api-types';
 import { TourAuthoring } from '../tour-authoring';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 @Component({
-  imports: [FormField, LoginRequired],
+  imports: [FormField, LoginRequired, MapView],
   selector: 'app-create-tour',
   styleUrl: './create-tour.scss',
   templateUrl: './create-tour.html',
@@ -18,6 +20,44 @@ export class CreateTour {
 
   private readonly tourAuthoring = inject(TourAuthoring);
   private readonly router = inject(Router);
+
+  // Set only on the address create/from-survey/:surveyId; the ordinary create has no survey.
+  readonly surveyId = input<string>();
+
+  // Reads the suggestion only when the page was opened from a survey.
+  protected readonly results = httpResource<SurveyResultsDto>(() => {
+    const surveyId = this.surveyId();
+    return surveyId ? `/api/exploration/surveys/${surveyId}/results` : undefined;
+  });
+
+  protected readonly suggestion = computed(() =>
+    this.results.hasValue() ? this.results.value().tourSuggestion : null,
+  );
+
+  // The centre of the most wanted area, as one pin.
+  protected readonly areaCenter = computed<MapLocation[]>(() => {
+    const suggestion = this.suggestion();
+    return suggestion === null
+      ? []
+      : [
+          {
+            latitude: suggestion.area.latitude,
+            longitude: suggestion.area.longitude,
+            name: 'Most wanted area',
+          },
+        ];
+  });
+
+  protected readonly area = computed<MapCircle | null>(() => {
+    const suggestion = this.suggestion();
+    return suggestion === null
+      ? null
+      : {
+          latitude: suggestion.area.latitude,
+          longitude: suggestion.area.longitude,
+          radiusMeters: suggestion.area.radiusInMeters,
+        };
+  });
 
   private readonly model = signal({
     name: '',
@@ -45,6 +85,19 @@ export class CreateTour {
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  // Writes the suggested difficulty and tags into the form and keeps what the author already typed.
+  protected useSuggestion(): void {
+    const suggestion = this.suggestion();
+    if (suggestion === null) {
+      return;
+    }
+    this.form().reset({
+      ...this.model(),
+      difficulty: suggestion.difficulty,
+      tags: suggestion.tags.join(', '),
+    });
+  }
+
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
     const minPeople = this.form.minPeople().value();
@@ -65,6 +118,7 @@ export class CreateTour {
         recommendedGroupSize:
           minPeople !== null && maxPeople !== null ? { min: minPeople, max: maxPeople } : null,
         price: this.form.price().value(),
+        sourceSurveyId: this.surveyId() ?? null,
       });
       await this.router.navigate(['/exploration/mine']);
     } catch (failure) {
