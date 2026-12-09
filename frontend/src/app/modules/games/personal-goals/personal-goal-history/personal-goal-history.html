@@ -26,23 +26,7 @@
           @for (statistics of history.value()?.statistics ?? []; track statistics.type) {
             <tr>
               <td>
-                @switch (statistics.type) {
-                  @case ('CollectXp') {
-                    Collect XP
-                  }
-                  @case ('SolveQuizzes') {
-                    Solve quizzes
-                  }
-                  @case ('SolveLocationChallenges') {
-                    Solve location challenges
-                  }
-                  @case ('SolveSocialChallenges') {
-                    Solve social challenges
-                  }
-                  @case ('CompleteTreasureHunts') {
-                    Complete treasure hunts
-                  }
-                }
+                {{ goalTypeLabel(statistics.type) }}
               </td>
               <td>{{ formatRate(statistics.completionRate) }}</td>
               <td>{{ formatDuration(statistics.averageCompletionDuration) }}</td>
@@ -68,23 +52,7 @@
           @for (goal of history.value()?.goals?.items ?? []; track goal.id) {
             <tr>
               <td>
-                @switch (goal.type) {
-                  @case ('CollectXp') {
-                    Collect XP
-                  }
-                  @case ('SolveQuizzes') {
-                    Solve quizzes
-                  }
-                  @case ('SolveLocationChallenges') {
-                    Solve location challenges
-                  }
-                  @case ('SolveSocialChallenges') {
-                    Solve social challenges
-                  }
-                  @case ('CompleteTreasureHunts') {
-                    Complete treasure hunts
-                  }
-                }
+                {{ goalTypeLabel(goal.type) }}
               </td>
               <td>
                 @if (goal.type === 'CollectXp') {

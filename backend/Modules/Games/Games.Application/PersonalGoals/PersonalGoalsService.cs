@@ -38,12 +38,15 @@ public sealed class PersonalGoalsService
         _unitOfWork = unitOfWork;
     }
 
-    // The gains are read from the oldest goal on, so the state of every goal the player already has can be derived.
+    // Only the active goals are counted, and a goal whose deadline has passed cannot be active, so the gains are read
+    // from the oldest goal whose deadline is still ahead. The other goals get a progress from too few gains, but are
+    // not active either way.
     public async Task<Guid> CreateAsync(Guid playerId, CreatePersonalGoalDto dto)
     {
         var now = DateTime.UtcNow;
         var playerGoals = await _goalRepository.GetAllByPlayerAsync(playerId);
-        var since = playerGoals.Count == 0 ? now : playerGoals.Min(goal => goal.CreatedAt);
+        var unexpiredGoals = playerGoals.Where(goal => goal.Deadline > now).ToList();
+        var since = unexpiredGoals.Count == 0 ? now : unexpiredGoals.Min(goal => goal.CreatedAt);
         var gains = await GetGainsAsync(playerId, since);
 
         var goal = _planner.Set(playerId, dto.Type, dto.TargetValue, dto.Deadline, playerGoals, gains, now);
@@ -85,6 +88,8 @@ public sealed class PersonalGoalsService
         return goal;
     }
 
+    // The same method is in PersonalGoalsQueries. A change to what counts as a gain is made in both, and in
+    // XpHistoryReadRepository too, so the goals and the XP history agree.
     private async Task<List<XpGain>> GetGainsAsync(Guid playerId, DateTime since)
     {
         var quizAttempts = await _quizAttemptRepository.GetSolvedByPlayerSinceAsync(playerId, since);

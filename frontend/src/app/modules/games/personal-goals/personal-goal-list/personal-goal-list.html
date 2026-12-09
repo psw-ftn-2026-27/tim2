@@ -105,23 +105,7 @@
             }
             <tr>
               <td>
-                @switch (goal.type) {
-                  @case ('CollectXp') {
-                    Collect XP
-                  }
-                  @case ('SolveQuizzes') {
-                    Solve quizzes
-                  }
-                  @case ('SolveLocationChallenges') {
-                    Solve location challenges
-                  }
-                  @case ('SolveSocialChallenges') {
-                    Solve social challenges
-                  }
-                  @case ('CompleteTreasureHunts') {
-                    Complete treasure hunts
-                  }
-                }
+                {{ goalTypeLabel(goal.type) }}
               </td>
               @if (editingId() === goal.id) {
                 <td>

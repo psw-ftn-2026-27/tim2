@@ -169,6 +169,21 @@ export class PersonalGoalList {
     }
   }
 
+  protected goalTypeLabel(type: GoalType): string {
+    switch (type) {
+      case 'CollectXp':
+        return 'Collect XP';
+      case 'SolveQuizzes':
+        return 'Solve quizzes';
+      case 'SolveLocationChallenges':
+        return 'Solve location challenges';
+      case 'SolveSocialChallenges':
+        return 'Solve social challenges';
+      case 'CompleteTreasureHunts':
+        return 'Complete treasure hunts';
+    }
+  }
+
   protected formatDate(value: string): string {
     return new Date(value).toLocaleDateString('en-GB');
   }

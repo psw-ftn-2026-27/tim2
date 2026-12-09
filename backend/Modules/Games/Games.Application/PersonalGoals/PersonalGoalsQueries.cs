@@ -7,7 +7,9 @@ using Shared.Domain;
 
 namespace Games.Application.PersonalGoals;
 
-// The progress and the state are derived by the goal itself, so the aggregates are loaded and nothing is saved.
+// The progress and the state of a goal are derived values that are never saved, so this class is an exception under
+// rule 3 of backend/AGENTS.md: it loads the aggregates and asks each goal for its progress and state. It is not a list
+// read and must not be copied where the state is saved; such a list is projected through a read repository.
 // A player has few goals, so loading all of them does not need paging.
 public sealed class PersonalGoalsQueries
 {
@@ -40,11 +42,14 @@ public sealed class PersonalGoalsQueries
         _statisticsCalculator = statisticsCalculator;
     }
 
+    // A goal whose deadline has passed cannot be active, so the gains are read only from the oldest goal whose deadline
+    // is still ahead. The other goals get a progress from too few gains, but are left out as not active either way.
     public async Task<ActivePersonalGoalsDto> GetActiveAsync(Guid playerId)
     {
         var now = DateTime.UtcNow;
         var playerGoals = await _goalRepository.GetAllByPlayerAsync(playerId);
-        var since = playerGoals.Count == 0 ? now : playerGoals.Min(goal => goal.CreatedAt);
+        var unexpiredGoals = playerGoals.Where(goal => goal.Deadline > now).ToList();
+        var since = unexpiredGoals.Count == 0 ? now : unexpiredGoals.Min(goal => goal.CreatedAt);
         var gains = await GetGainsAsync(playerId, since);
 
         var activeGoals = playerGoals
@@ -58,6 +63,7 @@ public sealed class PersonalGoalsQueries
     }
 
     // The statistics need every ended goal of the player anyway, so all goals are loaded and the page is cut in memory.
+    // Unlike the active goals, the gains are read from the oldest of all goals, so every ended goal gets its true progress.
     public async Task<PersonalGoalHistoryDto> GetHistoryAsync(Guid playerId, int page, int pageSize)
     {
         page = Math.Max(page, 1);
@@ -95,6 +101,8 @@ public sealed class PersonalGoalsQueries
         return new PersonalGoalHistoryDto(statistics, new PageResult<EndedPersonalGoalDto>(pageGoals, endedGoals.Count));
     }
 
+    // The same method is in PersonalGoalsService. A change to what counts as a gain is made in both, and in
+    // XpHistoryReadRepository too, so the goals and the XP history agree.
     private async Task<List<XpGain>> GetGainsAsync(Guid playerId, DateTime since)
     {
         var quizAttempts = await _quizAttemptRepository.GetSolvedByPlayerSinceAsync(playerId, since);

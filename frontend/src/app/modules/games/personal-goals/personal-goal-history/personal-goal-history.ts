@@ -1,7 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PersonalGoalHistoryDto } from '../../api/games-api-types';
+import { GoalType, PersonalGoalHistoryDto } from '../../api/games-api-types';
 
 const pageSize = 20;
 
@@ -27,6 +27,21 @@ export class PersonalGoalHistory {
   protected readonly hasNoEndedGoals = computed(
     () => this.history.hasValue() && this.history.value().goals.totalCount === 0,
   );
+
+  protected goalTypeLabel(type: GoalType): string {
+    switch (type) {
+      case 'CollectXp':
+        return 'Collect XP';
+      case 'SolveQuizzes':
+        return 'Solve quizzes';
+      case 'SolveLocationChallenges':
+        return 'Solve location challenges';
+      case 'SolveSocialChallenges':
+        return 'Solve social challenges';
+      case 'CompleteTreasureHunts':
+        return 'Complete treasure hunts';
+    }
+  }
 
   // The server sends a fraction from 0 to 1, or null when the type has no ended goals.
   protected formatRate(rate: number | null): string {
