@@ -51,8 +51,8 @@ internal static class SocialChallengeRunSeed
             WellKnownUsers.FourthExplorer,
             new DateTime(2026, 11, 9, 8, 0, 0, DateTimeKind.Utc),
             new DateTime(2026, 11, 9, 9, 30, 0, DateTimeKind.Utc));
-        MarketVisitSolvedWithXpHistoryPlayer.Join(Guid.Parse("00000000-0000-0000-0000-0000000000b2"), new DateTime(2026, 11, 9, 8, 1, 0, DateTimeKind.Utc));
-        MarketVisitSolvedWithXpHistoryPlayer.Join(Guid.Parse("00000000-0000-0000-0000-0000000000b3"), new DateTime(2026, 11, 9, 8, 2, 0, DateTimeKind.Utc));
+        MarketVisitSolvedWithXpHistoryPlayer.Join(WellKnownUsers.SixthExplorer, new DateTime(2026, 11, 9, 8, 1, 0, DateTimeKind.Utc));
+        MarketVisitSolvedWithXpHistoryPlayer.Join(WellKnownUsers.SeventhExplorer, new DateTime(2026, 11, 9, 8, 2, 0, DateTimeKind.Utc));
         MarketVisitSolvedWithXpHistoryPlayer.Solve(
             SocialChallengeSeed.ArchivedMarketVisit.Xp,
             SocialChallengeSeed.ArchivedMarketVisit.RequiredParticipants,
@@ -61,10 +61,10 @@ internal static class SocialChallengeRunSeed
         // Solved by two other players while the XP history player was not in the run.
         RiverbankSolvedWithoutXpHistoryPlayer = new(
             SocialChallengeSeed.RepublishedRiverbankWithMoreXp.Id,
-            Guid.Parse("00000000-0000-0000-0000-0000000000b2"),
+            WellKnownUsers.SixthExplorer,
             new DateTime(2026, 11, 24, 9, 0, 0, DateTimeKind.Utc),
             new DateTime(2026, 11, 24, 11, 0, 0, DateTimeKind.Utc));
-        RiverbankSolvedWithoutXpHistoryPlayer.Join(Guid.Parse("00000000-0000-0000-0000-0000000000b3"), new DateTime(2026, 11, 24, 9, 1, 0, DateTimeKind.Utc));
+        RiverbankSolvedWithoutXpHistoryPlayer.Join(WellKnownUsers.SeventhExplorer, new DateTime(2026, 11, 24, 9, 1, 0, DateTimeKind.Utc));
         RiverbankSolvedWithoutXpHistoryPlayer.Solve(
             SocialChallengeSeed.RepublishedRiverbankWithMoreXp.Xp,
             SocialChallengeSeed.RepublishedRiverbankWithMoreXp.RequiredParticipants,

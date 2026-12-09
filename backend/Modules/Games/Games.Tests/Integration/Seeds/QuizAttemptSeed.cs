@@ -98,7 +98,7 @@ internal static class QuizAttemptSeed
 
         XpHistoryOtherPlayersSynagogueSolvedWithOneOfOne = new(
             QuizSeed.PublishedSynagogue.Id,
-            Guid.Parse("00000000-0000-0000-0000-0000000000b2"),
+            WellKnownUsers.SixthExplorer,
             QuizSeed.PublishedSynagogue.Questions.Count,
             new DateTime(2026, 11, 22, 10, 0, 0, DateTimeKind.Utc));
         XpHistoryOtherPlayersSynagogueSolvedWithOneOfOne.RecordAnswer(
