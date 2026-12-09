@@ -319,3 +319,57 @@ export interface XpHistoryDto {
   totalXp: number;
   gains: PageResult<XpGainDto>;
 }
+
+export type GoalType =
+  | 'CollectXp'
+  | 'SolveQuizzes'
+  | 'SolveLocationChallenges'
+  | 'SolveSocialChallenges'
+  | 'CompleteTreasureHunts';
+
+export interface CreatePersonalGoalDto {
+  type: GoalType;
+  targetValue: number;
+  deadline: string;
+}
+
+export interface UpdatePersonalGoalDto {
+  targetValue: number;
+  deadline: string;
+}
+
+export interface PersonalGoalDto {
+  id: string;
+  type: GoalType;
+  targetValue: number;
+  progress: number;
+  deadline: string;
+}
+
+export interface ActivePersonalGoalsDto {
+  goals: PersonalGoalDto[];
+  canSetGoal: boolean;
+}
+
+export type GoalState = 'Active' | 'Completed' | 'Expired';
+
+export interface GoalTypeStatisticsDto {
+  type: GoalType;
+  completionRate: number | null;
+  averageCompletionDuration: string | null;
+}
+
+export interface EndedPersonalGoalDto {
+  id: string;
+  type: GoalType;
+  targetValue: number;
+  progress: number;
+  deadline: string;
+  state: GoalState;
+  completedAt: string | null;
+}
+
+export interface PersonalGoalHistoryDto {
+  statistics: GoalTypeStatisticsDto[];
+  goals: PageResult<EndedPersonalGoalDto>;
+}
