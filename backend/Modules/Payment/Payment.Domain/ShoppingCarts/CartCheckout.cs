@@ -1,5 +1,6 @@
 using Payment.Domain.Coupons;
 using Payment.Domain.GiftCards;
+using Payment.Domain.Products;
 using Payment.Domain.TourPurchaseTokens;
 using Payment.Domain.Wallets;
 
@@ -14,14 +15,14 @@ public sealed class CartCheckout
         IReadOnlyCollection<Guid> publishedTourIds,
         GiftCard? giftCard,
         Coupon? coupon,
-        IReadOnlyList<string> couponTourNames,
+        IReadOnlyList<Product> products,
         DateTime now)
     {
         CouponDiscount? couponDiscount = null;
         if (coupon is not null)
         {
             coupon.EnsureValidOn(DateOnly.FromDateTime(now));
-            couponDiscount = coupon.DiscountOn(cart.Items, couponTourNames);
+            couponDiscount = coupon.DiscountOn(cart.Items, products, []);
         }
 
         var totalPrice = cart.TotalPrice() - (couponDiscount?.Amount ?? 0);

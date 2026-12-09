@@ -31,6 +31,7 @@ export class Cart {
   // The code the customer last applied with "Apply coupon"; empty means no coupon.
   // Typing in the field changes nothing until the button is clicked again.
   private readonly appliedCouponCode = signal('');
+  protected readonly hasAppliedCoupon = computed(() => this.appliedCouponCode() !== '');
 
   // Asks for the discount only while a code is applied.
   protected readonly cartWithCoupon = httpResource<CartWithCouponDto>(() => {
@@ -83,6 +84,12 @@ export class Cart {
     } else {
       this.appliedCouponCode.set(couponCode);
     }
+  }
+
+  // Forgets the applied coupon, so the page stops showing its discount and Buy sends no code.
+  protected removeCoupon(): void {
+    this.appliedCouponCode.set('');
+    this.form.couponCode().value.set('');
   }
 
   protected formatDate(value: string): string {

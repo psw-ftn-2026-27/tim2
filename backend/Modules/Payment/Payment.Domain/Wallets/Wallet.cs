@@ -71,6 +71,7 @@ public sealed class Wallet : AggregateRoot
 
     private void PurchaseItems(IReadOnlyList<OrderItem> items, CouponDiscount? couponDiscount, int giftCardDiscount)
     {
+        EnsureValidCouponDiscount(items, couponDiscount);
         if (Balance() < TotalPrice(items, couponDiscount) - giftCardDiscount)
         {
             throw new DomainException("There is not enough EC in the wallet for this purchase.");
@@ -79,6 +80,24 @@ public sealed class Wallet : AggregateRoot
         foreach (var item in items)
         {
             _transactions.Add(new Transaction(item.EntityId, item.Name, -PriceAfterCoupon(item, couponDiscount)));
+        }
+    }
+
+    private static void EnsureValidCouponDiscount(IReadOnlyList<OrderItem> items, CouponDiscount? couponDiscount)
+    {
+        if (couponDiscount is null)
+        {
+            return;
+        }
+
+        var discountedItem = items.FirstOrDefault(item => item.EntityId == couponDiscount.EntityId);
+        if (discountedItem is null)
+        {
+            throw new DomainException("A coupon discount must be for a tour in the purchase.");
+        }
+        if (couponDiscount.Amount < 0 || couponDiscount.Amount > discountedItem.Price)
+        {
+            throw new DomainException("A coupon discount must be at least 0 and at most the price of its tour.");
         }
     }
 

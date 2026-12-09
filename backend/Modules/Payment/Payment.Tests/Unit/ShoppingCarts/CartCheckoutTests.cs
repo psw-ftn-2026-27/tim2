@@ -21,7 +21,7 @@ public class CartCheckoutTests
         var giftCard = new GiftCard(WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer, 50, "Poklon", DateTime.UtcNow);
         var now = DateTime.UtcNow;
 
-        var tokens = new CartCheckout().Checkout(cart, wallet, [product.EntityId], giftCard, null, [], now);
+        var tokens = new CartCheckout().Checkout(cart, wallet, [product.EntityId], giftCard, null, [product], now);
 
         tokens.Should().ContainSingle(token => token.TourId == product.EntityId);
         giftCard.CurrentStatus(now).Should().Be(GiftCardStatus.Valid);
@@ -39,7 +39,7 @@ public class CartCheckoutTests
         var coupon = new Coupon(WellKnownUsers.SecondExplorer, null, null, 50, DateOnly.FromDateTime(now).AddDays(1), now);
         var giftCard = new GiftCard(WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer, 80, "Poklon", now);
 
-        new CartCheckout().Checkout(cart, wallet, [product.EntityId], giftCard, coupon, [product.Name], now);
+        new CartCheckout().Checkout(cart, wallet, [product.EntityId], giftCard, coupon, [product], now);
 
         wallet.Transactions.Should().ContainSingle(transaction => transaction.EntityId == giftCard.Id)
             .Which.Amount.Should().Be(50);

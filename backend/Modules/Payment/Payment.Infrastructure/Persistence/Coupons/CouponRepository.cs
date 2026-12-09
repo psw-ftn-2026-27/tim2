@@ -13,9 +13,11 @@ internal sealed class CouponRepository : ICouponRepository
         _dbContext = dbContext;
     }
 
+    // Codes are stored in capital letters, so a code typed in small letters still finds its coupon.
     public Task<Coupon?> GetByCodeAsync(string code)
     {
-        return _dbContext.Coupons.FirstOrDefaultAsync(coupon => coupon.Code == code);
+        var upperCaseCode = code.ToUpperInvariant();
+        return _dbContext.Coupons.FirstOrDefaultAsync(coupon => coupon.Code == upperCaseCode);
     }
 
     public void Add(Coupon coupon)

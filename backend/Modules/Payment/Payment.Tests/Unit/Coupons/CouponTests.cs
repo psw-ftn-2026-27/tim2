@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Payment.Domain.Coupons;
+using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Shared.Domain.Exceptions;
 using Shared.Tests;
@@ -70,11 +71,11 @@ public class CouponTests
     [Fact]
     public void Coupon_bound_to_a_tour_discounts_only_that_tour()
     {
-        var boundTour = new OrderItem(Guid.NewGuid(), "Vezana tura", WellKnownUsers.Explorer, 500);
-        var pricierTourOfTheOwner = new OrderItem(Guid.NewGuid(), "Skuplja tura", WellKnownUsers.Explorer, 1500);
+        var boundTour = new Product(Guid.NewGuid(), "Vezana tura", WellKnownUsers.Explorer, 500);
+        var pricierTourOfTheOwner = new Product(Guid.NewGuid(), "Skuplja tura", WellKnownUsers.Explorer, 1500);
         var coupon = new Coupon(WellKnownUsers.Explorer, boundTour.EntityId, WellKnownUsers.Explorer, 20, Tomorrow, Now);
 
-        var discount = coupon.DiscountOn([pricierTourOfTheOwner, boundTour], []);
+        var discount = coupon.DiscountOn([ItemOf(pricierTourOfTheOwner), ItemOf(boundTour)], [pricierTourOfTheOwner, boundTour], []);
 
         discount.Should().Be(new CouponDiscount(boundTour.EntityId, boundTour.Name, 100));
     }
@@ -82,14 +83,29 @@ public class CouponTests
     [Fact]
     public void Coupon_not_bound_to_a_tour_discounts_the_most_expensive_tour_of_its_owner()
     {
-        var cheaperTourOfTheOwner = new OrderItem(Guid.NewGuid(), "Jeftinija tura", WellKnownUsers.Explorer, 500);
-        var pricierTourOfTheOwner = new OrderItem(Guid.NewGuid(), "Skuplja tura", WellKnownUsers.Explorer, 1500);
-        var tourOfAnotherAuthor = new OrderItem(Guid.NewGuid(), "Tuđa tura", WellKnownUsers.SecondExplorer, 3000);
+        var cheaperTourOfTheOwner = new Product(Guid.NewGuid(), "Jeftinija tura", WellKnownUsers.Explorer, 500);
+        var pricierTourOfTheOwner = new Product(Guid.NewGuid(), "Skuplja tura", WellKnownUsers.Explorer, 1500);
+        var tourOfAnotherAuthor = new Product(Guid.NewGuid(), "Tuđa tura", WellKnownUsers.SecondExplorer, 3000);
         var coupon = new Coupon(WellKnownUsers.Explorer, null, null, 20, Tomorrow, Now);
 
-        var discount = coupon.DiscountOn([cheaperTourOfTheOwner, tourOfAnotherAuthor, pricierTourOfTheOwner], []);
+        var discount = coupon.DiscountOn(
+            [ItemOf(cheaperTourOfTheOwner), ItemOf(tourOfAnotherAuthor), ItemOf(pricierTourOfTheOwner)],
+            [cheaperTourOfTheOwner, tourOfAnotherAuthor, pricierTourOfTheOwner],
+            []);
 
         discount.Should().Be(new CouponDiscount(pricierTourOfTheOwner.EntityId, pricierTourOfTheOwner.Name, 300));
+    }
+
+    [Fact]
+    public void Item_whose_product_no_longer_exists_gets_no_discount()
+    {
+        var tourWithoutProduct = new Product(Guid.NewGuid(), "Tura bez proizvoda", WellKnownUsers.Explorer, 1500);
+        var tourOfTheOwner = new Product(Guid.NewGuid(), "Tura autora", WellKnownUsers.Explorer, 500);
+        var coupon = new Coupon(WellKnownUsers.Explorer, null, null, 20, Tomorrow, Now);
+
+        var discount = coupon.DiscountOn([ItemOf(tourWithoutProduct), ItemOf(tourOfTheOwner)], [tourOfTheOwner], []);
+
+        discount.Should().Be(new CouponDiscount(tourOfTheOwner.EntityId, tourOfTheOwner.Name, 100));
     }
 
     [Theory]
@@ -99,11 +115,11 @@ public class CouponTests
     [InlineData(700, 100, 700)]
     public void Discount_is_the_coupon_percent_of_the_price_of_that_one_tour_rounded_down(int price, int percent, int expectedAmount)
     {
-        var tour = new OrderItem(Guid.NewGuid(), "Tura", WellKnownUsers.Explorer, price);
-        var otherTour = new OrderItem(Guid.NewGuid(), "Druga tura", WellKnownUsers.SecondExplorer, 1000);
+        var tour = new Product(Guid.NewGuid(), "Tura", WellKnownUsers.Explorer, price);
+        var otherTour = new Product(Guid.NewGuid(), "Druga tura", WellKnownUsers.SecondExplorer, 1000);
         var coupon = new Coupon(WellKnownUsers.Explorer, null, null, percent, Tomorrow, Now);
 
-        var discount = coupon.DiscountOn([tour, otherTour], []);
+        var discount = coupon.DiscountOn([ItemOf(tour), ItemOf(otherTour)], [tour, otherTour], []);
 
         discount.Amount.Should().Be(expectedAmount);
     }
@@ -131,10 +147,10 @@ public class CouponTests
     [Fact]
     public void Coupon_bound_to_a_tour_that_is_not_in_the_cart_is_rejected()
     {
-        var otherTourOfTheOwner = new OrderItem(Guid.NewGuid(), "Druga tura", WellKnownUsers.Explorer, 500);
+        var otherTourOfTheOwner = new Product(Guid.NewGuid(), "Druga tura", WellKnownUsers.Explorer, 500);
         var coupon = new Coupon(WellKnownUsers.Explorer, Guid.NewGuid(), WellKnownUsers.Explorer, 20, Tomorrow, Now);
 
-        var discountOn = () => coupon.DiscountOn([otherTourOfTheOwner], ["Vezana tura"]);
+        var discountOn = () => coupon.DiscountOn([ItemOf(otherTourOfTheOwner)], [otherTourOfTheOwner], ["Vezana tura"]);
 
         discountOn.Should().Throw<DomainException>();
     }
@@ -142,11 +158,16 @@ public class CouponTests
     [Fact]
     public void Coupon_not_bound_to_a_tour_is_rejected_when_the_cart_has_no_tour_of_its_owner()
     {
-        var tourOfAnotherAuthor = new OrderItem(Guid.NewGuid(), "Tuđa tura", WellKnownUsers.SecondExplorer, 500);
+        var tourOfAnotherAuthor = new Product(Guid.NewGuid(), "Tuđa tura", WellKnownUsers.SecondExplorer, 500);
         var coupon = new Coupon(WellKnownUsers.Explorer, null, null, 20, Tomorrow, Now);
 
-        var discountOn = () => coupon.DiscountOn([tourOfAnotherAuthor], ["Tura autora"]);
+        var discountOn = () => coupon.DiscountOn([ItemOf(tourOfAnotherAuthor)], [tourOfAnotherAuthor], ["Tura autora"]);
 
         discountOn.Should().Throw<DomainException>();
+    }
+
+    private static OrderItem ItemOf(Product product)
+    {
+        return new OrderItem(product.EntityId, product.Name, product.Price);
     }
 }

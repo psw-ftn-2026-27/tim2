@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
@@ -55,17 +56,33 @@ public sealed class Coupon : AggregateRoot
     }
 
     // A coupon bound to a product discounts only that product; any other coupon discounts the most
-    // expensive item of its owner. The names of the tours it applies to only fill the rejection message.
-    public CouponDiscount DiscountOn(IReadOnlyList<OrderItem> items, IReadOnlyList<string> applicableTourNames)
+    // expensive item of its owner. The author of an item comes from its product; an item whose product
+    // no longer exists gets no discount. The names of the tours it applies to only fill the rejection message.
+    public CouponDiscount DiscountOn(IReadOnlyList<OrderItem> items, IReadOnlyList<Product> products, IReadOnlyList<string> applicableTourNames)
     {
-        var item = ProductEntityId is null
-            ? items.Where(item => item.OwnerId == OwnerId).MaxBy(item => item.Price)
-            : items.FirstOrDefault(item => item.EntityId == ProductEntityId);
+        var item = items
+            .Where(item => products.Any(product => product.EntityId == item.EntityId && AppliesTo(product)))
+            .MaxBy(item => item.Price);
+        if (item is null && applicableTourNames.Count == 0)
+        {
+            throw new DomainException("The coupon does not apply to any tour in your cart.");
+        }
         if (item is null)
         {
             throw new DomainException($"The coupon applies only to these tours: {string.Join(", ", applicableTourNames)}.");
         }
 
         return new CouponDiscount(item.EntityId, item.Name, item.Price * Percent / 100);
+    }
+
+    // Lets the caller look up the names for the rejection message only when the coupon does not apply.
+    public bool AppliesToAnyOf(IReadOnlyList<OrderItem> items, IReadOnlyList<Product> products)
+    {
+        return items.Any(item => products.Any(product => product.EntityId == item.EntityId && AppliesTo(product)));
+    }
+
+    private bool AppliesTo(Product product)
+    {
+        return ProductEntityId is null ? product.OwnerId == OwnerId : product.EntityId == ProductEntityId;
     }
 }

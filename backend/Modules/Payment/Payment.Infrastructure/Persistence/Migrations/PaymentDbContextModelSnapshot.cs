@@ -316,8 +316,6 @@ namespace Payment.Infrastructure.Persistence.Migrations
                             b1.Property<string>("Name")
                                 .IsRequired();
 
-                            b1.Property<Guid>("OwnerId");
-
                             b1.Property<int>("Price");
 
                             b1.HasKey("ShoppingCartId", "__synthesizedOrdinal");
