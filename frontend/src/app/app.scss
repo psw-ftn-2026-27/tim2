@@ -61,6 +61,61 @@ nav a:hover {
   top: calc(-1 * var(--space-2));
 }
 
+// A notification that just arrived swings the bell a few times; it stops by itself.
+.bell.ringing {
+  animation: ring 0.4s ease-in-out 3;
+  transform-origin: top center;
+}
+
+@keyframes ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+
+  25% {
+    transform: rotate(15deg);
+  }
+
+  75% {
+    transform: rotate(-15deg);
+  }
+}
+
+// A small bubble that floats centred at the top, just below the menu, like a
+// notification on a phone; it stays out of the way and does not look like the cookie banner.
+.notification-bubble {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius);
+  box-shadow: 0 var(--space-1) var(--space-3) color-mix(in srgb, var(--color-text) 20%, transparent);
+  display: grid;
+  gap: var(--space-2);
+  left: 50%;
+  padding: var(--space-3) var(--space-4);
+  position: fixed;
+  top: calc(var(--control-height) + var(--space-6) + var(--space-3));
+  transform: translateX(-50%);
+  width: min(32rem, calc(100vw - 2 * var(--space-4)));
+  z-index: 10;
+}
+
+.notification-bubble p {
+  font-size: var(--font-size-sm);
+  margin: 0;
+}
+
+.notification-bubble strong {
+  display: block;
+}
+
+.notification-bubble .button {
+  font-size: var(--font-size-sm);
+  min-height: auto;
+  padding: var(--space-1) var(--space-3);
+}
+
 // The page fills the window, so the footer and the banner sit at its bottom.
 // The clip hides what a full-width section (the landing page photo) pushes under the
 // vertical scrollbar, so the page never scrolls sideways.

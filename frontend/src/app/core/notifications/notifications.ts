@@ -1,8 +1,9 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { PageResult } from '../../shared/api/page-result';
 import { serverMessage } from '../../shared/util/server-message';
+import { NotificationConnection } from './notification-connection';
 import { NotificationInbox } from './notification-inbox';
 import { UnreadNotifications } from './unread-notifications';
 
@@ -31,6 +32,7 @@ export class Notifications {
   private readonly inbox = inject(NotificationInbox);
   private readonly router = inject(Router);
   private readonly unread = inject(UnreadNotifications);
+  private readonly connection = inject(NotificationConnection);
 
   protected readonly page = signal(1);
 
@@ -38,6 +40,16 @@ export class Notifications {
   protected readonly notifications = httpResource<PageResult<NotificationDto>>(
     () => `/api/notifications/mine?page=${this.page()}&pageSize=${pageSize}`,
   );
+
+  // Changes made before the page opened are already in its first load.
+  private readonly listChangesOnOpen = this.connection.listChanges();
+
+  // An effect, because a notification that arrives live, or is opened from the strip, must reload the list.
+  private readonly reloadOnChange = effect(() => {
+    if (this.connection.listChanges() > this.listChangesOnOpen) {
+      this.notifications.reload();
+    }
+  });
 
   protected readonly hasNextPage = computed(
     () => this.page() * pageSize < (this.notifications.value()?.totalCount ?? 0),
