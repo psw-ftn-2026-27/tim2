@@ -1,0 +1,5 @@
+// The row of the logged-in player, outlined in the accent colour and in bold, so it is not marked by colour alone.
+.current-player {
+  font-weight: bold;
+  outline: 2px solid var(--color-accent);
+}
