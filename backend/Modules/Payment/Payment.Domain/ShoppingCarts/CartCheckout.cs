@@ -30,7 +30,12 @@ public sealed class CartCheckout
             .ToHashSet();
         var items = PricedToday(cartItems, activeDiscounts);
 
-        var couponDiscount = ApplyCoupon(coupon, items, products, reducedPriceTourIds, now);
+        var couponDiscount = ApplyCoupon(coupon, items, products, now);
+        if (couponDiscount is not null)
+        {
+            // A tour bought with a coupon is a reduced-price purchase, like one bought at a discount.
+            reducedPriceTourIds.Add(couponDiscount.EntityId);
+        }
 
         var totalPrice = items.Sum(item => item.Price) - (couponDiscount?.Amount ?? 0);
         var giftCardDiscount = 0;
@@ -48,13 +53,11 @@ public sealed class CartCheckout
         return Tokens(cart.BuyerId, items, giftCardDiscount, reducedPriceTourIds, couponDiscount);
     }
 
-    // The coupon discounts one tour at its price of the day. A tour bought with a coupon is a
-    // reduced-price purchase, like one bought at a discount.
+    // The coupon discounts one tour at its price of the day.
     private static CouponDiscount? ApplyCoupon(
         Coupon? coupon,
         IReadOnlyList<OrderItem> items,
         IReadOnlyList<Product> products,
-        HashSet<Guid> reducedPriceTourIds,
         DateTime now)
     {
         if (coupon is null)
@@ -63,9 +66,7 @@ public sealed class CartCheckout
         }
 
         coupon.EnsureValidOn(DateOnly.FromDateTime(now));
-        var couponDiscount = coupon.DiscountOn(items, products, []);
-        reducedPriceTourIds.Add(couponDiscount.EntityId);
-        return couponDiscount;
+        return coupon.DiscountOn(items, products, []);
     }
 
     // The gift card pays the items in cart order until its discount is used up, so each purchase

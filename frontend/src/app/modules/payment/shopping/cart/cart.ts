@@ -32,9 +32,18 @@ export class Cart {
   // Typing in the field changes nothing until the button is clicked again.
   private readonly appliedCouponCode = signal('');
   protected readonly hasAppliedCoupon = computed(() => this.appliedCouponCode() !== '');
-  // A code typed but not applied would be left out of the purchase, so Buy waits until the
-  // customer applies it or clears the field.
+  // A code typed but not applied, still being checked, or turned away by the server would be
+  // left out of the purchase, so Buy waits until the coupon is accepted or the field is cleared.
+  // A reload of the same code keeps the accepted discount, so it does not lock Buy.
   protected readonly hasUnappliedCouponCode = computed(() => {
+    const typedCode = this.form.couponCode().value().trim();
+    return (
+      typedCode !== '' &&
+      (typedCode !== this.appliedCouponCode() || !this.cartWithCoupon.hasValue())
+    );
+  });
+  // The hint under the field is only for a code that was typed but not applied yet.
+  protected readonly isCouponCodeNotApplied = computed(() => {
     const typedCode = this.form.couponCode().value().trim();
     return typedCode !== '' && typedCode !== this.appliedCouponCode();
   });
