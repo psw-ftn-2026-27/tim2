@@ -11,7 +11,7 @@ import { Auth } from '../auth';
   templateUrl: './login.html',
 })
 export class Login {
-  private readonly auth = inject(Auth);
+  protected readonly auth = inject(Auth);
   private readonly router = inject(Router);
 
   protected readonly form = form(signal({ email: '', password: '' }), (path) => {
@@ -30,7 +30,7 @@ export class Login {
     this.error.set(null);
     try {
       await this.auth.login(this.form.email().value(), this.form.password().value());
-      await this.router.navigate([this.auth.takeDestination()]);
+      await this.router.navigateByUrl(this.auth.takeDestination());
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Login failed. Please try again.'));
     } finally {
