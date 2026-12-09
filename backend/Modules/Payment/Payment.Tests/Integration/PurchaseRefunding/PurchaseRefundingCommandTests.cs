@@ -33,6 +33,31 @@ public class PurchaseRefundingCommandTests : BaseIntegrationTest
             .Which.Amount.Should().Be(token.Price);
     }
 
+    // Whichever request saves second is turned away: by the concurrency check if both loaded the
+    // purchase before either saved, otherwise because the purchase is already refunded.
+    [Fact]
+    public async Task Two_simultaneous_refunds_of_a_purchase_return_its_price_to_the_wallet_once()
+    {
+        var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
+        var token = TourPurchaseTokenSeed.WealthyBuyersSkadarlija;
+        int balance;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            balance = arrangeContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer).Balance();
+        }
+
+        var responses = await Task.WhenAll(
+            client.PostAsync($"/api/payment/purchases/tours/{token.TourId}/refund", null),
+            client.PostAsync($"/api/payment/purchases/tours/{token.TourId}/refund", null));
+
+        responses.Select(response => response.StatusCode).Should().ContainSingle(status => status == HttpStatusCode.NoContent)
+            .And.ContainSingle(status => status == HttpStatusCode.Conflict || status == HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        var wallet = assertContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer);
+        wallet.Balance().Should().Be(balance + token.Price);
+        wallet.Transactions.Should().ContainSingle(transaction => transaction.IsRefund && transaction.EntityId == token.TourId);
+    }
+
     [Fact]
     public async Task Refunding_a_tour_the_explorer_has_not_purchased_is_rejected_and_the_wallet_stays_the_same()
     {
