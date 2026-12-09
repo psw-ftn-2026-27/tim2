@@ -137,7 +137,7 @@ public class TreasureHuntLifecycleCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Administrator_archives_a_retired_treasure_hunt_and_it_is_stored_as_archived()
+    public async Task Administrator_archives_a_retired_treasure_hunt_and_its_three_fastest_players_get_badges_for_their_places()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
@@ -147,6 +147,16 @@ public class TreasureHuntLifecycleCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.TreasureHunts.Single(treasureHunt => treasureHunt.Id == TreasureHuntSeed.RetiredQuay.Id);
         stored.Status.Should().Be(TreasureHuntStatus.Archived);
+        var badges = assertContext.TreasureHuntBadges
+            .Where(badge => badge.TreasureHuntId == TreasureHuntSeed.RetiredQuay.Id)
+            .AsEnumerable()
+            .Select(badge => (badge.PlayerId, badge.Place.Value));
+        badges.Should().BeEquivalentTo(
+        [
+            (TreasureHuntAttemptSeed.SecondExplorersQuayCompletedInHalfAnHour.PlayerId, 1),
+            (TreasureHuntAttemptSeed.UnknownPlayersQuayCompletedInFortyFiveMinutes.PlayerId, 2),
+            (TreasureHuntAttemptSeed.ExplorersQuayCompletedInAnHour.PlayerId, 3)
+        ]);
     }
 
     [Fact]
@@ -163,7 +173,7 @@ public class TreasureHuntLifecycleCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Archiving_a_treasure_hunt_with_an_attempt_in_progress_is_rejected_and_it_stays_retired()
+    public async Task Archiving_a_treasure_hunt_with_an_attempt_in_progress_is_rejected_and_it_stays_retired_without_badges()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
@@ -173,6 +183,7 @@ public class TreasureHuntLifecycleCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.TreasureHunts.Single(treasureHunt => treasureHunt.Id == TreasureHuntSeed.RetiredCityPark.Id);
         stored.Status.Should().Be(TreasureHuntStatus.Retired);
+        assertContext.TreasureHuntBadges.Should().NotContain(badge => badge.TreasureHuntId == TreasureHuntSeed.RetiredCityPark.Id);
     }
 
     [Fact]

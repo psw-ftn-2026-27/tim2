@@ -13,6 +13,7 @@ import { Auth } from '../../../core/auth/auth';
         <p><a routerLink="/games/play">Play</a></p>
         <p><a routerLink="/games/xp-history">XP history</a></p>
         <p><a routerLink="/games/goals">Goals</a></p>
+        <p><a routerLink="/games/badges">Badges</a></p>
       }
 
       @if (isAdministrator()) {

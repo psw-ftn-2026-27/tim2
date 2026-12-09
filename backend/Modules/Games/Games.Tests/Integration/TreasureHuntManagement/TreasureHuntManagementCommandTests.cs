@@ -206,6 +206,22 @@ public class TreasureHuntManagementCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Administrator_deletes_an_archived_treasure_hunt_and_the_badges_awarded_for_it_stay_stored()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var seededId = TreasureHuntSeed.ArchivedLimanPark.Id;
+        var awardedBadgeIds = TreasureHuntBadgeSeed.All.Where(badge => badge.TreasureHuntId == seededId).Select(badge => badge.Id);
+
+        var response = await client.DeleteAsync($"/api/games/treasure-hunts/{seededId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TreasureHunts.Should().NotContain(treasureHunt => treasureHunt.Id == seededId);
+        assertContext.TreasureHuntBadges.Where(badge => badge.TreasureHuntId == seededId).Select(badge => badge.Id)
+            .Should().BeEquivalentTo(awardedBadgeIds);
+    }
+
+    [Fact]
     public async Task Deleting_a_published_treasure_hunt_is_rejected_and_the_treasure_hunt_stays_stored()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

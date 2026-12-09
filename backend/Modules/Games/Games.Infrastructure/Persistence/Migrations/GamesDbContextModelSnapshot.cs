@@ -328,6 +328,39 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("TreasureHuntAttempts", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.TreasureHuntBadges.TreasureHuntBadge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AwardedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TreasureHuntId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TreasureHuntName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TreasureHuntId", "PlayerId")
+                        .IsUnique();
+
+                    b.ToTable("TreasureHuntBadges", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.TreasureHunts.TreasureHunt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -694,6 +727,28 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("SolvedChallenges");
+                });
+
+            modelBuilder.Entity("Games.Domain.TreasureHuntBadges.TreasureHuntBadge", b =>
+                {
+                    b.OwnsOne("Games.Domain.TreasureHuntBadges.BadgePlace", "Place", b1 =>
+                        {
+                            b1.Property<Guid>("TreasureHuntBadgeId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Value")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("TreasureHuntBadgeId");
+
+                            b1.ToTable("TreasureHuntBadges", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TreasureHuntBadgeId");
+                        });
+
+                    b.Navigation("Place")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Games.Domain.TreasureHunts.TreasureHunt", b =>
