@@ -53,6 +53,11 @@ public sealed class ShoppingQueries
         return cart ?? new CartDto([], 0);
     }
 
+    public async Task<CartItemCountDto> GetCartItemCountAsync(Guid buyerId)
+    {
+        return new CartItemCountDto(await _cartReadRepository.CountItemsAsync(buyerId));
+    }
+
     public Task<List<UsableGiftCardDto>> GetUsableGiftCardsAsync(Guid buyerId)
     {
         return _giftCardReadRepository.GetUsableByRecipientAsync(buyerId, DateTime.UtcNow);

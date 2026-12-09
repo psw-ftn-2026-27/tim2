@@ -24,4 +24,13 @@ internal sealed class ShoppingCartReadRepository : IShoppingCartReadRepository
                 cart.Items.Sum(item => item.Price)))
             .FirstOrDefaultAsync();
     }
+
+    // A buyer without a cart has no items, so the count is 0.
+    public Task<int> CountItemsAsync(Guid buyerId)
+    {
+        return _dbContext.ShoppingCarts
+            .Where(cart => cart.BuyerId == buyerId)
+            .Select(cart => cart.Items.Count)
+            .FirstOrDefaultAsync();
+    }
 }

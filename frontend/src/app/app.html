@@ -11,7 +11,20 @@
 
     <span class="nav-user">
       @if (auth.user(); as user) {
-        <a class="bell" routerLink="/notifications" aria-label="Notifications" title="Notifications">
+        @if (isExplorer()) {
+          <a class="icon-link" routerLink="/payment/cart" aria-label="Cart" title="Cart">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.2 4l.9 2H20a1 1 0 0 1 .9 1.4l-3.4 6.6a2 2 0 0 1-1.8 1H8.1l-.9 1.6V17H19v-2H8.4l.9-1.6h6.4L19.3 7H6.6L5.7 5H2V3h3.2z"
+              />
+            </svg>
+            @if (cartItemCount() > 0) {
+              <span class="icon-count">{{ cartItemCount() }}</span>
+            }
+          </a>
+        }
+        <a class="icon-link" routerLink="/notifications" aria-label="Notifications" title="Notifications">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path
               fill="currentColor"
@@ -19,7 +32,7 @@
             />
           </svg>
           @if (unreadCount() > 0) {
-            <span class="bell-count">{{ unreadCount() }}</span>
+            <span class="icon-count">{{ unreadCount() }}</span>
           }
         </a>
         <span>{{ user.email }}</span>

@@ -42,13 +42,14 @@ nav a:hover {
   font-size: var(--font-size-sm);
 }
 
-// The notifications link is a bell; the unread count sits on its top right corner.
-.bell {
+// The cart and notifications links are icons; the count of items or unread notifications
+// sits on the icon's top right corner.
+.icon-link {
   display: inline-flex;
   position: relative;
 }
 
-.nav-user .bell-count {
+.nav-user .icon-count {
   background: var(--color-accent);
   border-radius: var(--radius);
   color: var(--color-accent-text);

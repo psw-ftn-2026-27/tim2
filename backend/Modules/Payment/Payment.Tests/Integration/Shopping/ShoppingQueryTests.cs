@@ -28,6 +28,26 @@ public class ShoppingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Explorer_sees_how_many_items_are_in_their_cart()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var count = await client.GetFromJsonAsync<CartItemCountDto>("/api/payment/shopping/cart/count", JsonOptions);
+
+        count!.Count.Should().Be(ShoppingCartSeed.ExplorersCartWithGalleryAndFortress.Items.Count);
+    }
+
+    [Fact]
+    public async Task Explorer_without_a_cart_sees_no_items_in_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var count = await client.GetFromJsonAsync<CartItemCountDto>("/api/payment/shopping/cart/count", JsonOptions);
+
+        count!.Count.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Explorer_sees_the_name_and_price_of_a_published_tour_on_offer()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
