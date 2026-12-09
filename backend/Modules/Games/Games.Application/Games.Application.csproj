@@ -9,6 +9,7 @@
     <ProjectReference Include="..\Games.Contracts\Games.Contracts.csproj" />
     <ProjectReference Include="..\..\Positions\Positions.Contracts\Positions.Contracts.csproj" />
     <ProjectReference Include="..\..\Identity\Identity.Contracts\Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Notifications\Notifications.Contracts\Notifications.Contracts.csproj" />
   </ItemGroup>
 
 </Project>
