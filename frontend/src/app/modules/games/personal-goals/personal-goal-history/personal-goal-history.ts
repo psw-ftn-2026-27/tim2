@@ -1,17 +1,20 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { GoalType, PersonalGoalHistoryDto } from '../../api/games-api-types';
 
 const pageSize = 20;
 
 @Component({
-  imports: [RouterLink],
+  imports: [LoginRequired, RouterLink],
   selector: 'app-personal-goal-history',
   styleUrl: './personal-goal-history.scss',
   templateUrl: './personal-goal-history.html',
 })
 export class PersonalGoalHistory {
+  protected readonly auth = inject(Auth);
   protected readonly page = signal(1);
 
   protected readonly history = httpResource<PersonalGoalHistoryDto>(

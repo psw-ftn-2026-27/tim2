@@ -5,103 +5,107 @@
     <h1>Goal history</h1>
   </header>
 
-  @if (history.isLoading()) {
-    <p>Loading your goal history...</p>
-  } @else if (history.error()) {
-    <p class="error">Could not load your goal history.</p>
-  } @else if (hasNoEndedGoals()) {
-    <p class="meta">You have no completed or expired goals yet.</p>
+  @if (auth.isLoggedIn()) {
+    @if (history.isLoading()) {
+      <p>Loading your goal history...</p>
+    } @else if (history.error()) {
+      <p class="error">Could not load your goal history.</p>
+    } @else if (hasNoEndedGoals()) {
+      <p class="meta">You have no completed or expired goals yet.</p>
+    } @else {
+      <section class="stack">
+        <h2>Statistics</h2>
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Type</th>
+              <th scope="col">Completed</th>
+              <th scope="col">Average time to complete</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (statistics of history.value()?.statistics ?? []; track statistics.type) {
+              <tr>
+                <td>
+                  {{ goalTypeLabel(statistics.type) }}
+                </td>
+                <td>{{ formatRate(statistics.completionRate) }}</td>
+                <td>{{ formatDuration(statistics.averageCompletionDuration) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section class="stack">
+        <h2>Ended goals</h2>
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Type</th>
+              <th scope="col">Progress</th>
+              <th scope="col">Deadline</th>
+              <th scope="col">State</th>
+              <th scope="col">Completed at</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (goal of history.value()?.goals?.items ?? []; track goal.id) {
+              <tr>
+                <td>
+                  {{ goalTypeLabel(goal.type) }}
+                </td>
+                <td>
+                  @if (goal.type === 'CollectXp') {
+                    <span class="amount">{{ goal.progress }} / {{ goal.targetValue }} XP</span>
+                  } @else {
+                    {{ goal.progress }} / {{ goal.targetValue }}
+                  }
+                </td>
+                <td>{{ formatDate(goal.deadline) }}</td>
+                <td>
+                  @if (goal.state === 'Completed') {
+                    <span class="badge">Completed</span>
+                  } @else {
+                    <span class="badge badge--muted">Expired</span>
+                  }
+                </td>
+                <td>
+                  @if (goal.completedAt !== null) {
+                    {{ formatTime(goal.completedAt) }}
+                  } @else {
+                    <span class="meta">-</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    @if (!hasNoEndedGoals()) {
+      <p class="paging">
+        <button
+          class="button"
+          type="button"
+          [disabled]="page() === 1 || history.isLoading()"
+          (click)="previousPage()"
+        >
+          Previous
+        </button>
+        <span class="meta">Page {{ page() }}</span>
+        <button
+          class="button"
+          type="button"
+          [disabled]="!hasNextPage() || history.isLoading()"
+          (click)="nextPage()"
+        >
+          Next
+        </button>
+      </p>
+    }
   } @else {
-    <section class="stack">
-      <h2>Statistics</h2>
-      <table class="table">
-        <thead>
-          <tr>
-            <th scope="col">Type</th>
-            <th scope="col">Completed</th>
-            <th scope="col">Average time to complete</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (statistics of history.value()?.statistics ?? []; track statistics.type) {
-            <tr>
-              <td>
-                {{ goalTypeLabel(statistics.type) }}
-              </td>
-              <td>{{ formatRate(statistics.completionRate) }}</td>
-              <td>{{ formatDuration(statistics.averageCompletionDuration) }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </section>
-
-    <section class="stack">
-      <h2>Ended goals</h2>
-      <table class="table">
-        <thead>
-          <tr>
-            <th scope="col">Type</th>
-            <th scope="col">Progress</th>
-            <th scope="col">Deadline</th>
-            <th scope="col">State</th>
-            <th scope="col">Completed at</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (goal of history.value()?.goals?.items ?? []; track goal.id) {
-            <tr>
-              <td>
-                {{ goalTypeLabel(goal.type) }}
-              </td>
-              <td>
-                @if (goal.type === 'CollectXp') {
-                  <span class="amount">{{ goal.progress }} / {{ goal.targetValue }} XP</span>
-                } @else {
-                  {{ goal.progress }} / {{ goal.targetValue }}
-                }
-              </td>
-              <td>{{ formatDate(goal.deadline) }}</td>
-              <td>
-                @if (goal.state === 'Completed') {
-                  <span class="badge">Completed</span>
-                } @else {
-                  <span class="badge badge--muted">Expired</span>
-                }
-              </td>
-              <td>
-                @if (goal.completedAt !== null) {
-                  {{ formatTime(goal.completedAt) }}
-                } @else {
-                  <span class="meta">-</span>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </section>
-  }
-
-  @if (!hasNoEndedGoals()) {
-    <p class="paging">
-      <button
-        class="button"
-        type="button"
-        [disabled]="page() === 1 || history.isLoading()"
-        (click)="previousPage()"
-      >
-        Previous
-      </button>
-      <span class="meta">Page {{ page() }}</span>
-      <button
-        class="button"
-        type="button"
-        [disabled]="!hasNextPage() || history.isLoading()"
-        (click)="nextPage()"
-      >
-        Next
-      </button>
-    </p>
+    <app-login-required />
   }
 </div>

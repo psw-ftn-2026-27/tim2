@@ -2,6 +2,8 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, SchemaPathTree, form, min, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { ActivePersonalGoalsDto, GoalType, PersonalGoalDto } from '../../api/games-api-types';
 import { PersonalGoals } from '../personal-goals';
@@ -47,12 +49,13 @@ function endOfDay(date: string): string {
 }
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, LoginRequired, RouterLink],
   selector: 'app-personal-goal-list',
   styleUrl: './personal-goal-list.scss',
   templateUrl: './personal-goal-list.html',
 })
 export class PersonalGoalList {
+  protected readonly auth = inject(Auth);
   private readonly personalGoals = inject(PersonalGoals);
 
   protected readonly active = httpResource<ActivePersonalGoalsDto>(
