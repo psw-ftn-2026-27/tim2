@@ -67,6 +67,29 @@ describe('Login page', () => {
     expect(TestBed.inject(Auth).sessionExpired()).toBe(false);
   });
 
+  it('keeps a signed-in user signed in and shows no expiry message after a wrong password on /login (P4)', async () => {
+    localStorage.setItem('explorer.token', TOKEN);
+    const auth = TestBed.inject(Auth);
+    await harness.navigateByUrl('/login');
+
+    await logIn((request) => request.flush(null, { status: 401, statusText: 'Unauthorized' }));
+
+    expect(auth.isLoggedIn()).toBe(true);
+    expect(TestBed.inject(Router).url).toBe('/login');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Your session has expired.');
+  });
+
+  it('shows the expiry message once, not again after leaving /login and coming back (P4)', async () => {
+    TestBed.inject(Auth).expireSession();
+    await harness.navigateByUrl('/login');
+    expect(harness.routeNativeElement?.textContent).toContain('Your session has expired.');
+
+    await harness.navigateByUrl('/payment/cart');
+    await harness.navigateByUrl('/login');
+
+    expect(harness.routeNativeElement?.textContent).not.toContain('Your session has expired.');
+  });
+
   it('goes to the remembered page after login, and without one to the home page (P3)', async () => {
     const auth = TestBed.inject(Auth);
     const router = TestBed.inject(Router);

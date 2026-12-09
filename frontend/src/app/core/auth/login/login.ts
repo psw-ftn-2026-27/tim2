@@ -11,8 +11,11 @@ import { Auth } from '../auth';
   templateUrl: './login.html',
 })
 export class Login {
-  protected readonly auth = inject(Auth);
+  private readonly auth = inject(Auth);
   private readonly router = inject(Router);
+
+  // Read once when the page opens, so the message is not shown again on a later visit.
+  protected readonly sessionExpired = this.auth.takeSessionExpired();
 
   protected readonly form = form(signal({ email: '', password: '' }), (path) => {
     required(path.email, { message: 'Email is required.' });
