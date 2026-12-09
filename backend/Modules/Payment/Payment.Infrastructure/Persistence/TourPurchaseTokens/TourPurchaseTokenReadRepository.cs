@@ -29,12 +29,14 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
                 token.TourId,
                 token.Name,
                 token.Price,
-                token.Price - token.GiftCardAmount,
+                token.Price - token.GiftCardAmount - (token.CouponDiscount ?? 0),
                 token.PurchasedAt,
                 token.PurchasedAt.AddDays(TourPurchaseToken.RefundDays),
                 token.RefundedAt,
                 token.IsReducedPrice,
-                false))
+                false,
+                token.CouponCode,
+                token.CouponDiscount))
             .ToListAsync();
 
         return new PageResult<PurchasedTourDto>(items, totalCount);

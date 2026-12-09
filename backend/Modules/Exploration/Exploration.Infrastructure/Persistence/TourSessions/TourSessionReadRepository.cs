@@ -1,5 +1,6 @@
 using Exploration.Application.TourExecution;
 using Exploration.Application.TourSessions;
+using Exploration.Application.TourStatistics;
 using Exploration.Domain.TourSessions;
 using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,12 @@ internal sealed class TourSessionReadRepository : ITourSessionReadRepository
             .Select(session => session.TourId)
             .Distinct()
             .ToListAsync();
+    }
+
+    // Reading the rows and deriving the numbers live in their own classes, next to this one.
+    public Task<TourStatisticsDto?> GetTourStatisticsAsync(Guid tourId, Guid authorId)
+    {
+        return TourStatisticsReader.ReadAsync(_dbContext, tourId, authorId);
     }
 
     private static IQueryable<TourProgressDto> ProjectToProgress(IQueryable<TourSession> sessions, IQueryable<Tour> tours)

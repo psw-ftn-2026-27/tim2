@@ -135,6 +135,42 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                     b.ToTable("TourPreferences", "exploration");
                 });
 
+            modelBuilder.Entity("Exploration.Domain.TourReviews.TourReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<double>("CompletionPercentage")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TourId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TouristId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TourId", "TouristId")
+                        .IsUnique();
+
+                    b.ToTable("TourReviews", "exploration");
+                });
+
             modelBuilder.Entity("Exploration.Domain.TourSessions.TourSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -384,6 +420,33 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Criteria")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Exploration.Domain.TourReviews.TourReview", b =>
+                {
+                    b.OwnsMany("Exploration.Domain.TourReviews.ReviewImage", "Images", b1 =>
+                        {
+                            b1.Property<Guid>("TourReviewId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Url")
+                                .IsRequired();
+
+                            b1.HasKey("TourReviewId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourReviews", "exploration");
+
+                            b1
+                                .ToJson("Images")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourReviewId");
+                        });
+
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("Exploration.Domain.TourSessions.TourSession", b =>

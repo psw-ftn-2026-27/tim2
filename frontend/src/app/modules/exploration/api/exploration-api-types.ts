@@ -28,6 +28,8 @@ export interface TourDto {
   price: number;
   archivedAt: string | null;
   lengthKm: number | null;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export type SortDirection = 'None' | 'Ascending' | 'Descending';
@@ -84,6 +86,8 @@ export interface LocatedTourDto {
   markerLatitude: number;
   markerLongitude: number;
   lengthKm: number | null;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export interface CreateTourDto {
@@ -167,6 +171,8 @@ export interface TourDetailsDto {
   keyPoints: TourDetailsKeyPointDto[];
   isPurchased: boolean;
   isOwnTour: boolean;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export type TourSessionStatus = 'Active' | 'Completed' | 'Abandoned';
@@ -187,6 +193,29 @@ export interface TourProgressDto {
   status: TourSessionStatus;
   nextKeyPoint: TourProgressKeyPointDto | null;
   completedKeyPoints: CompletedKeyPointDto[];
+}
+
+export interface TourStatisticsKeyPointDto {
+  id: string;
+  order: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  arrivalCount: number;
+  arrivalPercentage: number | null;
+  averageSecondsFromPreviousKeyPoint: number | null;
+  isMostCommonAbandonmentPoint: boolean;
+}
+
+export interface TourStatisticsDto {
+  tourName: string;
+  startedCount: number;
+  completedCount: number;
+  abandonedCount: number;
+  activeCount: number;
+  averageCompletionSeconds: number | null;
+  abandonedBeforeFirstKeyPointCount: number;
+  keyPoints: TourStatisticsKeyPointDto[];
 }
 
 export type SurveyStatus = 'Draft' | 'Published' | 'Closed';
@@ -249,4 +278,19 @@ export interface SurveyResultsDto {
   withoutTransportCount: number;
   mostWantedArea: MostWantedAreaDto | null;
   answers: SurveyAnswerDto[];
+
+export interface TourReviewDataDto {
+  rating: number;
+  comment: string;
+  imageUrls: string[];
+}
+
+export interface TourReviewDto {
+  id: string;
+  rating: number;
+  comment: string;
+  imageUrls: string[];
+  createdAt: string;
+  lastModifiedAt: string | null;
+  completionPercentage: number;
 }

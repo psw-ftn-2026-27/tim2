@@ -28,6 +28,9 @@ internal static class TourSeed
     public static readonly Tour ArchivedTasmajdanWithVisibleKeyPointInBelgrade;
     public static readonly Tour PublishedSynagogueWithSecretOnVisibleKeyPoint;
     public static readonly Tour ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition;
+    public static readonly Tour ArchivedZrenjaninWithMixedSessions;
+    public static readonly Tour ArchivedSuboticaWithOnlyActiveSessions;
+    public static readonly Tour ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint;
 
     static TourSeed()
     {
@@ -186,7 +189,35 @@ internal static class TourSeed
         ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition.SetCalculatedLength(1.0);
         ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition.Publish();
         ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition.Archive();
+
+        ArchivedZrenjaninWithMixedSessions = new(WellKnownUsers.Explorer, "Centar Zrenjanina", "Šetnja počinje na Trgu slobode ispred Gradske kuće, prelazi Mali most preko starog toka Begeja i završava se kod Narodnog pozorišta Toša Jovanović.", TourDifficulty.Easy, ["grad"]);
+        ArchivedZrenjaninWithMixedSessions.ChangeRecommendedGroupSize(1, 10);
+        ArchivedZrenjaninWithMixedSessions.AddTransportTime(TransportMode.Walking, 45);
+        ArchivedZrenjaninWithMixedSessions.AddKeyPoint("Gradska kuća Zrenjanina", "Zgrada sa satom na Trgu slobode.", "/images/zrenjanin-gradska-kuca.jpg", new Location(45.3816, 20.3906), null, true);
+        ArchivedZrenjaninWithMixedSessions.AddKeyPoint("Mali most", "Pešački most preko starog toka Begeja.", "/images/mali-most.jpg", new Location(45.3797, 20.3885), "Most je premeštan dva puta.", false);
+        ArchivedZrenjaninWithMixedSessions.AddKeyPoint("Narodno pozorište", "Najstarija pozorišna zgrada u gradu.", "/images/zrenjanin-pozoriste.jpg", new Location(45.3809, 20.3866), null, true);
+        ArchivedZrenjaninWithMixedSessions.SetCalculatedLength(0.7);
+        ArchivedZrenjaninWithMixedSessions.Publish();
+        ArchivedZrenjaninWithMixedSessions.Archive();
+
+        ArchivedSuboticaWithOnlyActiveSessions = new(WellKnownUsers.Explorer, "Secesija Subotice", "Obilazak vodi od Gradske kuće, najpoznatijeg secesijskog zdanja u gradu, do Rajhlove palate sa šarenom fasadom i Muzeja savremene umetnosti.", TourDifficulty.Easy, ["umetnost"]);
+        ArchivedSuboticaWithOnlyActiveSessions.ChangeRecommendedGroupSize(1, 12);
+        ArchivedSuboticaWithOnlyActiveSessions.AddTransportTime(TransportMode.Walking, 30);
+        ArchivedSuboticaWithOnlyActiveSessions.AddKeyPoint("Gradska kuća Subotice", "Secesijska zgrada sa visokim tornjem.", "/images/subotica-gradska-kuca.jpg", new Location(46.1003, 19.6656), null, true);
+        ArchivedSuboticaWithOnlyActiveSessions.AddKeyPoint("Rajhlova palata", "Palata sa fasadom od majolike.", "/images/rajhlova-palata.jpg", new Location(46.0989, 19.6614), "Arhitekta je palatu gradio za sebe.", false);
+        ArchivedSuboticaWithOnlyActiveSessions.SetCalculatedLength(0.5);
+        ArchivedSuboticaWithOnlyActiveSessions.Publish();
+        ArchivedSuboticaWithOnlyActiveSessions.Archive();
+
+        ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint = new(WellKnownUsers.Explorer, "Vršačka kula", "Tura počinje u centru Vršca kod Vladičanskog dvora, penje se kroz vinograde do Vršačke kule na brdu i nudi pogled na celu ravnicu.", TourDifficulty.Moderate, ["istorija", "priroda"]);
+        ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.ChangeRecommendedGroupSize(2, 10);
+        ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.AddTransportTime(TransportMode.Walking, 90);
+        ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.AddKeyPoint("Vladičanski dvor", "Dvor u centru Vršca.", "/images/vladicanski-dvor.jpg", new Location(45.1206, 21.3003), null, true);
+        ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.AddKeyPoint("Vršačka kula", "Srednjovekovna kula na brdu iznad grada.", "/images/vrsacka-kula.jpg", new Location(45.1203, 21.3195), "Sa kule se vide tri države.", false);
+        ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.SetCalculatedLength(2.4);
+        ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.Publish();
+        ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.Archive();
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishedVineyards, PublishedMonasteries, PublishedLakeside, PublishedFreeParkWalk, PublishedCheapGallery, PublishedModeratelyPricedFortress, PublishedExpensiveMountain, ArchivedCastle, DraftOldTownWithThreeKeyPoints, SecondExplorersDraftMarketWithTwoKeyPoints, PublishedBridgesWithTwoKeyPoints, PublishedKalemegdanWithVisibleKeyPointInBelgrade, PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade, PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade, DraftDorcolWithVisibleKeyPointInBelgrade, ArchivedTasmajdanWithVisibleKeyPointInBelgrade, PublishedSynagogueWithSecretOnVisibleKeyPoint, ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, PublishableRiverside, PublishedVineyards, PublishedMonasteries, PublishedLakeside, PublishedFreeParkWalk, PublishedCheapGallery, PublishedModeratelyPricedFortress, PublishedExpensiveMountain, ArchivedCastle, DraftOldTownWithThreeKeyPoints, SecondExplorersDraftMarketWithTwoKeyPoints, PublishedBridgesWithTwoKeyPoints, PublishedKalemegdanWithVisibleKeyPointInBelgrade, PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade, PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade, DraftDorcolWithVisibleKeyPointInBelgrade, ArchivedTasmajdanWithVisibleKeyPointInBelgrade, PublishedSynagogueWithSecretOnVisibleKeyPoint, ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition, ArchivedZrenjaninWithMixedSessions, ArchivedSuboticaWithOnlyActiveSessions, ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint];
 }

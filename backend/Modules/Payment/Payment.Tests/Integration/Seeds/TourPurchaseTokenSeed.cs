@@ -23,6 +23,9 @@ internal static class TourPurchaseTokenSeed
     public static readonly TourPurchaseToken ArchivedTourBuyersBridgesBeforeEndedDiscount = new(WalletSeed.BuyerOfArchivedTour, TourSeed.PublishedBridgesWithTwoKeyPoints.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.Name, TourSeed.PublishedBridgesWithTwoKeyPoints.Price, Noon(-5));
     public static readonly TourPurchaseToken SecondExplorersBridgesLongBeforeEndedDiscount = new(WellKnownUsers.SecondExplorer, TourSeed.PublishedBridgesWithTwoKeyPoints.Id, TourSeed.PublishedBridgesWithTwoKeyPoints.Name, TourSeed.PublishedBridgesWithTwoKeyPoints.Price, Noon(-7));
 
+    // Bought with the 15% coupon of the Fortress author: 15% of 1200 EC. A coupon purchase cannot be refunded.
+    public static readonly TourPurchaseToken ThirdExplorersFortressWithCoupon = TourPurchaseToken.FromCart(WellKnownUsers.ThirdExplorer, TourSeed.PublishedModeratelyPricedFortress.Id, TourSeed.PublishedModeratelyPricedFortress.Name, TourSeed.PublishedModeratelyPricedFortress.Price, 0, true, CouponSeed.SecondExplorerAllToursCoupon.Code, 180);
+
     // Purchases of the second explorer's tours around a day twenty days ago, far from every other
     // purchase, for the edges of a sales analytics day: one half an hour before the day ends, one at
     // the midnight after it, and one made three days before it and refunded on it. Their buyer has no
@@ -40,7 +43,7 @@ internal static class TourPurchaseTokenSeed
         FortressBoughtBeforeAndRefundedOnAnalyticsDay.Refund(false, AnalyticsDay.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc));
     }
 
-    public static TourPurchaseToken[] All => [WealthyBuyersKalemegdan, WealthyBuyersSkadarlija, BuyerOfArchivedToursAvala, ThirdExplorersRefundedMountain, WealthyBuyersRefundedGallery, ThirdExplorersSkadarlijaPaidPartlyWithGiftCard, ThirdExplorersStartedKalemegdan, WealthyBuyersBridgesDuringEndedDiscount, ArchivedTourBuyersBridgesBeforeEndedDiscount, SecondExplorersBridgesLongBeforeEndedDiscount, LakesideLateOnAnalyticsDay, SynagogueAtMidnightAfterAnalyticsDay, FortressBoughtBeforeAndRefundedOnAnalyticsDay];
+    public static TourPurchaseToken[] All => [WealthyBuyersKalemegdan, WealthyBuyersSkadarlija, BuyerOfArchivedToursAvala, ThirdExplorersRefundedMountain, WealthyBuyersRefundedGallery, ThirdExplorersSkadarlijaPaidPartlyWithGiftCard, ThirdExplorersStartedKalemegdan, WealthyBuyersBridgesDuringEndedDiscount, ArchivedTourBuyersBridgesBeforeEndedDiscount, SecondExplorersBridgesLongBeforeEndedDiscount, LakesideLateOnAnalyticsDay, SynagogueAtMidnightAfterAnalyticsDay, FortressBoughtBeforeAndRefundedOnAnalyticsDay, ThirdExplorersFortressWithCoupon];
 
     private static DateTime Noon(int daysFromToday)
     {

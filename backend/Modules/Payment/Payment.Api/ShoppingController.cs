@@ -37,12 +37,6 @@ public sealed class ShoppingController : ControllerBase
         return await _shoppingQueries.GetUsableGiftCardsAsync(User.GetUserId());
     }
 
-    [HttpGet("cart/gift-cards/{giftCardId:guid}")]
-    public async Task<ActionResult<CartWithGiftCardDto>> GetCartWithGiftCard(Guid giftCardId)
-    {
-        return await _shoppingQueries.GetCartWithGiftCardAsync(User.GetUserId(), giftCardId);
-    }
-
     [HttpPost("cart/items/{tourId:guid}")]
     public async Task<ActionResult> AddToCart(Guid tourId)
     {
