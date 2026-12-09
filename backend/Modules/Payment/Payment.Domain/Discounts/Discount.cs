@@ -36,6 +36,19 @@ public sealed class Discount : AggregateRoot
         return EndedOn is null ? Period : Period.EndedEarlyOn(EndedOn.Value);
     }
 
+    // The price after the discount. The discount amount is cut to whole EC, so the price rounds up
+    // and a discounted tour never becomes free. The static form exists for the read side, which
+    // knows a discount only by its percent; both apply the same rule.
+    public static int Apply(int percent, int price)
+    {
+        return price - price * percent / 100;
+    }
+
+    public int Apply(int price)
+    {
+        return Apply(Percent, price);
+    }
+
     public DiscountStatus Status(DateOnly today)
     {
         if (today > AppliedPeriod().EndsOn)
@@ -43,6 +56,21 @@ public sealed class Discount : AggregateRoot
             return DiscountStatus.Ended;
         }
         return today < Period.StartsOn ? DiscountStatus.Scheduled : DiscountStatus.Active;
+    }
+
+    // Once the discount is over, its sales are compared with those of the same number of days
+    // right before it started; null while it is scheduled or still running. Days are the unit, so
+    // the day a discount was ended early counts for neither side: it was on for part of that day
+    // only. Counting up to the moment it ended would need that moment stored as well.
+    public SalesComparison? SalesComparison(DateOnly today)
+    {
+        if (Status(today) != DiscountStatus.Ended)
+        {
+            return null;
+        }
+
+        var during = AppliedPeriod();
+        return new SalesComparison(during, during.DaysBefore());
     }
 
     public bool OverlapsWith(Discount other)
