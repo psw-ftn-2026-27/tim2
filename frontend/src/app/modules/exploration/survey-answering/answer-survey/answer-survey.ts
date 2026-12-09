@@ -10,6 +10,8 @@ import {
   TransportMode,
 } from '../../api/exploration-api-types';
 import { SurveyAnswering } from '../survey-answering';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 interface AnswerFormModel {
   easy: boolean;
@@ -40,12 +42,14 @@ function splitTags(tags: string): string[] {
 }
 
 @Component({
-  imports: [FormField, MapView, RouterLink],
+  imports: [FormField, LoginRequired, MapView, RouterLink],
   selector: 'app-answer-survey',
   styleUrl: './answer-survey.scss',
   templateUrl: './answer-survey.html',
 })
 export class AnswerSurvey {
+  protected readonly auth = inject(Auth);
+
   private readonly surveyAnswering = inject(SurveyAnswering);
   private readonly router = inject(Router);
 

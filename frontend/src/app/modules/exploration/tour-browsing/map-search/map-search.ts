@@ -11,6 +11,8 @@ import {
   TransportMode,
 } from '../../api/exploration-api-types';
 import { TourBrowsing } from '../tour-browsing';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 const pageSize = 10;
 
@@ -40,12 +42,14 @@ const positiveRadiusError = {
 };
 
 @Component({
-  imports: [FormField, MapView, RouterLink],
+  imports: [FormField, LoginRequired, MapView, RouterLink],
   selector: 'app-map-search',
   styleUrl: './map-search.scss',
   templateUrl: './map-search.html',
 })
 export class MapSearch {
+  protected readonly auth = inject(Auth);
+
   private readonly tourBrowsing = inject(TourBrowsing);
 
   private readonly criteria = signal({ ...emptyCriteria });

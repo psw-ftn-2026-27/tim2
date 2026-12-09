@@ -5,16 +5,20 @@ import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { PublishedSurveyDto } from '../../api/exploration-api-types';
 import { SurveyAnswering } from '../survey-answering';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 const pageSize = 10;
 
 @Component({
-  imports: [RouterLink],
+  imports: [LoginRequired, RouterLink],
   selector: 'app-published-surveys',
   styleUrl: './published-surveys.scss',
   templateUrl: './published-surveys.html',
 })
 export class PublishedSurveys {
+  protected readonly auth = inject(Auth);
+
   private readonly surveyAnswering = inject(SurveyAnswering);
 
   protected readonly page = signal(1);
