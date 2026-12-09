@@ -332,3 +332,15 @@ export interface TreasureHuntLeaderboardDto {
   statistics: TreasureHuntStatisticsDto;
   entries: PageResult<LeaderboardEntryDto>;
 }
+
+export interface XpGainDto {
+  source: ChallengeType;
+  challengeName: string | null;
+  xp: number;
+  earnedAt: string;
+}
+
+export interface XpHistoryDto {
+  totalXp: number;
+  gains: PageResult<XpGainDto>;
+}

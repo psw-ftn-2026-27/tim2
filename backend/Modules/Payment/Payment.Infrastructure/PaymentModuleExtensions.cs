@@ -4,6 +4,9 @@ using Payment.Application;
 using Payment.Application.CartPurchasing;
 using Payment.Application.CouponManagement;
 using Payment.Application.Coupons;
+using Payment.Application.DiscountBrowsing;
+using Payment.Application.DiscountManagement;
+using Payment.Application.Discounts;
 using Payment.Application.GiftCardGifting;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
@@ -15,9 +18,11 @@ using Payment.Application.WalletFunding;
 using Payment.Application.Wallets;
 using Payment.Application.WalletViewing;
 using Payment.Contracts;
+using Payment.Domain.Discounts;
 using Payment.Domain.ShoppingCarts;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence.Coupons;
+using Payment.Infrastructure.Persistence.Discounts;
 using Payment.Infrastructure.Persistence.GiftCards;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
@@ -44,10 +49,14 @@ public static class PaymentModuleExtensions
         services.AddScoped<ITourPurchaseTokenRepository, TourPurchaseTokenRepository>();
         services.AddScoped<ITourPurchaseTokenReadRepository, TourPurchaseTokenReadRepository>();
         services.AddScoped<IGiftCardRepository, GiftCardRepository>();
+        services.AddScoped<IGiftCardReadRepository, GiftCardReadRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
         services.AddScoped<ICouponReadRepository, CouponReadRepository>();
+        services.AddScoped<IDiscountRepository, DiscountRepository>();
+        services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
 
         services.AddScoped<CartCheckout>();
+        services.AddScoped<DiscountScheduling>();
 
         services.AddScoped<WalletViewingQueries>();
         services.AddScoped<WalletFundingService>();
@@ -60,6 +69,9 @@ public static class PaymentModuleExtensions
         services.AddScoped<GiftCardGiftingQueries>();
         services.AddScoped<CouponManagementService>();
         services.AddScoped<CouponManagementQueries>();
+        services.AddScoped<DiscountManagementService>();
+        services.AddScoped<DiscountManagementQueries>();
+        services.AddScoped<DiscountBrowsingQueries>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 

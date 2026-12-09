@@ -33,6 +33,8 @@ export interface TourOfferDto {
   tourId: string;
   name: string;
   price: number;
+  discountPercent: number | null;
+  discountedPrice: number | null;
 }
 
 export interface CartItemDto {
@@ -93,4 +95,67 @@ export interface CouponDto {
 export interface CouponProductDto {
   id: string;
   name: string;
+}
+
+export interface CreateDiscountDto {
+  productIds: string[];
+  percent: number;
+  startsOn: string;
+  endsOn: string;
+}
+
+export interface UpdateDiscountDto {
+  productIds: string[];
+  percent: number;
+  startsOn: string;
+  endsOn: string;
+}
+
+export interface DiscountProductDto {
+  productId: string;
+  name: string;
+}
+
+export type DiscountStatus = 'Scheduled' | 'Active' | 'Ended';
+
+export interface DiscountDto {
+  id: string;
+  percent: number;
+  startsOn: string;
+  endsOn: string;
+  endedOn: string | null;
+  status: DiscountStatus;
+  products: DiscountProductDto[];
+  lastDay: string;
+  sales: DiscountSalesDto | null;
+}
+
+export interface UsableGiftCardDto {
+  id: string;
+  amount: number;
+  expiresAt: string;
+}
+
+export interface CartWithGiftCardDto {
+  totalPrice: number;
+  discount: number;
+  newTotalPrice: number;
+  forfeitedAmount: number;
+}
+
+export interface PurchaseCartDto {
+  giftCardId: string | null;
+}
+
+export interface DiscountSalesDto {
+  during: number;
+  before: number;
+}
+
+export interface DiscountedTourDto {
+  tourId: string;
+  name: string;
+  price: number;
+  discountPercent: number;
+  discountedPrice: number;
 }
