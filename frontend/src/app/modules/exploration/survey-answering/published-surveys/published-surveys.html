@@ -5,70 +5,74 @@
     <h1>Published surveys</h1>
   </header>
 
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
+  @if (auth.isLoggedIn()) {
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
 
-  @if (surveys.isLoading()) {
-    <p>Loading surveys...</p>
-  } @else if (surveys.error()) {
-    <p class="error">Could not load surveys. Log in and try again.</p>
+    @if (surveys.isLoading()) {
+      <p>Loading surveys...</p>
+    } @else if (surveys.error()) {
+      <p class="error">Could not load surveys. Log in and try again.</p>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Description</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (survey of surveys.value()?.items ?? []; track survey.id) {
+            <tr>
+              <td>{{ survey.name }}</td>
+              <td>{{ survey.description }}</td>
+              <td>
+                <div class="row">
+                  @if (survey.isAnswered) {
+                    <span class="badge">Answered</span>
+                    <a class="button" [routerLink]="['/exploration/surveys', survey.id, 'answer']">
+                      Edit
+                    </a>
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="delete(survey.id)"
+                    >
+                      Delete
+                    </button>
+                  } @else {
+                    <a
+                      class="button button--primary"
+                      [routerLink]="['/exploration/surveys', survey.id, 'answer']"
+                    >
+                      Fill
+                    </a>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3">There are no published surveys.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="paging">
+        <button class="button" type="button" [disabled]="isFirstPage()" (click)="previousPage()">
+          Previous
+        </button>
+        <span>Page {{ page() }}</span>
+        <button class="button" type="button" [disabled]="isLastPage()" (click)="nextPage()">
+          Next
+        </button>
+      </div>
+    }
   } @else {
-    <table class="table">
-      <thead>
-        <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Description</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (survey of surveys.value()?.items ?? []; track survey.id) {
-          <tr>
-            <td>{{ survey.name }}</td>
-            <td>{{ survey.description }}</td>
-            <td>
-              <div class="row">
-                @if (survey.isAnswered) {
-                  <span class="badge">Answered</span>
-                  <a class="button" [routerLink]="['/exploration/surveys', survey.id, 'answer']">
-                    Edit
-                  </a>
-                  <button
-                    class="button button--danger"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="delete(survey.id)"
-                  >
-                    Delete
-                  </button>
-                } @else {
-                  <a
-                    class="button button--primary"
-                    [routerLink]="['/exploration/surveys', survey.id, 'answer']"
-                  >
-                    Fill
-                  </a>
-                }
-              </div>
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="3">There are no published surveys.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-
-    <div class="paging">
-      <button class="button" type="button" [disabled]="isFirstPage()" (click)="previousPage()">
-        Previous
-      </button>
-      <span>Page {{ page() }}</span>
-      <button class="button" type="button" [disabled]="isLastPage()" (click)="nextPage()">
-        Next
-      </button>
-    </div>
+    <app-login-required />
   }
 </div>
