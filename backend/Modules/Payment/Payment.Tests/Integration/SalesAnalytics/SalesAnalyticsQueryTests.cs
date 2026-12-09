@@ -5,6 +5,7 @@ using FluentAssertions;
 using Payment.Application.Discounts;
 using Payment.Application.SalesAnalytics;
 using Payment.Domain.SalesAnalytics;
+using Payment.Domain.TourPurchaseTokens;
 using Payment.Tests.Integration.Seeds;
 using Shared.Tests;
 using Xunit;
@@ -12,8 +13,10 @@ using Xunit;
 namespace Payment.Tests.Integration.SalesAnalytics;
 
 // Every seeded purchase and refund falls in the last ten days, so the period below holds them all.
+// The second explorer authored most of the sold tours, the refunded ones among them.
 public class SalesAnalyticsQueryTests : BaseIntegrationTest
 {
+    private static readonly Guid Author = WellKnownUsers.SecondExplorer;
     private static readonly DateOnly From = DiscountCalendar.Today().AddDays(-10);
     private static readonly DateOnly To = DiscountCalendar.Today();
     private static readonly string PeriodQuery = $"from={From:yyyy-MM-dd}&to={To:yyyy-MM-dd}";
@@ -21,28 +24,42 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
     public SalesAnalyticsQueryTests(PaymentApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task Administrator_sees_earnings_sales_refunds_refunded_share_and_average_paid_price_of_the_period()
+    public async Task Author_sees_earnings_sales_refunds_refunded_share_and_average_paid_price_of_their_tours()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var purchases = TourPurchaseTokenSeed.All;
+        var client = AuthorsClient();
+        var purchases = PurchasesOfToursBy(Author);
         var kept = purchases.Where(purchase => purchase.RefundedAt is null).ToList();
         var refunded = purchases.Count(purchase => purchase.RefundedAt is not null);
 
         var analytics = (await client.GetFromJsonAsync<SalesAnalyticsDto>($"/api/payment/sales-analytics?{PeriodQuery}", JsonOptions))!;
 
-        analytics.SalesCount.Should().Be(purchases.Length);
+        analytics.SalesCount.Should().Be(purchases.Count);
         analytics.RefundsCount.Should().Be(refunded);
         analytics.Earnings.Should().Be(kept.Sum(purchase => purchase.Price));
-        analytics.RefundedPercent.Should().Be(Math.Round(100.0 * refunded / purchases.Length, 1));
+        analytics.RefundedPercent.Should().Be(Math.Round(100.0 * refunded / purchases.Count, 1));
         analytics.AveragePaidPrice.Should().Be(Math.Round((double)kept.Sum(purchase => purchase.Price) / kept.Count, 2));
+    }
+
+    [Fact]
+    public async Task Author_does_not_see_sales_of_tours_made_by_someone_else()
+    {
+        var client = AuthorsClient();
+        var othersTour = TourSeed.PublishedBridgesWithTwoKeyPoints;
+
+        var analytics = (await client.GetFromJsonAsync<SalesAnalyticsDto>($"/api/payment/sales-analytics?{PeriodQuery}", JsonOptions))!;
+
+        othersTour.AuthorId.Should().NotBe(Author);
+        analytics.TopTours.Should().NotContain(tour => tour.TourId == othersTour.Id);
+        analytics.SalesCount.Should().BeLessThan(TourPurchaseTokenSeed.All.Length);
     }
 
     [Fact]
     public async Task Chart_has_every_day_of_the_period_with_that_days_sales_earnings_and_refunds()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var day = DateOnly.FromDateTime(TourPurchaseTokenSeed.WealthyBuyersBridgesDuringEndedDiscount.PurchasedAt);
-        var boughtThatDay = TourPurchaseTokenSeed.All.Where(purchase => DateOnly.FromDateTime(purchase.PurchasedAt) == day).ToList();
+        var client = AuthorsClient();
+        var purchases = PurchasesOfToursBy(Author);
+        var day = DateOnly.FromDateTime(TourPurchaseTokenSeed.ThirdExplorersRefundedMountain.PurchasedAt);
+        var boughtThatDay = purchases.Where(purchase => DateOnly.FromDateTime(purchase.PurchasedAt) == day).ToList();
 
         var analytics = (await client.GetFromJsonAsync<SalesAnalyticsDto>($"/api/payment/sales-analytics?{PeriodQuery}", JsonOptions))!;
 
@@ -51,14 +68,16 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
             day,
             boughtThatDay.Where(purchase => purchase.RefundedAt is null).Sum(purchase => purchase.Price),
             boughtThatDay.Count,
-            TourPurchaseTokenSeed.All.Count(purchase => purchase.RefundedAt is not null && DateOnly.FromDateTime(purchase.RefundedAt.Value) == day)));
+            purchases.Count(purchase => purchase.RefundedAt is not null && DateOnly.FromDateTime(purchase.RefundedAt.Value) == day)));
     }
 
     [Fact]
     public async Task Best_selling_tour_is_the_one_with_the_most_purchases_not_refunded()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var bestSelling = TourPurchaseTokenSeed.All
+        // The first explorer's bridges tour sold the most of all their tours, with no tie.
+        var author = WellKnownUsers.Explorer;
+        var client = Factory.CreateClientFor(author, "explorer");
+        var bestSelling = PurchasesOfToursBy(author)
             .Where(purchase => purchase.RefundedAt is null)
             .GroupBy(purchase => purchase.TourId)
             .MaxBy(tour => tour.Count())!;
@@ -70,10 +89,10 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Sales_are_split_into_the_price_ranges_the_administrator_gives()
+    public async Task Sales_are_split_into_the_price_ranges_the_author_gives()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var kept = TourPurchaseTokenSeed.All.Where(purchase => purchase.RefundedAt is null).ToList();
+        var client = AuthorsClient();
+        var kept = PurchasesOfToursBy(Author).Where(purchase => purchase.RefundedAt is null).ToList();
         var cheap = kept.Where(purchase => purchase.Price <= 1000).ToList();
         var expensive = kept.Where(purchase => purchase.Price > 1000).ToList();
 
@@ -88,8 +107,8 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
     [Fact]
     public async Task Sales_are_split_by_tour_duration_which_is_the_shortest_transport_time()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var keptWithGroup = TourPurchaseTokenSeed.All
+        var client = AuthorsClient();
+        var keptWithGroup = PurchasesOfToursBy(Author)
             .Where(purchase => purchase.RefundedAt is null)
             .Select(purchase => (purchase.Price, Group: DurationGroup.For(TourSeed.All.Single(tour => tour.Id == purchase.TourId).TransportTimes.Min(time => time.Minutes))))
             .ToList();
@@ -104,22 +123,22 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Picking_a_day_shows_the_tours_bought_that_day()
+    public async Task Picking_a_day_shows_the_authors_tours_bought_that_day()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var purchase = TourPurchaseTokenSeed.WealthyBuyersBridgesDuringEndedDiscount;
-        var day = DateOnly.FromDateTime(purchase.PurchasedAt);
+        var author = WellKnownUsers.Explorer;
+        var client = Factory.CreateClientFor(author, "explorer");
+        var day = DateOnly.FromDateTime(TourPurchaseTokenSeed.WealthyBuyersBridgesDuringEndedDiscount.PurchasedAt);
 
         var tours = (await client.GetFromJsonAsync<List<TourSalesDto>>($"/api/payment/sales-analytics/days/{day:yyyy-MM-dd}", JsonOptions))!;
 
         tours.Select(tour => tour.TourId).Should().Equal(
-            TourPurchaseTokenSeed.All.Where(bought => DateOnly.FromDateTime(bought.PurchasedAt) == day).Select(bought => bought.TourId).Distinct());
+            PurchasesOfToursBy(author).Where(bought => DateOnly.FromDateTime(bought.PurchasedAt) == day).Select(bought => bought.TourId).Distinct());
     }
 
     [Fact]
     public async Task Period_ending_before_it_starts_is_rejected()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var client = AuthorsClient();
 
         var response = await client.GetAsync($"/api/payment/sales-analytics?from={To:yyyy-MM-dd}&to={From:yyyy-MM-dd}");
 
@@ -127,12 +146,24 @@ public class SalesAnalyticsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Explorer_cannot_see_sales_analytics()
+    public async Task Administrator_cannot_see_sales_analytics()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
         var response = await client.GetAsync($"/api/payment/sales-analytics?{PeriodQuery}");
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private HttpClient AuthorsClient()
+    {
+        return Factory.CreateClientFor(Author, "explorer");
+    }
+
+    private static List<TourPurchaseToken> PurchasesOfToursBy(Guid author)
+    {
+        return TourPurchaseTokenSeed.All
+            .Where(purchase => TourSeed.All.Single(tour => tour.Id == purchase.TourId).AuthorId == author)
+            .ToList();
     }
 }

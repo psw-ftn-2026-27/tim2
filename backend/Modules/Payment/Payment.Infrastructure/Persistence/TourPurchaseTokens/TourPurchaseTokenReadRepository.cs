@@ -62,13 +62,13 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
 
     // A day's sales are the purchases made that day, its earnings come from those not refunded, and
     // its refunds are the refunds made that day, whenever their purchase was made.
-    public async Task<List<DailySalesDto>> GetDailySalesAsync(SalesPeriod period)
+    public async Task<List<DailySalesDto>> GetDailySalesAsync(SalesPeriod period, IReadOnlyList<Guid> tourIds)
     {
         var start = period.Start();
         var end = period.End();
 
         var purchaseDays = await _dbContext.TourPurchaseTokens
-            .Where(token => token.PurchasedAt >= start && token.PurchasedAt < end)
+            .Where(token => tourIds.Contains(token.TourId) && token.PurchasedAt >= start && token.PurchasedAt < end)
             .GroupBy(token => DateOnly.FromDateTime(token.PurchasedAt))
             .Select(day => new
             {
@@ -78,7 +78,7 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             })
             .ToListAsync();
         var refundDays = await _dbContext.TourPurchaseTokens
-            .Where(token => token.RefundedAt >= start && token.RefundedAt < end)
+            .Where(token => tourIds.Contains(token.TourId) && token.RefundedAt >= start && token.RefundedAt < end)
             .GroupBy(token => DateOnly.FromDateTime(token.RefundedAt!.Value))
             .Select(day => new { Day = day.Key, RefundsCount = day.Count() })
             .ToListAsync();
@@ -94,13 +94,13 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             .ToList();
     }
 
-    public Task<List<TourSalesDto>> GetTourSalesAsync(SalesPeriod period)
+    public Task<List<TourSalesDto>> GetTourSalesAsync(SalesPeriod period, IReadOnlyList<Guid> tourIds)
     {
         var start = period.Start();
         var end = period.End();
 
         return _dbContext.TourPurchaseTokens
-            .Where(token => token.PurchasedAt >= start && token.PurchasedAt < end)
+            .Where(token => tourIds.Contains(token.TourId) && token.PurchasedAt >= start && token.PurchasedAt < end)
             .GroupBy(token => token.TourId)
             // EF can order by the fields of an anonymous type, but not of a record built by its
             // constructor, so the DTO is made after ordering.
@@ -119,14 +119,14 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             .ToListAsync();
     }
 
-    public Task<List<PriceSalesDto>> GetKeptSalesByPriceAsync(SalesPeriod period)
+    public Task<List<PriceSalesDto>> GetKeptSalesByPriceAsync(SalesPeriod period, IReadOnlyList<Guid> tourIds)
     {
         var start = period.Start();
         var end = period.End();
 
         return _dbContext.TourPurchaseTokens
             .Unrefunded()
-            .Where(token => token.PurchasedAt >= start && token.PurchasedAt < end)
+            .Where(token => tourIds.Contains(token.TourId) && token.PurchasedAt >= start && token.PurchasedAt < end)
             .GroupBy(token => token.Price)
             .Select(price => new PriceSalesDto(price.Key, price.Count()))
             .ToListAsync();

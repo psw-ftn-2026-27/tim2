@@ -10,7 +10,7 @@ import {
 } from '../../api/payment-api-types';
 import { SalesChart } from '../sales-chart/sales-chart';
 
-// The client-only model of the filter form: the period and the administrator's price ranges.
+// The client-only model of the filter form: the period and the author's price ranges.
 interface SalesFilterModel {
   from: string;
   to: string;

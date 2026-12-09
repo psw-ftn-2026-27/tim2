@@ -17,15 +17,17 @@ public sealed class SalesAnalyticsQueries
         _explorationApi = explorationApi;
     }
 
-    public async Task<SalesAnalyticsDto> GetAnalyticsAsync(DateOnly from, DateOnly to, List<PriceRangeDto> priceRanges)
+    // The sales of the author's own tours only.
+    public async Task<SalesAnalyticsDto> GetAnalyticsAsync(Guid authorId, DateOnly from, DateOnly to, List<PriceRangeDto> priceRanges)
     {
         var period = new SalesPeriod(from, to);
         var ranges = priceRanges.Select(range => new PriceRange(range.From, range.To)).ToList();
+        var durations = await _explorationApi.GetTourDurationsByAuthorAsync(authorId);
+        var tourIds = durations.Select(duration => duration.TourId).ToList();
 
-        var activeDays = await _tokenReadRepository.GetDailySalesAsync(period);
-        var tours = await _tokenReadRepository.GetTourSalesAsync(period);
-        var prices = await _tokenReadRepository.GetKeptSalesByPriceAsync(period);
-        var durations = await _explorationApi.GetTourDurationsAsync(tours.Select(tour => tour.TourId).ToList());
+        var activeDays = await _tokenReadRepository.GetDailySalesAsync(period, tourIds);
+        var tours = await _tokenReadRepository.GetTourSalesAsync(period, tourIds);
+        var prices = await _tokenReadRepository.GetKeptSalesByPriceAsync(period, tourIds);
 
         var salesCount = tours.Sum(tour => tour.SalesCount);
         var keptCount = tours.Sum(tour => tour.KeptCount);
@@ -43,10 +45,14 @@ public sealed class SalesAnalyticsQueries
             DurationGroup.All.Select(group => SalesIn(group, tours, durations)).ToList());
     }
 
-    // The tours bought on one day, for the day an administrator picks on the chart.
-    public Task<List<TourSalesDto>> GetDaySalesAsync(DateOnly day)
+    // The author's tours bought on one day, for the day the author picks on the chart.
+    public async Task<List<TourSalesDto>> GetDaySalesAsync(Guid authorId, DateOnly day)
     {
-        return _tokenReadRepository.GetTourSalesAsync(new SalesPeriod(day, day));
+        var durations = await _explorationApi.GetTourDurationsByAuthorAsync(authorId);
+
+        return await _tokenReadRepository.GetTourSalesAsync(
+            new SalesPeriod(day, day),
+            durations.Select(duration => duration.TourId).ToList());
     }
 
     // The chart shows every day of the period, also those without sales.
@@ -68,11 +74,11 @@ public sealed class SalesAnalyticsQueries
             inRange.Sum(price => price.Price * price.KeptCount));
     }
 
-    // A tour Exploration knows no duration for is in no group.
+    // A tour without a duration is in no group.
     private static DurationSalesDto SalesIn(DurationGroup group, List<TourSalesDto> tours, List<TourDuration> durations)
     {
         var inGroup = tours
-            .Where(tour => durations.Any(duration => duration.TourId == tour.TourId && DurationGroup.For(duration.Minutes) == group))
+            .Where(tour => durations.Any(duration => duration.TourId == tour.TourId && duration.Minutes is { } minutes && DurationGroup.For(minutes) == group))
             .ToList();
 
         return new DurationSalesDto(

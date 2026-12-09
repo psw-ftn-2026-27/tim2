@@ -9,8 +9,7 @@ public interface IExplorationApi
     // has a session of it, whether that session is active, abandoned or completed.
     Task<List<Guid>> GetStartedTourIdsAsync(Guid touristId, IReadOnlyList<Guid> tourIds);
 
-    // The duration of each of the given tours, whatever its status, so that a tour sold and later
-    // archived still has one. A tour is as long as its shortest transport time; a tour without
-    // transport times, or one that does not exist, is left out.
-    Task<List<TourDuration>> GetTourDurationsAsync(IReadOnlyList<Guid> tourIds);
+    // Every tour the author made, whatever its status, so that a tour sold and later archived is
+    // still there, with its duration: its shortest transport time, or none without transport times.
+    Task<List<TourDuration>> GetTourDurationsByAuthorAsync(Guid authorId);
 }

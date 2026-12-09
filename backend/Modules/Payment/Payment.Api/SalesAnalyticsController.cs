@@ -1,12 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Payment.Application.SalesAnalytics;
+using Shared.Api;
 
 namespace Payment.Api;
 
 [ApiController]
 [Route("api/payment/sales-analytics")]
-[Authorize(Roles = "administrator")]
+[Authorize(Roles = "explorer")]
 public sealed class SalesAnalyticsController : ControllerBase
 {
     private readonly SalesAnalyticsQueries _salesAnalyticsQueries;
@@ -23,12 +24,12 @@ public sealed class SalesAnalyticsController : ControllerBase
         [FromQuery] DateOnly to,
         [FromQuery] List<PriceRangeDto> ranges)
     {
-        return await _salesAnalyticsQueries.GetAnalyticsAsync(from, to, ranges);
+        return await _salesAnalyticsQueries.GetAnalyticsAsync(User.GetUserId(), from, to, ranges);
     }
 
     [HttpGet("days/{day}")]
     public async Task<ActionResult<List<TourSalesDto>>> GetDaySales(DateOnly day)
     {
-        return await _salesAnalyticsQueries.GetDaySalesAsync(day);
+        return await _salesAnalyticsQueries.GetDaySalesAsync(User.GetUserId(), day);
     }
 }

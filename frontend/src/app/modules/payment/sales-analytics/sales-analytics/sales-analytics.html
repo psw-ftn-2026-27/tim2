@@ -1,6 +1,6 @@
 <div class="stack">
   <header class="page-header">
-    <h1>Sales analytics</h1>
+    <h1>Sales of my tours</h1>
   </header>
 
   <form class="card stack" (submit)="show($event)">
@@ -100,7 +100,7 @@
           <p class="error">Could not load the tours sold on that day.</p>
         } @else if (dayTours.value(); as tours) {
           @if (tours.length === 0) {
-            <p class="meta">No tours were sold on this day.</p>
+            <p class="meta">None of your tours were sold on this day.</p>
           } @else {
             <table class="table">
               <thead>
@@ -130,7 +130,7 @@
     <section class="stack">
       <h2>Best-selling tours</h2>
       @if (sales.topTours.length === 0) {
-        <p class="meta">No tours were sold in this period.</p>
+        <p class="meta">None of your tours were sold in this period.</p>
       } @else {
         <table class="table">
           <thead>

@@ -76,17 +76,16 @@ internal sealed class TourReadRepository : ITourReadRepository
 
     // Transport times are stored as JSON, so the shortest one is picked after loading them. They
     // are owned by the tour, and EF tracks them only together with it, hence no tracking.
-    public async Task<List<TourDuration>> GetDurationsAsync(IReadOnlyList<Guid> tourIds)
+    public async Task<List<TourDuration>> GetDurationsByAuthorAsync(Guid authorId)
     {
         var tours = await _dbContext.Tours
             .AsNoTracking()
-            .Where(tour => tourIds.Contains(tour.Id))
+            .Where(tour => tour.AuthorId == authorId)
             .Select(tour => new { tour.Id, tour.TransportTimes })
             .ToListAsync();
 
         return tours
-            .Where(tour => tour.TransportTimes.Count > 0)
-            .Select(tour => new TourDuration(tour.Id, tour.TransportTimes.Min(time => time.Minutes)))
+            .Select(tour => new TourDuration(tour.Id, tour.TransportTimes.Count == 0 ? null : tour.TransportTimes.Min(time => time.Minutes)))
             .ToList();
     }
 
