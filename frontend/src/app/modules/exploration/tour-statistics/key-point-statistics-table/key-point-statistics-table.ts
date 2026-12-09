@@ -18,15 +18,4 @@ export class KeyPointStatisticsTable {
   readonly selected = output<string>();
 
   protected readonly formatPercentage = formatPercentage;
-
-  // The colour band of an arrival percentage; the legend above the table names the same limits.
-  protected band(percentage: number): string {
-    if (percentage >= 75) {
-      return 'high';
-    }
-    if (percentage >= 40) {
-      return 'medium';
-    }
-    return 'low';
-  }
 }
