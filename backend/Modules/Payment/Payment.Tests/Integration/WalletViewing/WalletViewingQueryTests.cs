@@ -40,7 +40,7 @@ public class WalletViewingQueryTests : BaseIntegrationTest
     public async Task Explorer_sees_their_purchases_among_transactions_with_the_item_name()
     {
         var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
-        var seededPurchases = WalletSeed.WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchases.Transactions
+        var seededPurchases = WalletSeed.WealthyBuyersWalletWithKalemegdanAndSkadarlijaPurchasesAndGalleryRefund.Transactions
             .Where(transaction => transaction.EntityId is not null);
 
         var transactions = await client.GetFromJsonAsync<PageResult<TransactionDto>>("/api/payment/wallet/transactions", JsonOptions);

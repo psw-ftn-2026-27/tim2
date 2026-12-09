@@ -1,0 +1,93 @@
+using System.Net;
+using FluentAssertions;
+using Payment.Infrastructure.Persistence;
+using Payment.Tests.Integration.Seeds;
+using Shared.Tests;
+using Xunit;
+
+namespace Payment.Tests.Integration.PurchaseRefunding;
+
+public class PurchaseRefundingCommandTests : BaseIntegrationTest
+{
+    public PurchaseRefundingCommandTests(PaymentApiFactory factory) : base(factory) { }
+
+    [Fact]
+    public async Task Refunding_a_purchase_marks_it_refunded_and_returns_its_price_to_the_wallet_as_a_refund()
+    {
+        var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
+        var token = TourPurchaseTokenSeed.WealthyBuyersSkadarlija;
+        int balance;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            balance = arrangeContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer).Balance();
+        }
+
+        var response = await client.PostAsync($"/api/payment/purchases/tours/{token.TourId}/refund", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.TourPurchaseTokens.Single(stored => stored.Id == token.Id).RefundedAt.Should().NotBeNull();
+        var wallet = assertContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer);
+        wallet.Balance().Should().Be(balance + token.Price);
+        wallet.Transactions.Should().ContainSingle(transaction => transaction.IsRefund && transaction.EntityId == token.TourId)
+            .Which.Amount.Should().Be(token.Price);
+    }
+
+    [Fact]
+    public async Task Refunding_a_tour_the_explorer_has_not_purchased_is_rejected_and_the_wallet_stays_the_same()
+    {
+        var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
+        var othersToken = TourPurchaseTokenSeed.BuyerOfArchivedToursAvala;
+        int transactionCount;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            transactionCount = arrangeContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer).Transactions.Count;
+        }
+
+        var response = await client.PostAsync($"/api/payment/purchases/tours/{othersToken.TourId}/refund", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.Wallets.Single(wallet => wallet.UserId == WalletSeed.WealthyBuyer).Transactions.Should().HaveCount(transactionCount);
+        assertContext.TourPurchaseTokens.Single(stored => stored.Id == othersToken.Id).RefundedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Refunding_a_tour_the_explorer_has_started_is_rejected_and_the_purchase_and_the_wallet_stay_the_same()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var token = TourPurchaseTokenSeed.ThirdExplorersStartedKalemegdan;
+        int transactionCount;
+        using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
+        {
+            transactionCount = arrangeContext.Wallets.Single(wallet => wallet.UserId == WellKnownUsers.ThirdExplorer).Transactions.Count;
+        }
+
+        var response = await client.PostAsync($"/api/payment/purchases/tours/{token.TourId}/refund", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.TourPurchaseTokens.Single(stored => stored.Id == token.Id).RefundedAt.Should().BeNull();
+        assertContext.Wallets.Single(wallet => wallet.UserId == WellKnownUsers.ThirdExplorer).Transactions.Should().HaveCount(transactionCount);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_refund_a_purchase()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsync($"/api/payment/purchases/tours/{TourPurchaseTokenSeed.WealthyBuyersSkadarlija.TourId}/refund", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_refund_a_purchase()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsync($"/api/payment/purchases/tours/{TourPurchaseTokenSeed.WealthyBuyersSkadarlija.TourId}/refund", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+}

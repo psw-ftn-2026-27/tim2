@@ -31,18 +31,18 @@ public class ShoppingQueryTests : BaseIntegrationTest
     public async Task Explorer_sees_the_discounted_price_of_a_tour_in_the_cart_on_an_active_discount_and_the_total_to_pay()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
-        var mountain = ProductSeed.ExpensiveMountain;
+        var synagogue = ProductSeed.Synagogue;
         var gallery = ProductSeed.CheapGallery;
-        var discount = DiscountSeed.SecondExplorerActiveMountain;
+        var discount = DiscountSeed.SecondExplorerActiveSynagogue;
 
         var cart = await client.GetFromJsonAsync<CartDto>("/api/payment/shopping/cart", JsonOptions);
 
         cart!.Items.Should().BeEquivalentTo(new[]
         {
-            new CartItemDto(mountain.EntityId, mountain.Name, mountain.Price, discount.Percent, discount.Apply(mountain.Price)),
+            new CartItemDto(synagogue.EntityId, synagogue.Name, synagogue.Price, discount.Percent, discount.Apply(synagogue.Price)),
             new CartItemDto(gallery.EntityId, gallery.Name, gallery.Price, null, null),
         });
-        cart.TotalPrice.Should().Be(discount.Apply(mountain.Price) + gallery.Price);
+        cart.TotalPrice.Should().Be(discount.Apply(synagogue.Price) + gallery.Price);
     }
 
     [Fact]

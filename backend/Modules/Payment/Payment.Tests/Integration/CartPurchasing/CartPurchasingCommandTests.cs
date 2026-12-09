@@ -41,12 +41,29 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Purchasing_a_tour_the_buyer_has_refunded_buys_it_again_and_keeps_the_refunded_purchase()
+    {
+        var client = Factory.CreateClientFor(WalletSeed.WealthyBuyer, "explorer");
+        var refunded = TourPurchaseTokenSeed.WealthyBuyersRefundedGallery;
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        var galleryPurchases = assertContext.TourPurchaseTokens
+            .Where(token => token.BuyerId == WalletSeed.WealthyBuyer && token.TourId == refunded.TourId)
+            .ToList();
+        galleryPurchases.Should().ContainSingle(token => token.Id == refunded.Id && token.RefundedAt != null);
+        galleryPurchases.Should().ContainSingle(token => token.RefundedAt == null);
+    }
+
+    [Fact]
     public async Task Purchasing_a_tour_on_an_active_discount_charges_the_discounted_price_and_records_it_as_the_price_paid()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
-        var mountain = ProductSeed.ExpensiveMountain;
+        var synagogue = ProductSeed.Synagogue;
         var gallery = ProductSeed.CheapGallery;
-        var discount = DiscountSeed.SecondExplorerActiveMountain;
+        var discount = DiscountSeed.SecondExplorerActiveSynagogue;
         int balance;
         using (var arrangeContext = Factory.CreateContext<PaymentDbContext>())
         {
@@ -58,9 +75,11 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         assertContext.Wallets.Single(wallet => wallet.UserId == WellKnownUsers.ThirdExplorer)
-            .Balance().Should().Be(balance - discount.Apply(mountain.Price) - gallery.Price);
-        assertContext.TourPurchaseTokens.Single(token => token.BuyerId == WellKnownUsers.ThirdExplorer && token.TourId == mountain.EntityId)
-            .Price.Should().Be(discount.Apply(mountain.Price));
+            .Balance().Should().Be(balance - discount.Apply(synagogue.Price) - gallery.Price);
+        var purchase = assertContext.TourPurchaseTokens
+            .Single(token => token.BuyerId == WellKnownUsers.ThirdExplorer && token.TourId == synagogue.EntityId);
+        purchase.Price.Should().Be(discount.Apply(synagogue.Price));
+        purchase.IsReducedPrice.Should().BeTrue();
     }
 
     [Fact]
