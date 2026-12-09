@@ -29,7 +29,19 @@
       <tbody>
         @for (tour of tours.value() ?? []; track tour.id) {
           <tr>
-            <td>{{ tour.name }}</td>
+            <td>
+              {{ tour.name }}
+              @if (tour.status !== 'Draft') {
+                <p class="meta">
+                  {{ tour.totalSessions }} {{ tour.totalSessions === 1 ? 'session' : 'sessions' }} ·
+                  @if (tour.completionRate !== null) {
+                    {{ tour.completionRate.toFixed(1) }}% completed
+                  } @else {
+                    Not enough data yet.
+                  }
+                </p>
+              }
+            </td>
             <td>{{ tour.difficulty }}</td>
             <td>
               <span class="badge" [class.badge--muted]="tour.status !== 'Published'">
