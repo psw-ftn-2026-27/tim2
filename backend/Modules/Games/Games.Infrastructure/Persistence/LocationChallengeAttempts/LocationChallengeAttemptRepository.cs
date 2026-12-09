@@ -26,6 +26,13 @@ internal sealed class LocationChallengeAttemptRepository : ILocationChallengeAtt
             .ToListAsync();
     }
 
+    public Task<List<LocationChallengeAttempt>> GetSolvedByPlayerSinceAsync(Guid playerId, DateTime since)
+    {
+        return _dbContext.LocationChallengeAttempts
+            .Where(attempt => attempt.PlayerId == playerId && attempt.SolvedAt >= since)
+            .ToListAsync();
+    }
+
     public void Add(LocationChallengeAttempt attempt)
     {
         _dbContext.LocationChallengeAttempts.Add(attempt);

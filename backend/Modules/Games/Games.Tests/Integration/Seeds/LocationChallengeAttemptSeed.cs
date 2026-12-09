@@ -14,6 +14,10 @@ internal static class LocationChallengeAttemptSeed
     public static readonly LocationChallengeAttempt SecondExplorersSynagogueCourtyardSolvedInFirstRound;
     public static readonly LocationChallengeAttempt ExplorersDanubeParkUnfinishedInFirstRound;
     public static readonly LocationChallengeAttempt ThirdExplorersCathedralSolvedInFirstRound;
+    public static readonly LocationChallengeAttempt XpHistoryPlayersSynagogueCourtyardSolvedInFirstRound;
+    public static readonly LocationChallengeAttempt XpHistoryPlayersSynagogueCourtyardSolvedInSecondRound;
+    public static readonly LocationChallengeAttempt XpHistoryPlayersCathedralSolvedBeforeItWasArchived;
+    public static readonly LocationChallengeAttempt XpHistoryPlayersStrandBeachUnfinished;
 
     static LocationChallengeAttemptSeed()
     {
@@ -109,7 +113,58 @@ internal static class LocationChallengeAttemptSeed
             LocationChallengeSeed.ArchivedCathedralInSecondRoundSolvedInFirstRound.HiddenPoints.Count,
             LocationChallengeSeed.ArchivedCathedralInSecondRoundSolvedInFirstRound.Xp,
             new DateTime(2026, 11, 12, 14, 40, 0, DateTimeKind.Utc));
+
+        // The XP history player solved the same challenge in both of its rounds, so each round is a gain of its own.
+        XpHistoryPlayersSynagogueCourtyardSolvedInFirstRound = new(
+            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Id,
+            WellKnownUsers.FourthExplorer,
+            1,
+            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Layout.SearchRadiusInMeters(30),
+            new DateTime(2026, 11, 11, 10, 0, 0, DateTimeKind.Utc));
+        XpHistoryPlayersSynagogueCourtyardSolvedInFirstRound.RecordDiscovery(
+            [1, 2],
+            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.HiddenPoints.Count,
+            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Xp,
+            new DateTime(2026, 11, 11, 10, 30, 0, DateTimeKind.Utc));
+
+        XpHistoryPlayersSynagogueCourtyardSolvedInSecondRound = new(
+            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Id,
+            WellKnownUsers.FourthExplorer,
+            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.CurrentRound,
+            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Layout.SearchRadiusInMeters(30),
+            new DateTime(2026, 11, 19, 10, 0, 0, DateTimeKind.Utc));
+        XpHistoryPlayersSynagogueCourtyardSolvedInSecondRound.RecordDiscovery(
+            [1, 2],
+            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.HiddenPoints.Count,
+            LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Xp,
+            new DateTime(2026, 11, 19, 10, 40, 0, DateTimeKind.Utc));
+
+        // Solved in the first round; the challenge was archived afterwards.
+        XpHistoryPlayersCathedralSolvedBeforeItWasArchived = new(
+            LocationChallengeSeed.ArchivedCathedralInSecondRoundSolvedInFirstRound.Id,
+            WellKnownUsers.FourthExplorer,
+            1,
+            LocationChallengeSeed.ArchivedCathedralInSecondRoundSolvedInFirstRound.Layout.SearchRadiusInMeters(25),
+            new DateTime(2026, 11, 12, 15, 0, 0, DateTimeKind.Utc));
+        XpHistoryPlayersCathedralSolvedBeforeItWasArchived.RecordDiscovery(
+            [1, 2],
+            LocationChallengeSeed.ArchivedCathedralInSecondRoundSolvedInFirstRound.HiddenPoints.Count,
+            LocationChallengeSeed.ArchivedCathedralInSecondRoundSolvedInFirstRound.Xp,
+            new DateTime(2026, 11, 12, 15, 30, 0, DateTimeKind.Utc));
+
+        XpHistoryPlayersStrandBeachUnfinished = new(
+            LocationChallengeSeed.PublishedStrandBeach.Id,
+            WellKnownUsers.FourthExplorer,
+            LocationChallengeSeed.PublishedStrandBeach.CurrentRound,
+            LocationChallengeSeed.PublishedStrandBeach.Layout.SearchRadiusInMeters(40),
+            new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc));
     }
 
-    public static LocationChallengeAttempt[] All => [ThirdExplorersStrandBeachInCurrentRound, ThirdExplorersSynagogueCourtyardFromFirstRound, ExplorersFishermansIslandBeforeItWasRetired, ExplorersLimanParkWithoutTheFirstPoint, PlayerWithoutPositionsLimanParkInCurrentRound, SecondExplorersSynagogueSquareSolvedInCurrentRound, SecondExplorersSynagogueCourtyardSolvedInFirstRound, ExplorersDanubeParkUnfinishedInFirstRound, ThirdExplorersCathedralSolvedInFirstRound];
+    public static LocationChallengeAttempt[] All =>
+    [
+        ThirdExplorersStrandBeachInCurrentRound, ThirdExplorersSynagogueCourtyardFromFirstRound, ExplorersFishermansIslandBeforeItWasRetired, ExplorersLimanParkWithoutTheFirstPoint,
+        PlayerWithoutPositionsLimanParkInCurrentRound, SecondExplorersSynagogueSquareSolvedInCurrentRound, SecondExplorersSynagogueCourtyardSolvedInFirstRound, ExplorersDanubeParkUnfinishedInFirstRound,
+        ThirdExplorersCathedralSolvedInFirstRound, XpHistoryPlayersSynagogueCourtyardSolvedInFirstRound, XpHistoryPlayersSynagogueCourtyardSolvedInSecondRound,
+        XpHistoryPlayersCathedralSolvedBeforeItWasArchived, XpHistoryPlayersStrandBeachUnfinished
+    ];
 }

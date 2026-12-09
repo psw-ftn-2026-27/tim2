@@ -73,9 +73,14 @@ public sealed class Discount : AggregateRoot
         return new SalesComparison(during, during.DaysBefore());
     }
 
+    public bool Includes(Guid productEntityId)
+    {
+        return _products.Any(product => product.ProductEntityId == productEntityId);
+    }
+
     public bool OverlapsWith(Discount other)
     {
-        var sharesProduct = _products.Any(product => other._products.Any(otherProduct => otherProduct.ProductEntityId == product.ProductEntityId));
+        var sharesProduct = _products.Any(product => other.Includes(product.ProductEntityId));
 
         return sharesProduct && AppliedPeriod().Intersects(other.AppliedPeriod());
     }

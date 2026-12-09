@@ -31,6 +31,15 @@ internal sealed class SocialChallengeRunRepository : ISocialChallengeRunReposito
             .FirstOrDefaultAsync();
     }
 
+    public Task<List<SocialChallengeRun>> GetSolvedByPlayerSinceAsync(Guid playerId, DateTime since)
+    {
+        return _dbContext.SocialChallengeRuns
+            .Where(run => run.Status == SocialChallengeRunStatus.Solved
+                && run.SolvedAt >= since
+                && run.Participants.Any(participant => participant.PlayerId == playerId))
+            .ToListAsync();
+    }
+
     public void Add(SocialChallengeRun run)
     {
         _dbContext.SocialChallengeRuns.Add(run);

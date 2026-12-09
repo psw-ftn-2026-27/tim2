@@ -9,5 +9,6 @@ public interface ITreasureHuntAttemptRepository
     Task<TreasureHuntAttempt?> GetInProgressAsync(Guid treasureHuntId, Guid playerId);
     Task<TreasureHuntAttempt?> GetLatestAsync(Guid treasureHuntId, Guid playerId);
     Task<List<TreasureHuntAttempt>> GetAllInProgressByTreasureHuntAsync(Guid treasureHuntId);
+    Task<List<TreasureHuntAttempt>> GetCompletedByPlayerSinceAsync(Guid playerId, DateTime since);
     void Add(TreasureHuntAttempt attempt);
 }
