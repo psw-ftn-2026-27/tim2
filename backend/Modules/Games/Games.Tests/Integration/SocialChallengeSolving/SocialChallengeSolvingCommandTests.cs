@@ -119,7 +119,7 @@ public class SocialChallengeSolvingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Check_that_solves_the_run_leaves_the_other_participant_a_notification_and_the_player_who_checked_none()
+    public async Task Check_that_solves_the_run_leaves_every_participant_a_notification_the_player_who_checked_included()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
         var seeded = SocialChallengeRunSeed.PromenadeWalkWithEnoughPlayersAwaitingCheck;
@@ -130,18 +130,21 @@ public class SocialChallengeSolvingCommandTests : BaseIntegrationTest
         var response = await client.PostAsync($"/api/games/challenges/{seeded.ChallengeId}/checks", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var received = (await NotificationsOfAsync(WellKnownUsers.Explorer))
+        var receivedByOther = (await NotificationsOfAsync(WellKnownUsers.Explorer))
             .Where(notification => otherParticipantBefore.All(old => old.Id != notification.Id));
-        var notification = received.Should().ContainSingle().Subject;
-        notification.Should().BeEquivalentTo(new
+        var receivedByChecking = (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer))
+            .Where(notification => checkingPlayerBefore.All(old => old.Id != notification.Id));
+        foreach (var notification in new[] { receivedByOther.Should().ContainSingle().Subject, receivedByChecking.Should().ContainSingle().Subject })
         {
-            Type = "Challenge",
-            Title = "Social challenge solved",
-            Link = $"/games/play/social/{challenge.Id}",
-            IsRead = false,
-        });
-        notification.Text.Should().Contain(challenge.Name).And.Contain($"{challenge.Xp} XP");
-        (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer)).Should().HaveSameCount(checkingPlayerBefore);
+            notification.Should().BeEquivalentTo(new
+            {
+                Type = "Challenge",
+                Title = "Social challenge solved",
+                Link = $"/games/play/social/{challenge.Id}",
+                IsRead = false,
+            });
+            notification.Text.Should().Contain(challenge.Name).And.Contain($"{challenge.Xp} XP");
+        }
     }
 
     // Whichever check saves second either fails on the concurrency check (409), if both loaded the active run
@@ -164,7 +167,9 @@ public class SocialChallengeSolvingCommandTests : BaseIntegrationTest
         (await NotificationsOfAsync(WellKnownUsers.Explorer))
             .Where(notification => otherParticipantBefore.All(old => old.Id != notification.Id))
             .Should().ContainSingle();
-        (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer)).Should().HaveSameCount(checkingPlayerBefore);
+        (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer))
+            .Where(notification => checkingPlayerBefore.All(old => old.Id != notification.Id))
+            .Should().ContainSingle();
     }
 
     [Fact]

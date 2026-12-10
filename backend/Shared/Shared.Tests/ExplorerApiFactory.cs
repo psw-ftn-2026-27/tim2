@@ -117,6 +117,9 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
         connection.Open();
 
         using var command = connection.CreateCommand();
+        // DROP DATABASE waits for a forced checkpoint, which can take well over the default 30 s
+        // while other test assemblies keep the server busy.
+        command.CommandTimeout = 300;
         command.CommandText = $"DROP DATABASE IF EXISTS \"{_connection.Database}\" WITH (FORCE)";
         command.ExecuteNonQuery();
         command.CommandText = $"CREATE DATABASE \"{_connection.Database}\"";

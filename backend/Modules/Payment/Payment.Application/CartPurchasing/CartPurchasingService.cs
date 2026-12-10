@@ -1,4 +1,5 @@
 using Exploration.Contracts;
+using Notifications.Contracts;
 using Payment.Application.Coupons;
 using Payment.Application.Discounts;
 using Payment.Application.GiftCards;
@@ -26,6 +27,7 @@ public sealed class CartPurchasingService
     private readonly CartCheckout _cartCheckout;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IExplorationApi _explorationApi;
+    private readonly INotificationsApi _notificationsApi;
 
     public CartPurchasingService(
         IShoppingCartRepository cartRepository,
@@ -37,7 +39,8 @@ public sealed class CartPurchasingService
         IDiscountRepository discountRepository,
         CartCheckout cartCheckout,
         IUnitOfWork unitOfWork,
-        IExplorationApi explorationApi)
+        IExplorationApi explorationApi,
+        INotificationsApi notificationsApi)
     {
         _cartRepository = cartRepository;
         _walletRepository = walletRepository;
@@ -49,6 +52,7 @@ public sealed class CartPurchasingService
         _cartCheckout = cartCheckout;
         _unitOfWork = unitOfWork;
         _explorationApi = explorationApi;
+        _notificationsApi = notificationsApi;
     }
 
     public async Task PurchaseAsync(Guid buyerId, PurchaseCartDto dto)
@@ -65,7 +69,7 @@ public sealed class CartPurchasingService
         var products = coupon is null
             ? []
             : await _productRepository.GetByEntityIdsAsync(cart.Items.Select(item => item.EntityId).ToList());
-        var publishedTourIds = await GetPublishedTourIdsAsync(cart);
+        var publishedTours = await GetPublishedToursAsync(cart);
         var activeDiscounts = await _discountRepository.GetActiveAsync(DiscountCalendar.Today());
         var wallet = await _walletRepository.GetByUserIdAsync(buyerId);
         if (wallet is null)
@@ -74,12 +78,24 @@ public sealed class CartPurchasingService
             _walletRepository.Add(wallet);
         }
 
-        var tokens = _cartCheckout.Checkout(cart, wallet, publishedTourIds, activeDiscounts, giftCard, coupon, products, DateTime.UtcNow);
+        var tokens = _cartCheckout.Checkout(cart, wallet, publishedTours.Select(tour => tour.TourId).ToList(), activeDiscounts, giftCard, coupon, products, DateTime.UtcNow);
         foreach (var token in tokens)
         {
             _tokenRepository.Add(token);
         }
         await _unitOfWork.SaveChangesAsync();
+
+        // Each author learns that one of their tours was bought, and the link leads to their earnings.
+        foreach (var token in tokens)
+        {
+            var authorId = publishedTours.Single(tour => tour.TourId == token.TourId).AuthorId;
+            await _notificationsApi.SendAsync(
+                authorId,
+                NotificationType.TourPurchase,
+                "Your tour was bought",
+                $"An explorer bought your tour {token.Name}.",
+                "/payment/sales-analytics");
+        }
     }
 
     private async Task<GiftCard?> GetGiftCardAsync(Guid buyerId, Guid? giftCardId)
@@ -112,17 +128,18 @@ public sealed class CartPurchasingService
         return coupon;
     }
 
-    private async Task<List<Guid>> GetPublishedTourIdsAsync(ShoppingCart cart)
+    // The tours of the cart that are still published, with their authors, who are notified of the purchase.
+    private async Task<List<PublishedTourSummary>> GetPublishedToursAsync(ShoppingCart cart)
     {
-        var publishedTourIds = new List<Guid>();
+        var publishedTours = new List<PublishedTourSummary>();
         foreach (var item in cart.Items)
         {
             var tour = await _explorationApi.GetPublishedTourAsync(item.EntityId);
             if (tour is not null)
             {
-                publishedTourIds.Add(tour.TourId);
+                publishedTours.Add(tour);
             }
         }
-        return publishedTourIds;
+        return publishedTours;
     }
 }
