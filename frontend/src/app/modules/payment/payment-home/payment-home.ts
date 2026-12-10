@@ -1,9 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../core/auth/auth';
+import { LoginRequired } from '../../../core/auth/login-required/login-required';
 
 @Component({
-  imports: [RouterLink],
+  imports: [LoginRequired, RouterLink],
   selector: 'app-payment-home',
   template: `
     <div class="stack">
@@ -21,11 +22,15 @@ import { Auth } from '../../../core/auth/auth';
         <p><a routerLink="/payment/sales">On sale</a></p>
         <p><a routerLink="/payment/sales-analytics">Earnings from my tours</a></p>
       }
+
+      @if (!auth.isLoggedIn()) {
+        <app-login-required />
+      }
     </div>
   `,
 })
 export class PaymentHome {
-  private readonly auth = inject(Auth);
+  protected readonly auth = inject(Auth);
 
   protected readonly isAdministrator = computed(
     () => this.auth.user()?.roles.includes('administrator') ?? false,
