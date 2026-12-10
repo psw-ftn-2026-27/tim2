@@ -1,4 +1,5 @@
 using AutoMapper;
+using Exploration.Application.Surveys;
 using Exploration.Application.Tours;
 using Exploration.Domain.Tours;
 using Shared.Domain.Exceptions;
@@ -8,19 +9,27 @@ namespace Exploration.Application.TourAuthoring;
 public sealed class TourAuthoringService
 {
     private readonly ITourRepository _tourRepository;
+    private readonly ISurveyRepository _surveyRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
 
-    public TourAuthoringService(ITourRepository tourRepository, IUnitOfWork unitOfWork, IMapper mapper)
+    public TourAuthoringService(ITourRepository tourRepository, ISurveyRepository surveyRepository, IUnitOfWork unitOfWork,
+        IMapper mapper)
     {
         _tourRepository = tourRepository;
+        _surveyRepository = surveyRepository;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
     }
 
     public async Task<TourDto> CreateAsync(Guid authorId, CreateTourDto dto)
     {
-        var tour = new Tour(authorId, dto.Name, dto.Description, dto.Difficulty, dto.Tags);
+        if (dto.SourceSurveyId is not null)
+        {
+            await EnsureOwnedSurveyExistsAsync(dto.SourceSurveyId.Value, authorId);
+        }
+
+        var tour = new Tour(authorId, dto.Name, dto.Description, dto.Difficulty, dto.Tags, dto.SourceSurveyId);
         if (dto.RecommendedGroupSize is not null)
         {
             tour.ChangeRecommendedGroupSize(dto.RecommendedGroupSize.Min, dto.RecommendedGroupSize.Max);
@@ -58,6 +67,16 @@ public sealed class TourAuthoringService
 
         tour.ChangePrice(dto.Price);
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    // Another author's survey is reported as missing, so its existence is not revealed.
+    private async Task EnsureOwnedSurveyExistsAsync(Guid surveyId, Guid authorId)
+    {
+        var survey = await _surveyRepository.GetByIdAsync(surveyId);
+        if (survey is null || survey.AuthorId != authorId)
+        {
+            throw new NotFoundException($"Survey {surveyId} does not exist.");
+        }
     }
 
     private async Task<Tour> GetOwnedTourAsync(Guid tourId, Guid authorId)

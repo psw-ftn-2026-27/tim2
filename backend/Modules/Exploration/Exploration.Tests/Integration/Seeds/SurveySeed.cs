@@ -8,6 +8,7 @@ internal static class SurveySeed
     public static readonly Survey DraftNextTourWishes = new(WellKnownUsers.Explorer, "Želje za sledeću turu", "Koje mesto u Novom Sadu biste voleli da obiđete sa vodičem?");
     public static readonly Survey PublishedTransportPreferences;
     public static readonly Survey ClosedTourLength;
+    public static readonly Survey ClosedFortressWishesWithFiveAnswersAndATour;
     public static readonly Survey SecondExplorersPublishedCityParks;
     public static readonly Survey SecondExplorersDraftFoodTour = new(WellKnownUsers.SecondExplorer, "Gastro tura", "Da li biste išli na turu po lokalnim pekarama i kafanama?");
 
@@ -20,9 +21,13 @@ internal static class SurveySeed
         ClosedTourLength.Publish();
         ClosedTourLength.Close();
 
+        ClosedFortressWishesWithFiveAnswersAndATour = new(WellKnownUsers.Explorer, "Želje za turu oko tvrđave", "Kakvu turu oko Petrovaradinske tvrđave biste voleli?");
+        ClosedFortressWishesWithFiveAnswersAndATour.Publish();
+        ClosedFortressWishesWithFiveAnswersAndATour.Close();
+
         SecondExplorersPublishedCityParks = new(WellKnownUsers.SecondExplorer, "Gradski parkovi", "Koji park u Novom Sadu biste voleli da obiđete sa vodičem?");
         SecondExplorersPublishedCityParks.Publish();
     }
 
-    public static Survey[] All => [DraftNextTourWishes, PublishedTransportPreferences, ClosedTourLength, SecondExplorersPublishedCityParks, SecondExplorersDraftFoodTour];
+    public static Survey[] All => [DraftNextTourWishes, PublishedTransportPreferences, ClosedTourLength, ClosedFortressWishesWithFiveAnswersAndATour, SecondExplorersPublishedCityParks, SecondExplorersDraftFoodTour];
 }

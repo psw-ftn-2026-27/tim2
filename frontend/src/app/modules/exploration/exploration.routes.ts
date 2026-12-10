@@ -20,6 +20,7 @@ export const explorationRoutes: Routes = [
   { path: 'mine/:id/key-points', component: TourKeyPoints },
   { path: 'mine/:id/statistics', component: TourStatistics },
   { path: 'create', component: CreateTour },
+  { path: 'create/from-survey/:surveyId', component: CreateTour },
   { path: 'preferences', component: Preferences },
   { path: 'map-search', component: MapSearch },
   { path: 'surveys/mine', component: MySurveys },

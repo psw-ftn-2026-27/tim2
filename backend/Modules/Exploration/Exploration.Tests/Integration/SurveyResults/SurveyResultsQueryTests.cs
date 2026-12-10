@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.SurveyResults;
+using Exploration.Domain.SurveyAnswers;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Shared.Tests;
@@ -40,6 +41,24 @@ public class SurveyResultsQueryTests : BaseIntegrationTest
         results.MostWantedArea.AnswerCount.Should().Be(answers.Count);
         results.Answers.Select(answer => (answer.Latitude, answer.Longitude)).Should().BeEquivalentTo(
             answers.Select(answer => (answer.Choices.Location.Latitude, answer.Choices.Location.Longitude)));
+    }
+
+    [Fact]
+    public async Task Author_gets_a_tour_suggestion_in_the_results_of_a_survey_with_at_least_five_answers()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var survey = SurveySeed.ClosedFortressWishesWithFiveAnswersAndATour;
+
+        var results = await client.GetFromJsonAsync<SurveyResultsDto>(ResultsUrl(survey.Id), JsonOptions);
+
+        var answers = SurveyAnswerSeed.All.Where(answer => answer.SurveyId == survey.Id).ToList();
+        var expected = new SurveyResultsCalculator().Calculate(answers).SuggestTour()!;
+        var suggestion = results!.TourSuggestion!;
+        suggestion.Difficulty.Should().Be(expected.Difficulty);
+        suggestion.TiedDifficulties.Should().Equal(expected.TiedDifficulties);
+        suggestion.Tags.Should().Equal(expected.Tags);
+        suggestion.Area.Latitude.Should().Be(expected.Area.Center.Latitude);
+        suggestion.Area.Longitude.Should().Be(expected.Area.Center.Longitude);
     }
 
     [Fact]

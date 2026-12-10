@@ -180,6 +180,19 @@ public class SurveyManagementCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Deleting_a_closed_survey_a_tour_was_created_from_is_rejected_and_the_survey_stays()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var survey = SurveySeed.ClosedFortressWishesWithFiveAnswersAndATour;
+
+        var response = await client.DeleteAsync($"/api/exploration/surveys/{survey.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Surveys.Any(stored => stored.Id == survey.Id).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_delete_a_survey()
     {
         var client = Factory.CreateClient();

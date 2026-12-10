@@ -1,6 +1,7 @@
 using AutoMapper;
 using Exploration.Application.SurveyAnswers;
 using Exploration.Application.Surveys;
+using Exploration.Application.Tours;
 using Exploration.Domain.Surveys;
 using Shared.Domain.Exceptions;
 
@@ -10,17 +11,23 @@ public sealed class SurveyManagementService
 {
     private readonly ISurveyRepository _surveyRepository;
     private readonly ISurveyAnswerRepository _answerRepository;
+    private readonly ITourRepository _tourRepository;
+    private readonly SurveyRemover _surveyRemover;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
 
     public SurveyManagementService(
         ISurveyRepository surveyRepository,
         ISurveyAnswerRepository answerRepository,
+        ITourRepository tourRepository,
+        SurveyRemover surveyRemover,
         IUnitOfWork unitOfWork,
         IMapper mapper)
     {
         _surveyRepository = surveyRepository;
         _answerRepository = answerRepository;
+        _tourRepository = tourRepository;
+        _surveyRemover = surveyRemover;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
     }
@@ -55,7 +62,8 @@ public sealed class SurveyManagementService
     {
         var survey = await GetOwnedSurveyAsync(surveyId, authorId);
 
-        survey.EnsureCanBeDeleted();
+        var toursFromSurvey = await _tourRepository.GetAllBySourceSurveyAsync(surveyId);
+        _surveyRemover.EnsureCanBeDeleted(survey, toursFromSurvey);
         var answers = await _answerRepository.GetAllBySurveyAsync(surveyId);
         _answerRepository.RemoveRange(answers);
         _surveyRepository.Remove(survey);

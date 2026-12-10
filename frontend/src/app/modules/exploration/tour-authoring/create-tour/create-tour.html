@@ -2,6 +2,47 @@
   <h1>Create tour</h1>
 
   @if (auth.isLoggedIn()) {
+    @if (surveyId()) {
+      @if (results.isLoading()) {
+        <p>Loading the suggestion...</p>
+      } @else if (results.error()) {
+        <p class="error">Could not load the suggestion. Log in and try again.</p>
+      } @else if (suggestion(); as current) {
+        <section class="stack">
+          <h2>Suggested tour</h2>
+          <p>Difficulty: {{ current.difficulty }}</p>
+          @if (current.tiedDifficulties.length > 0) {
+            <p class="meta">
+              Votes are tied between {{ current.tiedDifficulties.join(', ') }}, so the easiest,
+              {{ current.difficulty }}, is suggested.
+            </p>
+          }
+          <p>
+            Tags:
+            @if (current.tags.length > 0) {
+              {{ current.tags.join(', ') }}
+            } @else {
+              <span class="meta">none</span>
+            }
+          </p>
+          <p>
+            Most wanted area: {{ current.area.answerCount }} answers within
+            {{ current.area.radiusInMeters / 1000 }} km
+          </p>
+          <app-map [locations]="areaCenter()" [circle]="area()" />
+          <div class="row">
+            <button class="button" type="button" (click)="useSuggestion()">Use suggestion</button>
+          </div>
+        </section>
+      } @else {
+        <p class="meta">This survey has no suggestion yet.</p>
+      }
+    }
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
     <form class="stack" (submit)="submit($event)">
       <div class="field">
         <label for="name">Name</label>
@@ -74,10 +115,6 @@
         }
         <p class="meta">0 EC means the tour is free.</p>
       </div>
-
-      @if (error()) {
-        <p class="error">{{ error() }}</p>
-      }
 
       <button
         class="button button--primary"

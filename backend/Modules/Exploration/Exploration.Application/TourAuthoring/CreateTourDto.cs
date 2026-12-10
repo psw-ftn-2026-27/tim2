@@ -9,4 +9,5 @@ public sealed record CreateTourDto(
     TourDifficulty Difficulty,
     List<string> Tags,
     RecommendedGroupSizeDto? RecommendedGroupSize = null,
-    int Price = 0);
+    int Price = 0,
+    Guid? SourceSurveyId = null);

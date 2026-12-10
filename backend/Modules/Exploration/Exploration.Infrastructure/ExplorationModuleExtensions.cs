@@ -20,6 +20,7 @@ using Exploration.Application.TourStatistics;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
 using Exploration.Domain.SurveyAnswers;
+using Exploration.Domain.Surveys;
 using Exploration.Domain.TourReviews;
 using Exploration.Domain.TourSessions;
 using Exploration.Infrastructure.Persistence;
@@ -76,6 +77,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourStarting>();
         services.AddScoped<KeyPointArrival>();
         services.AddScoped<SurveyResultsCalculator>();
+        services.AddScoped<SurveyRemover>();
         services.AddScoped<TourReviewWriting>();
         services.AddScoped<TourAuthoringService>();
         services.AddScoped<TourPublishingService>();
