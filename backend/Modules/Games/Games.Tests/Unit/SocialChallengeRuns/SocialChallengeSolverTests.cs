@@ -85,7 +85,7 @@ public class SocialChallengeSolverTests
 
     // The third player started the run but has not checked for more than 20 s, so they drop out before the participants are counted.
     [Fact]
-    public void Check_that_finds_enough_participants_solves_the_run_for_everyone_in_it_with_the_challenge_xp_and_reports_it_to_the_others()
+    public void Check_that_finds_enough_participants_solves_the_run_for_everyone_in_it_with_the_challenge_xp_and_reports_it_to_all_of_them()
     {
         var challenge = CreatePublishedChallenge(2);
         var run = StartRun(challenge, _thirdPlayer, Now);
@@ -98,7 +98,7 @@ public class SocialChallengeSolverTests
         run.SolvedAt.Should().Be(Now.AddSeconds(25));
         run.EarnedXp.Should().Be(ChallengeXp);
         run.Participants.Select(participant => participant.PlayerId).Should().BeEquivalentTo([_firstPlayer, _secondPlayer]);
-        recipients.Should().Equal(_firstPlayer);
+        recipients.Should().BeEquivalentTo([_firstPlayer, _secondPlayer]);
     }
 
     [Fact]
