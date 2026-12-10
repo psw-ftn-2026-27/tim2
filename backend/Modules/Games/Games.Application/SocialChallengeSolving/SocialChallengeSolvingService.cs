@@ -3,6 +3,7 @@ using Games.Application.SocialChallenges;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallengeRuns;
 using Games.Domain.SocialChallenges;
+using Notifications.Contracts;
 using Positions.Contracts;
 using Shared.Domain.Exceptions;
 
@@ -14,6 +15,7 @@ public sealed class SocialChallengeSolvingService
     private readonly ISocialChallengeRunRepository _runRepository;
     private readonly SocialChallengeSolver _challengeSolver;
     private readonly IPositionsApi _positionsApi;
+    private readonly INotificationsApi _notificationsApi;
     private readonly IUnitOfWork _unitOfWork;
 
     public SocialChallengeSolvingService(
@@ -21,12 +23,14 @@ public sealed class SocialChallengeSolvingService
         ISocialChallengeRunRepository runRepository,
         SocialChallengeSolver challengeSolver,
         IPositionsApi positionsApi,
+        INotificationsApi notificationsApi,
         IUnitOfWork unitOfWork)
     {
         _challengeRepository = challengeRepository;
         _runRepository = runRepository;
         _challengeSolver = challengeSolver;
         _positionsApi = positionsApi;
+        _notificationsApi = notificationsApi;
         _unitOfWork = unitOfWork;
     }
 
@@ -52,6 +56,7 @@ public sealed class SocialChallengeSolvingService
 
     // A missing position does not reject the check: the solver removes the player as if out of range.
     // The player's solved run comes first, so a later run started by other players does not reject the check.
+    // The other players are told only after the solved run is saved, since the notification reports what already happened.
     public async Task CheckAsync(Guid challengeId, Guid playerId)
     {
         var position = await _positionsApi.GetPositionAsync(playerId);
@@ -64,8 +69,18 @@ public sealed class SocialChallengeSolvingService
         }
 
         var playerPosition = position is null ? null : new Location(position.Latitude, position.Longitude);
-        _challengeSolver.Check(challenge, run, playerId, playerPosition, DateTime.UtcNow);
+        var recipients = _challengeSolver.Check(challenge, run, playerId, playerPosition, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
+
+        foreach (var recipientId in recipients)
+        {
+            await _notificationsApi.SendAsync(
+                recipientId,
+                NotificationType.Challenge,
+                "Social challenge solved",
+                $"{challenge.Name} was solved. You earned {run.EarnedXp} XP.",
+                $"/games/play/social/{challengeId}");
+        }
     }
 
     private async Task<SocialChallenge> GetChallengeAsync(Guid challengeId)

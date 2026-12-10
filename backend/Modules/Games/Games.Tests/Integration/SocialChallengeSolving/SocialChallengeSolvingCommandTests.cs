@@ -119,6 +119,55 @@ public class SocialChallengeSolvingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Check_that_solves_the_run_leaves_the_other_participant_a_notification_and_the_player_who_checked_none()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var seeded = SocialChallengeRunSeed.PromenadeWalkWithEnoughPlayersAwaitingCheck;
+        var challenge = SocialChallengeSeed.PublishedPromenadeWalkOpenNow;
+        var otherParticipantBefore = await NotificationsOfAsync(WellKnownUsers.Explorer);
+        var checkingPlayerBefore = await NotificationsOfAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsync($"/api/games/challenges/{seeded.ChallengeId}/checks", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var received = (await NotificationsOfAsync(WellKnownUsers.Explorer))
+            .Where(notification => otherParticipantBefore.All(old => old.Id != notification.Id));
+        var notification = received.Should().ContainSingle().Subject;
+        notification.Should().BeEquivalentTo(new
+        {
+            Type = "Challenge",
+            Title = "Social challenge solved",
+            Link = $"/games/play/social/{challenge.Id}",
+            IsRead = false,
+        });
+        notification.Text.Should().Contain(challenge.Name).And.Contain($"{challenge.Xp} XP");
+        (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer)).Should().HaveSameCount(checkingPlayerBefore);
+    }
+
+    // Whichever check saves second either fails on the concurrency check (409), if both loaded the active run
+    // before either saved, or finds the run already solved and changes nothing. Which of the two happens depends
+    // on timing, so this test guards the outcome, a single notification, and not the concurrency token itself.
+    [Fact]
+    public async Task Two_simultaneous_checks_that_can_both_solve_the_run_notify_each_participant_once()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var seeded = SocialChallengeRunSeed.PromenadeWalkWithEnoughPlayersAwaitingCheck;
+        var otherParticipantBefore = await NotificationsOfAsync(WellKnownUsers.Explorer);
+        var checkingPlayerBefore = await NotificationsOfAsync(WellKnownUsers.ThirdExplorer);
+
+        var responses = await Task.WhenAll(
+            client.PostAsync($"/api/games/challenges/{seeded.ChallengeId}/checks", null),
+            client.PostAsync($"/api/games/challenges/{seeded.ChallengeId}/checks", null));
+
+        responses.Select(response => response.StatusCode).Should().Contain(HttpStatusCode.NoContent)
+            .And.OnlyContain(status => status == HttpStatusCode.NoContent || status == HttpStatusCode.Conflict);
+        (await NotificationsOfAsync(WellKnownUsers.Explorer))
+            .Where(notification => otherParticipantBefore.All(old => old.Id != notification.Id))
+            .Should().ContainSingle();
+        (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer)).Should().HaveSameCount(checkingPlayerBefore);
+    }
+
+    [Fact]
     public async Task Check_by_a_player_who_solved_the_challenge_leaves_a_later_run_of_other_players_untouched()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
