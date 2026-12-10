@@ -1,0 +1,18 @@
+// The preset badge image is drawn as a medal. Gold, silver and bronze colours are not tokens yet,
+// so every medal uses the accent colour and names its metal in words.
+.medal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-6) * 3);
+  height: calc(var(--space-6) * 3);
+  border: var(--space-1) solid var(--color-accent);
+  border-radius: 50%;
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+}
+
+.medal strong {
+  font-size: var(--font-size-xl);
+}

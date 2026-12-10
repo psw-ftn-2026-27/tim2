@@ -19,6 +19,7 @@ import { Leaderboard } from './treasure-hunt-leaderboard/leaderboard/leaderboard
 import { XpHistoryList } from './xp-history/xp-history-list/xp-history-list';
 import { PersonalGoalList } from './personal-goals/personal-goal-list/personal-goal-list';
 import { PersonalGoalHistory } from './personal-goals/personal-goal-history/personal-goal-history';
+import { BadgeList } from './treasure-hunt-badges/badge-list/badge-list';
 
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome },
@@ -41,4 +42,5 @@ export const gamesRoutes: Routes = [
   { path: 'xp-history', component: XpHistoryList },
   { path: 'goals', component: PersonalGoalList },
   { path: 'goals/history', component: PersonalGoalHistory },
+  { path: 'badges', component: BadgeList },
 ];

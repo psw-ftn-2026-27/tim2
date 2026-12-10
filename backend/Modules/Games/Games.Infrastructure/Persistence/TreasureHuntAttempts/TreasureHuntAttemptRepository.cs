@@ -43,6 +43,13 @@ internal sealed class TreasureHuntAttemptRepository : ITreasureHuntAttemptReposi
             .ToListAsync();
     }
 
+    public Task<List<TreasureHuntAttempt>> GetAllByTreasureHuntAsync(Guid treasureHuntId)
+    {
+        return _dbContext.TreasureHuntAttempts
+            .Where(attempt => attempt.TreasureHuntId == treasureHuntId)
+            .ToListAsync();
+    }
+
     public Task<List<TreasureHuntAttempt>> GetCompletedByPlayerSinceAsync(Guid playerId, DateTime since)
     {
         return _dbContext.TreasureHuntAttempts

@@ -398,3 +398,13 @@ export interface PersonalGoalHistoryDto {
   statistics: GoalTypeStatisticsDto[];
   goals: PageResult<EndedPersonalGoalDto>;
 }
+
+export interface TreasureHuntBadgeDto {
+  name: string;
+  imageKey: string;
+  place: number;
+  treasureHuntName: string;
+  awardedAt: string;
+  treasureHuntId: string;
+  treasureHuntExists: boolean;
+}
