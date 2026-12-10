@@ -64,17 +64,19 @@ public sealed class SocialChallengeRun : AggregateRoot
     }
 
     // Does nothing while there are not enough participants; otherwise the run is solved for everyone in it at this moment.
-    public void Solve(int xp, int requiredParticipants, DateTime now)
+    // Returns true only when this call moved the run from Active to Solved.
+    public bool Solve(int xp, int requiredParticipants, DateTime now)
     {
         EnsureIsActiveAt(now);
         if (_participants.Count < requiredParticipants)
         {
-            return;
+            return false;
         }
 
         Status = SocialChallengeRunStatus.Solved;
         SolvedAt = now;
         EarnedXp = xp;
+        return true;
     }
 
     // Writes the Expired status once the end of an active run has passed; any other run stays as it is.
