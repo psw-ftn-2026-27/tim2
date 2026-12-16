@@ -11,7 +11,9 @@ services:
       # Od verzije 18 Postgres čuva podatke u podfolderu ove putanje.
       - db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # Pri prvoj inicijalizaciji Postgres kratko radi samo na Unix socket-u, pa se
+      # provera radi preko TCP-a (-h), da ne prođe pre nego što je baza zaista spremna.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -35,7 +37,10 @@ services:
     ports:
       - "${APP_PORT:-8080}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_started
+        # nginx adresu backenda čita samo pri pokretanju, pa se restartuje zajedno sa njim.
+        restart: true
 
 volumes:
   db-data:
