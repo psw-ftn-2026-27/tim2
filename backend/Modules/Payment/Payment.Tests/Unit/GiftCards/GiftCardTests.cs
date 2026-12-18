@@ -66,4 +66,79 @@ public class GiftCardTests
         beforeExpiry.Should().Be(GiftCardStatus.Valid);
         afterExpiry.Should().Be(GiftCardStatus.Expired);
     }
+
+    [Fact]
+    public void Gift_card_sent_to_someone_else_cannot_be_used()
+    {
+        var giftCard = CreateGiftCardForSecondExplorer();
+
+        var use = () => giftCard.Use(WellKnownUsers.ThirdExplorer, DateTime.UtcNow);
+
+        use.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Gift_card_that_is_already_used_cannot_be_used_again()
+    {
+        var giftCard = CreateGiftCardForSecondExplorer();
+        giftCard.Use(WellKnownUsers.SecondExplorer, DateTime.UtcNow);
+
+        var use = () => giftCard.Use(WellKnownUsers.SecondExplorer, DateTime.UtcNow);
+
+        use.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Expired_gift_card_cannot_be_used()
+    {
+        var giftCard = CreateGiftCardForSecondExplorer();
+
+        var use = () => giftCard.Use(WellKnownUsers.SecondExplorer, giftCard.ExpiresAt.AddDays(1));
+
+        use.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Gift_card_is_used_after_its_recipient_uses_it()
+    {
+        var giftCard = CreateGiftCardForSecondExplorer();
+        var now = DateTime.UtcNow;
+
+        giftCard.Use(WellKnownUsers.SecondExplorer, now);
+
+        giftCard.CurrentStatus(now).Should().Be(GiftCardStatus.Used);
+    }
+
+    [Theory]
+    [InlineData(120, 50)]
+    [InlineData(50, 50)]
+    [InlineData(30, 30)]
+    [InlineData(0, 0)]
+    public void Gift_card_discount_is_the_smaller_of_its_amount_and_the_price_so_the_price_never_goes_below_zero(int totalPrice, int expectedDiscount)
+    {
+        var giftCard = CreateGiftCardForSecondExplorer();
+
+        var discount = giftCard.DiscountOn(totalPrice);
+
+        discount.Should().Be(expectedDiscount);
+    }
+
+    [Theory]
+    [InlineData(120, 0)]
+    [InlineData(50, 0)]
+    [InlineData(30, 20)]
+    [InlineData(0, 50)]
+    public void Part_of_the_gift_card_above_the_price_is_forfeited(int totalPrice, int expectedForfeited)
+    {
+        var giftCard = CreateGiftCardForSecondExplorer();
+
+        var forfeited = giftCard.ForfeitedOn(totalPrice);
+
+        forfeited.Should().Be(expectedForfeited);
+    }
+
+    private static GiftCard CreateGiftCardForSecondExplorer()
+    {
+        return new GiftCard(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer, 50, "Poruka", DateTime.UtcNow);
+    }
 }

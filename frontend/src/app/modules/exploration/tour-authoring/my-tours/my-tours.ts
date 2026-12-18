@@ -4,20 +4,24 @@ import { FormField, form, min, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { Analytics } from '../../../../shared/analytics/analytics';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { TourDto, TransportMode } from '../../api/exploration-api-types';
+import { AuthoredTourDto, TransportMode } from '../../api/exploration-api-types';
 import { TourAuthoring } from '../tour-authoring';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, LoginRequired, RouterLink],
   selector: 'app-my-tours',
   styleUrl: './my-tours.scss',
   templateUrl: './my-tours.html',
 })
 export class MyTours {
+  protected readonly auth = inject(Auth);
+
   private readonly tourAuthoring = inject(TourAuthoring);
   private readonly analytics = inject(Analytics);
 
-  protected readonly tours = httpResource<TourDto[]>(() => '/api/exploration/tours/mine');
+  protected readonly tours = httpResource<AuthoredTourDto[]>(() => '/api/exploration/tours/mine');
 
   protected readonly selectedTourId = signal<string | null>(null);
   protected readonly groupSizeTourId = signal<string | null>(null);
@@ -132,7 +136,7 @@ export class MyTours {
     }
   }
 
-  protected selectGroupSize(tour: TourDto): void {
+  protected selectGroupSize(tour: AuthoredTourDto): void {
     this.error.set(null);
     this.selectedTourId.set(null);
     this.priceTourId.set(null);
@@ -167,7 +171,7 @@ export class MyTours {
     }
   }
 
-  protected selectPrice(tour: TourDto): void {
+  protected selectPrice(tour: AuthoredTourDto): void {
     this.error.set(null);
     this.selectedTourId.set(null);
     this.groupSizeTourId.set(null);

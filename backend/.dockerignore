@@ -1,0 +1,13 @@
+# Izlaz prevođenja i rezultati testova
+**/bin/
+**/obj/
+**/TestResults/
+
+# Otpremljene slike pri nativnom radu; u kontejneru ih čuva volumen uploads
+Host.Api/wwwroot/uploads/
+
+# Fajlovi razvojnih okruženja
+**/.vs/
+**/.vscode/
+**/.idea/
+**/*.user

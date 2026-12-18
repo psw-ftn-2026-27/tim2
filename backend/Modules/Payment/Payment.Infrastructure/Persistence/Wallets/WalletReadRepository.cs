@@ -31,7 +31,8 @@ internal sealed class WalletReadRepository : IWalletReadRepository
                 transaction.Amount,
                 transaction.CreatedAt,
                 transaction.IsCancelled,
-                transaction.Name))
+                transaction.Name,
+                transaction.IsRefund))
             .ToListAsync();
 
         return new PageResult<TransactionDto>(items, totalCount);

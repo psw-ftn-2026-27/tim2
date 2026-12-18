@@ -1,17 +1,20 @@
 import { httpResource } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { TourOfferDto } from '../../api/payment-api-types';
 import { Shopping } from '../shopping';
 
 @Component({
-  imports: [RouterLink],
+  imports: [LoginRequired, RouterLink],
   selector: 'app-add-to-cart',
   styleUrl: './add-to-cart.scss',
   templateUrl: './add-to-cart.html',
 })
 export class AddToCart {
+  protected readonly auth = inject(Auth);
   private readonly shopping = inject(Shopping);
   private readonly router = inject(Router);
 

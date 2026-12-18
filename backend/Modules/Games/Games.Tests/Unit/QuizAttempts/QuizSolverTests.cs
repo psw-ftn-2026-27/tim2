@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Games.Domain.Locations;
+using Games.Domain.Questions;
 using Games.Domain.QuizAttempts;
+using Games.Domain.QuizLocations;
 using Games.Domain.Quizzes;
 using Shared.Domain.Exceptions;
 using Xunit;

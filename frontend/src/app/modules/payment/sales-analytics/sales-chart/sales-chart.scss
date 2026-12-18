@@ -1,0 +1,59 @@
+// A long period does not shrink the days; the chart scrolls sideways instead.
+.chart {
+  align-items: stretch;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+
+.day {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+}
+
+.day:hover,
+.day--selected {
+  border-color: var(--color-accent);
+}
+
+.bars {
+  align-items: flex-end;
+  display: flex;
+  gap: var(--space-1);
+  height: 10rem;
+}
+
+.bar {
+  display: block;
+  width: var(--space-2);
+}
+
+.bar--earnings,
+.key--earnings {
+  background: var(--color-accent);
+}
+
+.bar--refunds,
+.key--refunds {
+  background: var(--color-danger);
+}
+
+.day-label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.key {
+  display: inline-block;
+  height: var(--space-2);
+  width: var(--space-2);
+}

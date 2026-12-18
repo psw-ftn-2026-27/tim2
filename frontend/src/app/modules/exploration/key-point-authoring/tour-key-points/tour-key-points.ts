@@ -12,6 +12,8 @@ import {
   TourKeyPointsDto,
 } from '../../api/exploration-api-types';
 import { KeyPointAuthoring } from '../key-point-authoring';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 interface KeyPointFormModel {
   name: string;
@@ -34,12 +36,14 @@ const EMPTY_KEY_POINT: KeyPointFormModel = {
 };
 
 @Component({
-  imports: [FormField, ImageUpload, MapView, RouterLink],
+  imports: [FormField, ImageUpload, LoginRequired, MapView, RouterLink],
   selector: 'app-tour-key-points',
   styleUrl: './tour-key-points.scss',
   templateUrl: './tour-key-points.html',
 })
 export class TourKeyPoints {
+  protected readonly auth = inject(Auth);
+
   private readonly keyPointAuthoring = inject(KeyPointAuthoring);
   private readonly images = inject(Images);
 

@@ -1,3 +1,4 @@
+using Games.Application.HiddenPoints;
 using Games.Application.Locations;
 
 namespace Games.Application.LocationChallengeManagement;

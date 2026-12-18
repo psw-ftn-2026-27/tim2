@@ -7,7 +7,10 @@ namespace Games.Application.NearbyChallenges;
 // and that an attempt exists in the current round for a location challenge.
 // EarnedXp holds the XP the player earned by solving the challenge (the quiz attempt, the latest solved run of a social
 // challenge, the attempt of the current round of a location challenge) and stays null until then; IsSolved is derived from it.
-// Social holds the fields only a social challenge has and is null for a quiz and a location challenge.
+// Social holds the fields only a social challenge has and is null for the other types.
+// For a treasure hunt, the location and the range are those of its quiz, IsStarted means an attempt in progress whose
+// deadline has not passed, and EarnedXp is the XP awarded for completing it. TreasureHunt holds the fields only a
+// treasure hunt has and is null for the other types.
 public sealed record NearbyChallengeDto(
     Guid Id,
     ChallengeType Type,
@@ -20,4 +23,5 @@ public sealed record NearbyChallengeDto(
     bool IsStarted,
     bool IsSolved,
     int? EarnedXp,
-    NearbySocialChallengeDto? Social);
+    NearbySocialChallengeDto? Social,
+    NearbyTreasureHuntDto? TreasureHunt);

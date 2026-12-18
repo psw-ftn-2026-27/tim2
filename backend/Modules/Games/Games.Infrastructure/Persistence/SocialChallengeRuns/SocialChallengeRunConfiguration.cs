@@ -30,6 +30,10 @@ internal static class SocialChallengeRunConfiguration
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Navigation(run => run.Participants).AutoInclude();
+
+        // PostgreSQL's xmin changes with every update of the row. As a concurrency token it makes the second of two
+        // checks that both solve the run fail when it saves, instead of telling the participants twice.
+        builder.Property<uint>("xmin").IsRowVersion();
     }
 
     private static void ConfigureSocialChallengeParticipant(EntityTypeBuilder<SocialChallengeParticipant> builder)

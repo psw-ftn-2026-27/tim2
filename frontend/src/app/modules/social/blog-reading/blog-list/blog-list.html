@@ -9,19 +9,21 @@
       <a routerLink="/social/clubs/mine">My clubs</a>
       <a routerLink="/social/connections">Connections</a>
     </nav>
-  }
 
-  @if (blogs.isLoading()) {
-    <p>Loading blogs...</p>
-  } @else if (blogs.error()) {
-    <p class="error">Could not load blogs. Log in and try again.</p>
+    @if (blogs.isLoading()) {
+      <p>Loading blogs...</p>
+    } @else if (blogs.error()) {
+      <p class="error">Could not load blogs. Log in and try again.</p>
+    } @else {
+      <div class="grid">
+        @for (blog of blogs.value()?.items ?? []; track blog.id) {
+          <app-blog-card [blog]="blog" />
+        } @empty {
+          <p>No blogs published yet.</p>
+        }
+      </div>
+    }
   } @else {
-    <div class="grid">
-      @for (blog of blogs.value()?.items ?? []; track blog.id) {
-        <app-blog-card [blog]="blog" />
-      } @empty {
-        <p>No blogs published yet.</p>
-      }
-    </div>
+    <app-login-required />
   }
 </div>

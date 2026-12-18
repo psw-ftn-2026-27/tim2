@@ -4,6 +4,8 @@ namespace Payment.Application.GiftCards;
 
 public interface IGiftCardRepository
 {
+    Task<GiftCard?> GetByIdAndRecipientAsync(Guid id, Guid recipientId);
+
     Task<List<GiftCard>> GetBySenderOrRecipientAsync(Guid userId);
 
     void Add(GiftCard giftCard);

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Payment.Domain.Coupons;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.Wallets;
 using Shared.Domain.Exceptions;
@@ -86,7 +87,7 @@ public class WalletTests
         var balanceBefore = wallet.Balance();
         List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 51)];
 
-        var purchase = () => wallet.Purchase(items);
+        var purchase = () => wallet.Purchase(items, null);
 
         purchase.Should().Throw<DomainException>();
         wallet.Balance().Should().Be(balanceBefore);
@@ -99,11 +100,104 @@ public class WalletTests
         var balanceBefore = wallet.Balance();
         List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 50)];
 
-        wallet.Purchase(items);
+        wallet.Purchase(items, null);
 
         wallet.Transactions.Select(transaction => (transaction.EntityId, transaction.Name, transaction.Amount)).Should()
             .Contain(items.Select(item => ((Guid?)item.EntityId, (string?)item.Name, -item.Price)));
         wallet.Balance().Should().Be(balanceBefore - 150);
+    }
+
+    [Fact]
+    public void Purchase_with_a_gift_card_discount_without_enough_balance_for_the_rest_is_rejected_and_the_balance_stays_the_same()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
+
+        var purchase = () => wallet.Purchase(items, null, Guid.NewGuid(), 49);
+
+        purchase.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
+    }
+
+    [Theory]
+    [InlineData(-10)]
+    [InlineData(0)]
+    [InlineData(201)]
+    public void Purchase_with_a_gift_card_discount_outside_1_to_the_total_price_is_rejected_and_the_balance_stays_the_same(int discount)
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
+
+        var purchase = () => wallet.Purchase(items, null, Guid.NewGuid(), discount);
+
+        purchase.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
+    }
+
+    [Fact]
+    public void Refund_of_a_negative_amount_is_rejected_and_the_balance_stays_the_same()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+
+        var refund = () => wallet.Refund(Guid.NewGuid(), "Tura", -10);
+
+        refund.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
+    }
+
+    [Fact]
+    public void Purchase_with_a_gift_card_discount_lowers_the_balance_only_by_the_price_minus_the_discount()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        List<OrderItem> items = [new OrderItem(Guid.NewGuid(), "Tura", 100), new OrderItem(Guid.NewGuid(), "Druga tura", 100)];
+
+        wallet.Purchase(items, null, Guid.NewGuid(), 60);
+
+        wallet.Balance().Should().Be(balanceBefore - 140);
+    }
+
+    [Fact]
+    public void Purchase_with_a_negative_coupon_discount_is_rejected_and_the_balance_stays_the_same()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        var tour = new OrderItem(Guid.NewGuid(), "Tura", 100);
+
+        var purchase = () => wallet.Purchase([tour], new CouponDiscount("KUPON123", tour.EntityId, tour.Name, -1));
+
+        purchase.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
+    }
+
+    [Fact]
+    public void Purchase_with_a_coupon_discount_above_the_price_of_its_tour_is_rejected_and_the_balance_stays_the_same()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        var tour = new OrderItem(Guid.NewGuid(), "Tura", 100);
+        var otherTour = new OrderItem(Guid.NewGuid(), "Druga tura", 50);
+
+        var purchase = () => wallet.Purchase([tour, otherTour], new CouponDiscount("KUPON123", tour.EntityId, tour.Name, 101));
+
+        purchase.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
+    }
+
+    [Fact]
+    public void Purchase_with_a_coupon_discount_for_a_tour_that_is_not_in_the_purchase_is_rejected_and_the_balance_stays_the_same()
+    {
+        var wallet = CreateWalletWithDeposits();
+        var balanceBefore = wallet.Balance();
+        var tour = new OrderItem(Guid.NewGuid(), "Tura", 100);
+
+        var purchase = () => wallet.Purchase([tour], new CouponDiscount("KUPON123", Guid.NewGuid(), "Tura van korpe", 10));
+
+        purchase.Should().Throw<DomainException>();
+        wallet.Balance().Should().Be(balanceBefore);
     }
 
     [Fact]

@@ -11,6 +11,15 @@ import { NearbyChallengeList } from './nearby-challenges/nearby-challenge-list/n
 import { SolveQuiz } from './quiz-solving/solve-quiz/solve-quiz';
 import { SolveLocationChallenge } from './location-challenge-solving/solve-location-challenge/solve-location-challenge';
 import { SolveSocialChallenge } from './social-challenge-solving/solve-social-challenge/solve-social-challenge';
+import { TreasureHuntList } from './treasure-hunt-management/treasure-hunt-list/treasure-hunt-list';
+import { CreateTreasureHunt } from './treasure-hunt-management/create-treasure-hunt/create-treasure-hunt';
+import { TreasureHuntDetails } from './treasure-hunt-management/treasure-hunt-details/treasure-hunt-details';
+import { SolveTreasureHunt } from './treasure-hunt-solving/solve-treasure-hunt/solve-treasure-hunt';
+import { Leaderboard } from './treasure-hunt-leaderboard/leaderboard/leaderboard';
+import { XpHistoryList } from './xp-history/xp-history-list/xp-history-list';
+import { PersonalGoalList } from './personal-goals/personal-goal-list/personal-goal-list';
+import { PersonalGoalHistory } from './personal-goals/personal-goal-history/personal-goal-history';
+import { BadgeList } from './treasure-hunt-badges/badge-list/badge-list';
 
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome },
@@ -21,8 +30,17 @@ export const gamesRoutes: Routes = [
   { path: 'challenges/quiz/:id', component: QuizDetails },
   { path: 'challenges/location/create', component: CreateLocationChallenge },
   { path: 'challenges/location/:id', component: LocationChallengeDetails },
+  { path: 'treasure-hunts', component: TreasureHuntList },
+  { path: 'treasure-hunts/create', component: CreateTreasureHunt },
+  { path: 'treasure-hunts/:id/leaderboard', component: Leaderboard },
+  { path: 'treasure-hunts/:id', component: TreasureHuntDetails },
   { path: 'play', component: NearbyChallengeList },
   { path: 'play/quiz/:id', component: SolveQuiz },
   { path: 'play/location/:id', component: SolveLocationChallenge },
   { path: 'play/social/:id', component: SolveSocialChallenge },
+  { path: 'play/treasure-hunts/:id', component: SolveTreasureHunt },
+  { path: 'xp-history', component: XpHistoryList },
+  { path: 'goals', component: PersonalGoalList },
+  { path: 'goals/history', component: PersonalGoalHistory },
+  { path: 'badges', component: BadgeList },
 ];

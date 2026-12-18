@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Payment.Domain.TourPurchaseTokens;
 using Payment.Application.PurchaseViewing;
 using Payment.Application.TourPurchaseTokens;
 using Shared.Domain;
@@ -28,7 +29,17 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
                 token.TourId,
                 token.Name,
                 token.Price,
-                token.PurchasedAt))
+                // PaidPrice: the price after the coupon, Price - (CouponDiscount ?? 0), less the gift
+                // card's part. The same price after the coupon is in the three sales analytics queries;
+                // a change to it is made in all of them.
+                token.Price - token.GiftCardAmount - (token.CouponDiscount ?? 0),
+                token.PurchasedAt,
+                token.PurchasedAt.AddDays(TourPurchaseToken.RefundDays),
+                token.RefundedAt,
+                token.IsReducedPrice,
+                false,
+                token.CouponCode,
+                token.CouponDiscount))
             .ToListAsync();
 
         return new PageResult<PurchasedTourDto>(items, totalCount);
@@ -37,6 +48,18 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
     public Task<bool> ExistsAsync(Guid buyerId, Guid tourId)
     {
         return _dbContext.TourPurchaseTokens
+            .Unrefunded()
             .AnyAsync(token => token.BuyerId == buyerId && token.TourId == tourId);
+    }
+
+    // Purchases of the given tours on the given days, both included; a day runs from UTC midnight
+    // to the next, like every timestamp in the backend.
+    public Task<int> CountPurchasesAsync(IReadOnlyList<Guid> tourIds, DateOnly from, DateOnly to)
+    {
+        var start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+        return _dbContext.TourPurchaseTokens
+            .CountAsync(token => tourIds.Contains(token.TourId) && token.PurchasedAt >= start && token.PurchasedAt < end);
     }
 }

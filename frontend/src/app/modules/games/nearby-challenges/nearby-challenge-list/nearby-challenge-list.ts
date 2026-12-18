@@ -1,6 +1,8 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { UserPositionDto } from '../../../../shared/api/user-position';
 import { MapLocation, MapView } from '../../../../shared/map/map';
 import { Positions } from '../../../../shared/positions/positions';
@@ -9,12 +11,13 @@ import { NearbyChallengeDto } from '../../api/games-api-types';
 import { NearbyChallenges } from '../nearby-challenges';
 
 @Component({
-  imports: [MapView, RouterLink],
+  imports: [LoginRequired, MapView, RouterLink],
   selector: 'app-nearby-challenge-list',
   styleUrl: './nearby-challenge-list.scss',
   templateUrl: './nearby-challenge-list.html',
 })
 export class NearbyChallengeList {
+  protected readonly auth = inject(Auth);
   private readonly positions = inject(Positions);
   private readonly nearby = inject(NearbyChallenges);
   private readonly router = inject(Router);
@@ -39,7 +42,16 @@ export class NearbyChallengeList {
       latitude: challenge.latitude,
       longitude: challenge.longitude,
       name: challenge.name,
+      // A treasure hunt is marked P on the start of its quiz, so it stands apart from the other pins.
+      label: challenge.type === 'TreasureHunt' ? 'P' : undefined,
     })),
+  );
+
+  // The hunts the player has an attempt in progress in; the server fills the solved count only for those.
+  protected readonly huntsInProgress = computed<NearbyChallengeDto[]>(() =>
+    (this.challenges.hasValue() ? this.challenges.value() : []).filter(
+      (challenge) => challenge.type === 'TreasureHunt' && challenge.isStarted,
+    ),
   );
 
   protected readonly saving = signal(false);
@@ -110,6 +122,10 @@ export class NearbyChallengeList {
     } finally {
       this.pending.set(false);
     }
+  }
+
+  protected formatTime(value: string): string {
+    return new Date(value).toLocaleString('en-GB');
   }
 
   // The server sends the window start as "HH:mm:ss" local time at the challenge's place; the row shows hours and minutes.

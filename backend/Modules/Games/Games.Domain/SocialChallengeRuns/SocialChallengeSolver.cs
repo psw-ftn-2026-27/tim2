@@ -43,11 +43,14 @@ public sealed class SocialChallengeSolver
     }
 
     // The challenge state is not checked here: a run started while the challenge was published lasts until it ends or is solved.
-    public void Check(SocialChallenge challenge, SocialChallengeRun run, Guid playerId, Location? position, DateTime now)
+    // Returns the players to tell that the run was solved: when this check solves it, everyone in the run at that moment,
+    // the player who checked included; otherwise no one. Which participant's check solves the run depends only on whose
+    // periodic check comes first, so it must not decide who is told.
+    public IReadOnlyList<Guid> Check(SocialChallenge challenge, SocialChallengeRun run, Guid playerId, Location? position, DateTime now)
     {
         if (run.Status == SocialChallengeRunStatus.Solved && run.HasParticipant(playerId))
         {
-            return;
+            return [];
         }
         if (!run.HasParticipant(playerId))
         {
@@ -56,7 +59,7 @@ public sealed class SocialChallengeSolver
         if (run.IsExpiredAt(now))
         {
             run.ExpireIfEnded(now);
-            return;
+            return [];
         }
 
         if (position is null || !challenge.IsWithinRange(position))
@@ -68,6 +71,13 @@ public sealed class SocialChallengeSolver
             run.RecordCheck(playerId, now);
         }
         run.RemoveInactive(now);
-        run.Solve(challenge.Xp, challenge.RequiredParticipants, now);
+        if (!run.Solve(challenge.Xp, challenge.RequiredParticipants, now))
+        {
+            return [];
+        }
+
+        return run.Participants
+            .Select(participant => participant.PlayerId)
+            .ToList();
     }
 }

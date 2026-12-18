@@ -2,6 +2,8 @@ import { httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormField, form, max, min, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { CouponDto, CouponProductDto } from '../../api/payment-api-types';
 import { CouponManagement } from '../coupon-management';
@@ -18,12 +20,13 @@ function tomorrow(): string {
 }
 
 @Component({
-  imports: [FormField, RouterLink],
+  imports: [FormField, LoginRequired, RouterLink],
   selector: 'app-coupons',
   styleUrl: './coupons.scss',
   templateUrl: './coupons.html',
 })
 export class Coupons {
+  protected readonly auth = inject(Auth);
   private readonly couponManagement = inject(CouponManagement);
 
   protected readonly coupons = httpResource<CouponDto[]>(() => '/api/payment/coupons');

@@ -9,6 +9,8 @@ internal static class SocialChallengeRunSeed
     public static readonly SocialChallengeRun PromenadeWalkWithEnoughPlayersAwaitingCheck;
     public static readonly SocialChallengeRun RiverbankSolvedWithFortyXp;
     public static readonly SocialChallengeRun RiverbankActiveRunOfAnotherPlayer;
+    public static readonly SocialChallengeRun MarketVisitSolvedWithXpHistoryPlayer;
+    public static readonly SocialChallengeRun RiverbankSolvedWithoutXpHistoryPlayer;
 
     static SocialChallengeRunSeed()
     {
@@ -42,7 +44,36 @@ internal static class SocialChallengeRunSeed
             WellKnownUsers.SecondExplorer,
             DateTime.UtcNow,
             DateTime.UtcNow.AddHours(3));
+
+        // Solved by the XP history player and two other players before the challenge was archived.
+        MarketVisitSolvedWithXpHistoryPlayer = new(
+            SocialChallengeSeed.ArchivedMarketVisit.Id,
+            WellKnownUsers.FourthExplorer,
+            new DateTime(2026, 11, 9, 8, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 9, 9, 30, 0, DateTimeKind.Utc));
+        MarketVisitSolvedWithXpHistoryPlayer.Join(WellKnownUsers.SixthExplorer, new DateTime(2026, 11, 9, 8, 1, 0, DateTimeKind.Utc));
+        MarketVisitSolvedWithXpHistoryPlayer.Join(WellKnownUsers.SeventhExplorer, new DateTime(2026, 11, 9, 8, 2, 0, DateTimeKind.Utc));
+        MarketVisitSolvedWithXpHistoryPlayer.Solve(
+            SocialChallengeSeed.ArchivedMarketVisit.Xp,
+            SocialChallengeSeed.ArchivedMarketVisit.RequiredParticipants,
+            new DateTime(2026, 11, 9, 8, 3, 0, DateTimeKind.Utc));
+
+        // Solved by two other players while the XP history player was not in the run.
+        RiverbankSolvedWithoutXpHistoryPlayer = new(
+            SocialChallengeSeed.RepublishedRiverbankWithMoreXp.Id,
+            WellKnownUsers.SixthExplorer,
+            new DateTime(2026, 11, 24, 9, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 24, 11, 0, 0, DateTimeKind.Utc));
+        RiverbankSolvedWithoutXpHistoryPlayer.Join(WellKnownUsers.SeventhExplorer, new DateTime(2026, 11, 24, 9, 1, 0, DateTimeKind.Utc));
+        RiverbankSolvedWithoutXpHistoryPlayer.Solve(
+            SocialChallengeSeed.RepublishedRiverbankWithMoreXp.Xp,
+            SocialChallengeSeed.RepublishedRiverbankWithMoreXp.RequiredParticipants,
+            new DateTime(2026, 11, 24, 9, 2, 0, DateTimeKind.Utc));
     }
 
-    public static SocialChallengeRun[] All => [CathedralMeetupEndedYesterdayButStillActive, PromenadeWalkWithEnoughPlayersAwaitingCheck, RiverbankSolvedWithFortyXp, RiverbankActiveRunOfAnotherPlayer];
+    public static SocialChallengeRun[] All =>
+    [
+        CathedralMeetupEndedYesterdayButStillActive, PromenadeWalkWithEnoughPlayersAwaitingCheck, RiverbankSolvedWithFortyXp, RiverbankActiveRunOfAnotherPlayer,
+        MarketVisitSolvedWithXpHistoryPlayer, RiverbankSolvedWithoutXpHistoryPlayer
+    ];
 }

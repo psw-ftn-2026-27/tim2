@@ -7,14 +7,18 @@ import { Positions } from '../../../../shared/positions/positions';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { TourProgressDto } from '../../api/exploration-api-types';
 import { TourExecution } from '../tour-execution';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 @Component({
-  imports: [MapView, RouterLink],
+  imports: [LoginRequired, MapView, RouterLink],
   selector: 'app-active-tour',
   styleUrl: './active-tour.scss',
   templateUrl: './active-tour.html',
 })
 export class ActiveTour {
+  protected readonly auth = inject(Auth);
+
   private readonly tourExecution = inject(TourExecution);
   private readonly positions = inject(Positions);
   private readonly router = inject(Router);

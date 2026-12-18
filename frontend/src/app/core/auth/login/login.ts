@@ -14,6 +14,9 @@ export class Login {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
 
+  // Read once when the page opens, so the message is not shown again on a later visit.
+  protected readonly sessionExpired = this.auth.takeSessionExpired();
+
   protected readonly form = form(signal({ email: '', password: '' }), (path) => {
     required(path.email, { message: 'Email is required.' });
     email(path.email, { message: 'Enter a valid email address.' });
@@ -30,7 +33,7 @@ export class Login {
     this.error.set(null);
     try {
       await this.auth.login(this.form.email().value(), this.form.password().value());
-      await this.router.navigate([this.auth.takeDestination()]);
+      await this.router.navigateByUrl(this.auth.takeDestination());
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Login failed. Please try again.'));
     } finally {

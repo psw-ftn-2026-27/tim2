@@ -18,9 +18,9 @@ public sealed class CartPurchasingController : ControllerBase
     }
 
     [HttpPost("cart/purchase")]
-    public async Task<ActionResult> Purchase()
+    public async Task<ActionResult> Purchase([FromBody] PurchaseCartDto dto)
     {
-        await _cartPurchasingService.PurchaseAsync(User.GetUserId());
+        await _cartPurchasingService.PurchaseAsync(User.GetUserId(), dto);
         return NoContent();
     }
 }

@@ -17,6 +17,11 @@ export const routes: Routes = [
       import('./my-position/my-position.routes').then((m) => m.myPositionRoutes),
   },
   {
+    path: 'notifications',
+    loadChildren: () =>
+      import('./notifications/notifications.routes').then((m) => m.notificationsRoutes),
+  },
+  {
     path: 'exploration',
     loadChildren: () =>
       import('../modules/exploration/exploration.routes').then((m) => m.explorationRoutes),

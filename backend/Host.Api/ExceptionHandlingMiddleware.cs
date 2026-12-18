@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Shared.Domain.Exceptions;
 
 namespace Host.Api;
@@ -27,6 +28,12 @@ public sealed class ExceptionHandlingMiddleware
         catch (DomainException exception)
         {
             await Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: exception.Message)
+                .ExecuteAsync(context);
+        }
+        // Another request changed the same row first; the losing request saved nothing.
+        catch (DbUpdateConcurrencyException)
+        {
+            await Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "The data was changed by another request. Reload and try again.")
                 .ExecuteAsync(context);
         }
         catch (Exception exception)

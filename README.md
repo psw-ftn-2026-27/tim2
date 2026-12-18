@@ -2,6 +2,41 @@
 
 Explorer je nastavni projekat: platforma za istraživanje turističkih sadržaja koju jedan tim studenata razvija kao modularni monolit (ASP.NET Core, Angular, PostgreSQL). Pre prvog rada pratite protokol [Podešavanje radne stanice](docs/protocols/podesavanje-radne-stanice.md). Gradivo koje pokriva predmet i koje razvijamo kroz rad na projektu je u [bazi znanja](docs/knowledge-base).
 
+## Pokretanje u Docker-u
+
+Docker je dodatni način da podignete celu aplikaciju (bazu, backend i frontend) sa demo podacima, na primer za pregled ili demonstraciju. Razvoj se i dalje radi nativno, po protokolu za podešavanje radne stanice, i to se ne menja.
+
+**Jednom, pre prvog pokretanja:** u korenu repozitorijuma kopirajte `.env.example` u `.env` i popunite `DB_PASSWORD` i `JWT_KEY` (najmanje 32 karaktera). Fajl `.env` se ne dodaje u git.
+
+**Pokretanje:** iz korena repozitorijuma
+
+```
+docker compose up --build
+```
+
+Prvi put build traje nekoliko minuta. Aplikacija je spremna kada se u logu backenda pojavi poruka da sluša (`Now listening on: http://[::]:8080`). Tada otvorite `http://localhost:<APP_PORT>`, podrazumevano `http://localhost:8080`.
+
+Demo nalozi, svi sa lozinkom `Password1!`: `admin1@explorer.dev` i `admin2@explorer.dev` (administrator), `explorer1@explorer.dev`, `explorer2@explorer.dev` i `explorer3@explorer.dev` (explorer).
+
+| Naziv | Šta je |
+|---|---|
+| `APP_PORT` | port na računaru na kom je dostupna aplikacija (podrazumevano 8080) |
+| `DB_PORT` | port na računaru na kom je dostupna baza (podrazumevano 5433, jer 5432 zauzima nativni PostgreSQL) |
+| `DB_PASSWORD` | lozinka baze, iz koje se sastavlja konekcioni string backenda |
+| `JWT_KEY` | tajni ključ kojim backend potpisuje prijavu |
+| `db`, `backend`, `frontend` | kontejneri: baza, server i klijent (nginx koji prosleđuje `/api`, `/uploads` i `/hubs` backendu) |
+| `db-data`, `uploads` | volumeni: podaci baze i otpremljene slike |
+
+**Kasnija pokretanja:** `docker compose up -d` podiže aplikaciju u pozadini, a `docker compose logs -f backend` prikazuje log backenda. `docker compose down` zaustavlja aplikaciju i čuva podatke; `docker compose down -v` briše i volumene, pa sledeće pokretanje kreće od prazne baze.
+
+**Očekivane poruke:** pri prvom pokretanju EF jednom po šemi ispiše `fail: Failed executing DbCommand` jer tabela istorije migracija još ne postoji, a Npgsql ispiše red o `libgssapi_krb5`. Obe poruke su bezopasne.
+
+**Problemi:**
+- Promena `DB_PASSWORD` posle prvog pokretanja ne menja lozinku baze, jer je Postgres postavlja samo pri prvoj inicijalizaciji, pa backend ne može da se poveže. Pokrenite `docker compose down -v` (briše podatke) i ponovo podignite aplikaciju.
+- Port je zauzet: promenite `APP_PORT` ili `DB_PORT` u `.env`.
+- Neka funkcionalnost radi nativno, a u kontejnerima ne: proverite da li je u `frontend/proxy.conf.json` dodata putanja koje nema u `frontend/nginx.conf`. Ta dva fajla moraju da prosleđuju iste putanje.
+- Slike ključnih tačaka demo tura ne prikazuju se ni pri nativnom radu, jer fajlova nema u repozitorijumu. To je poznat nedostatak demo podataka modula Exploration.
+
 ## Moduli
 
 Platforma ima četiri funkcionalna modula. `Exploration` i `Games` su osnovni moduli, jer nude iskustva zbog kojih korisnici dolaze na platformu. `Social` i `Payment` su pomoćni moduli, koji ta iskustva šire i naplaćuju. Svaki zahtev treba da služi cilju svog modula, pa ciljeve opisane u nastavku koristite kao oslonac kada razmatrate zahteve.

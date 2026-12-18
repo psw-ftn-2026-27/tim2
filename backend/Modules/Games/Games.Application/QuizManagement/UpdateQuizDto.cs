@@ -1,3 +1,6 @@
+using Games.Application.Questions;
+using Games.Application.QuizLocations;
+
 namespace Games.Application.QuizManagement;
 
 public sealed record UpdateQuizDto(

@@ -1,17 +1,20 @@
 import { httpResource } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { QuizProgressDto } from '../../api/games-api-types';
 import { QuizSolving } from '../quiz-solving';
 
 @Component({
-  imports: [RouterLink],
+  imports: [LoginRequired, RouterLink],
   selector: 'app-solve-quiz',
   styleUrl: './solve-quiz.scss',
   templateUrl: './solve-quiz.html',
 })
 export class SolveQuiz {
+  protected readonly auth = inject(Auth);
   private readonly solving = inject(QuizSolving);
 
   readonly id = input.required<string>();

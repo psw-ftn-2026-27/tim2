@@ -1,12 +1,18 @@
 ﻿using Exploration.Application;
+using Exploration.Domain.SurveyAnswers;
+using Exploration.Domain.Surveys;
 using Exploration.Domain.TourLocationSearchRecords;
 using Exploration.Domain.TourPreferences;
+using Exploration.Domain.TourReviews;
 using Exploration.Domain.TourSessions;
 using Exploration.Domain.Tours;
 using Exploration.Infrastructure.Persistence.TourLocationSearchRecords;
 using Exploration.Infrastructure.Persistence.TourPreferences;
+using Exploration.Infrastructure.Persistence.TourReviews;
 using Exploration.Infrastructure.Persistence.TourSessions;
 using Exploration.Infrastructure.Persistence.Tours;
+using Exploration.Infrastructure.Persistence.Surveys;
+using Exploration.Infrastructure.Persistence.SurveyAnswers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Exploration.Infrastructure.Persistence;
@@ -19,6 +25,9 @@ internal sealed class ExplorationDbContext : DbContext, IUnitOfWork
     public DbSet<TourPreference> TourPreferences => Set<TourPreference>();
     public DbSet<TourLocationSearchRecord> TourLocationSearchRecords => Set<TourLocationSearchRecord>();
     public DbSet<TourSession> TourSessions => Set<TourSession>();
+    public DbSet<Survey> Surveys => Set<Survey>();
+    public DbSet<SurveyAnswer> SurveyAnswers => Set<SurveyAnswer>();
+    public DbSet<TourReview> TourReviews => Set<TourReview>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -27,5 +36,8 @@ internal sealed class ExplorationDbContext : DbContext, IUnitOfWork
         builder.ConfigureTourPreferences();
         builder.ConfigureTourLocationSearchRecords();
         builder.ConfigureTourSessions();
+        builder.ConfigureSurveys();
+        builder.ConfigureSurveyAnswers();
+        builder.ConfigureTourReviews();
     }
 }

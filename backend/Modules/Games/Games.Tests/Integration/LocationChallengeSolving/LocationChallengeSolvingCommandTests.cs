@@ -27,7 +27,7 @@ public class LocationChallengeSolvingCommandTests : BaseIntegrationTest
         var stored = assertContext.LocationChallengeAttempts.Single(attempt =>
             attempt.ChallengeId == challenge.Id && attempt.PlayerId == WellKnownUsers.ThirdExplorer);
         stored.Round.Should().Be(challenge.CurrentRound);
-        stored.SearchRadiusInMeters.Should().BeInRange(challenge.SearchRadiusInMeters(0), challenge.SearchRadiusInMeters(100));
+        stored.SearchRadiusInMeters.Should().BeInRange(challenge.Layout.SearchRadiusInMeters(0), challenge.Layout.SearchRadiusInMeters(100));
     }
 
     [Fact]

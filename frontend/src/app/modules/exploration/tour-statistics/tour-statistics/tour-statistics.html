@@ -1,0 +1,103 @@
+<div class="stack">
+  <p><a routerLink="/exploration/mine">Back to my tours</a></p>
+
+  @if (auth.isLoggedIn()) {
+    @if (statistics.isLoading()) {
+      <p>Loading the statistics...</p>
+    } @else if (notFound()) {
+      <p class="error">Tour not found.</p>
+    } @else if (statistics.error()) {
+      <p class="error">Could not load the statistics of this tour.</p>
+    } @else if (statistics.value(); as current) {
+      <header class="page-header">
+        <h1>Statistics: {{ current.tourName }}</h1>
+      </header>
+
+      <section class="grid">
+        <div class="card">
+          <p class="meta">Started sessions</p>
+          <p class="figure">{{ current.startedCount }}</p>
+        </div>
+        <div class="card">
+          <p class="meta">Completed sessions</p>
+          <p class="figure">{{ current.completedCount }}</p>
+        </div>
+        <div class="card">
+          <p class="meta">Abandoned sessions</p>
+          <p class="figure">{{ current.abandonedCount }}</p>
+        </div>
+        <div class="card">
+          <p class="meta">Active sessions</p>
+          <p class="figure">{{ current.activeCount }}</p>
+        </div>
+        <div class="card">
+          <p class="meta">Average completed session</p>
+          @if (averageCompletion(); as averageCompletion) {
+            <p class="figure">{{ averageCompletion }}</p>
+          } @else {
+            <p class="meta">Not enough data yet.</p>
+          }
+        </div>
+        <div class="card">
+          <p class="meta">Abandoned before the first key point</p>
+          <p class="figure">{{ current.abandonedBeforeFirstKeyPointCount }}</p>
+        </div>
+      </section>
+
+      <section class="stack">
+        <h2>Rating statistics</h2>
+        @if (current.averageRating !== null) {
+          <p>Average rating: {{ current.averageRating.toFixed(1) }} / 5</p>
+          <app-rating-chart [months]="current.monthlyRatings" />
+        } @else {
+          <p class="meta">No ratings yet.</p>
+        }
+      </section>
+
+      <section class="stack">
+        <h2>Map</h2>
+        <div class="row row--wide legend">
+          <span><span class="band band--high"></span>75% or more arrived</span>
+          <span><span class="band band--medium"></span>40% to under 75% arrived</span>
+          <span><span class="band band--low"></span>Under 40% arrived</span>
+        </div>
+        @if (abandonmentPoints().length > 0) {
+          <div class="row">
+            <span class="badge">Most often abandoned after</span>
+            @for (keyPoint of abandonmentPoints(); track keyPoint.id) {
+              <strong>{{ keyPoint.order }}. {{ keyPoint.name }}</strong>
+            }
+          </div>
+        } @else if (noAbandonmentPoint()) {
+          <p class="meta">No session was abandoned after a key point.</p>
+        }
+        <p class="meta">Click a key point on the map to see its statistics.</p>
+        <app-map
+          [locations]="keyPointLocations()"
+          (locationClicked)="selectedKeyPointId.set($event.id ?? null)"
+        />
+        @if (selectedKeyPoint(); as keyPoint) {
+          <app-key-point-statistics-details [keyPoint]="keyPoint" />
+        }
+      </section>
+
+      <section class="stack">
+        <h2>Key points</h2>
+        <p>
+          <button class="button" type="button" (click)="tableOpen.set(!tableOpen())">
+            {{ tableOpen() ? 'Hide the table' : 'Show as a table' }}
+          </button>
+        </p>
+        @if (tableOpen()) {
+          <app-key-point-statistics-table
+            [keyPoints]="current.keyPoints"
+            [selectedKeyPointId]="selectedKeyPointId()"
+            (selected)="selectedKeyPointId.set($event)"
+          />
+        }
+      </section>
+    }
+  } @else {
+    <app-login-required />
+  }
+</div>

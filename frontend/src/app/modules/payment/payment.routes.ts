@@ -1,5 +1,8 @@
 import { Routes } from '@angular/router';
 import { Coupons } from './coupon-management/coupons/coupons';
+import { Sales } from './discount-browsing/sales/sales';
+import { SalesAnalytics } from './sales-analytics/sales-analytics/sales-analytics';
+import { Discounts } from './discount-management/discounts/discounts';
 import { BuyGiftCard } from './gift-card-gifting/buy-gift-card/buy-gift-card';
 import { GiftCards } from './gift-card-gifting/gift-cards/gift-cards';
 import { PaymentHome } from './payment-home/payment-home';
@@ -20,5 +23,8 @@ export const paymentRoutes: Routes = [
   { path: 'purchases', component: PurchasedTours },
   { path: 'gift-cards', component: GiftCards },
   { path: 'coupons', component: Coupons },
+  { path: 'discounts', component: Discounts },
+  { path: 'sales', component: Sales },
+  { path: 'sales-analytics', component: SalesAnalytics },
   { path: 'gift-cards/buy', component: BuyGiftCard },
 ];

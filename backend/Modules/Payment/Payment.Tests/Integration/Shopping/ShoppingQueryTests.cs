@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
+using Payment.Domain.GiftCards;
 using Payment.Application.Shopping;
 using Payment.Tests.Integration.Seeds;
 using Shared.Tests;
@@ -27,14 +28,65 @@ public class ShoppingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Explorer_sees_how_many_items_are_in_their_cart()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var count = await client.GetFromJsonAsync<CartItemCountDto>("/api/payment/shopping/cart/count", JsonOptions);
+
+        count!.Count.Should().Be(ShoppingCartSeed.ExplorersCartWithGalleryAndFortress.Items.Count);
+    }
+
+    [Fact]
+    public async Task Explorer_without_a_cart_sees_no_items_in_it()
+    {
+        // An explorer who has never added anything, so no seed gives them a cart.
+        var client = Factory.CreateClientFor(Guid.NewGuid(), "explorer");
+
+        var count = await client.GetFromJsonAsync<CartItemCountDto>("/api/payment/shopping/cart/count", JsonOptions);
+
+        count!.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Explorer_sees_the_discounted_price_of_a_tour_in_the_cart_on_an_active_discount_and_the_total_to_pay()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var synagogue = ProductSeed.Synagogue;
+        var gallery = ProductSeed.CheapGallery;
+        var discount = DiscountSeed.SecondExplorerActiveSynagogue;
+
+        var cart = await client.GetFromJsonAsync<CartDto>("/api/payment/shopping/cart", JsonOptions);
+
+        cart!.Items.Should().BeEquivalentTo(new[]
+        {
+            new CartItemDto(synagogue.EntityId, synagogue.Name, synagogue.Price, discount.Percent, discount.Apply(synagogue.Price)),
+            new CartItemDto(gallery.EntityId, gallery.Name, gallery.Price, null, null),
+        });
+        cart.TotalPrice.Should().Be(discount.Apply(synagogue.Price) + gallery.Price);
+    }
+
+    [Fact]
     public async Task Explorer_sees_the_name_and_price_of_a_published_tour_on_offer()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
-        var tour = TourSeed.PublishedExpensiveMountain;
+        var tour = TourSeed.PublishedModeratelyPricedFortress;
 
         var offer = await client.GetFromJsonAsync<TourOfferDto>($"/api/payment/shopping/tours/{tour.Id}", JsonOptions);
 
-        offer.Should().BeEquivalentTo(new TourOfferDto(tour.Id, tour.Name, tour.Price));
+        offer.Should().BeEquivalentTo(new TourOfferDto(tour.Id, tour.Name, tour.Price, null, null));
+    }
+
+    [Fact]
+    public async Task Explorer_sees_the_discounted_price_of_a_tour_on_an_active_discount()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tour = TourSeed.PublishedExpensiveMountain;
+        var discount = DiscountSeed.SecondExplorerActiveMountain;
+
+        var offer = await client.GetFromJsonAsync<TourOfferDto>($"/api/payment/shopping/tours/{tour.Id}", JsonOptions);
+
+        offer.Should().BeEquivalentTo(new TourOfferDto(tour.Id, tour.Name, tour.Price, discount.Percent, discount.Apply(tour.Price)));
     }
 
     public static TheoryData<Guid> ToursThatAreNotPublished => new()
@@ -53,6 +105,40 @@ public class ShoppingQueryTests : BaseIntegrationTest
         var response = await client.GetAsync($"/api/payment/shopping/tours/{tourId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Explorer_sees_only_their_own_gift_cards_that_are_neither_used_nor_expired()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var now = DateTime.UtcNow;
+        var expectedGiftCards = GiftCardSeed.All
+            .Where(giftCard => giftCard.RecipientId == WellKnownUsers.Explorer && giftCard.CurrentStatus(now) == GiftCardStatus.Valid);
+
+        var giftCards = await client.GetFromJsonAsync<List<UsableGiftCardDto>>("/api/payment/shopping/gift-cards", JsonOptions);
+
+        giftCards!.Select(giftCard => (giftCard.Id, giftCard.Amount)).Should()
+            .BeEquivalentTo(expectedGiftCards.Select(giftCard => (giftCard.Id, giftCard.Amount)));
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_see_their_usable_gift_cards()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync("/api/payment/shopping/gift-cards");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_see_usable_gift_cards()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync("/api/payment/shopping/gift-cards");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]

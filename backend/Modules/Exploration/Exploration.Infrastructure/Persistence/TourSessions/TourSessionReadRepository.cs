@@ -1,5 +1,6 @@
 using Exploration.Application.TourExecution;
 using Exploration.Application.TourSessions;
+using Exploration.Application.TourStatistics;
 using Exploration.Domain.TourSessions;
 using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,22 @@ internal sealed class TourSessionReadRepository : ITourSessionReadRepository
             .Where(session => session.TouristId == touristId && session.TourId == tourId)
             .OrderByDescending(session => session.StartedAt);
         return ProjectToProgress(sessions, _dbContext.Tours).FirstOrDefaultAsync();
+    }
+
+    // Any session counts, whatever its status: a tour the tourist ever started stays started.
+    public Task<List<Guid>> GetStartedTourIdsAsync(Guid touristId, IReadOnlyList<Guid> tourIds)
+    {
+        return _dbContext.TourSessions
+            .Where(session => session.TouristId == touristId && tourIds.Contains(session.TourId))
+            .Select(session => session.TourId)
+            .Distinct()
+            .ToListAsync();
+    }
+
+    // Reading the rows and deriving the numbers live in their own classes, next to this one.
+    public Task<TourStatisticsDto?> GetTourStatisticsAsync(Guid tourId, Guid authorId)
+    {
+        return TourStatisticsReader.ReadAsync(_dbContext, tourId, authorId);
     }
 
     private static IQueryable<TourProgressDto> ProjectToProgress(IQueryable<TourSession> sessions, IQueryable<Tour> tours)

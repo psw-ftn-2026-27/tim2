@@ -1,0 +1,9 @@
+# Paketi i izlaz builda; slika ih pravi sama
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Fajlovi razvojnih okruženja
+.vscode/
+.idea/

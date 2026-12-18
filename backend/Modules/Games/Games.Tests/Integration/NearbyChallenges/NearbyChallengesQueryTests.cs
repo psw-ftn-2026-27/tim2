@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Games.Application.Challenges;
 using Games.Application.NearbyChallenges;
+using Games.Domain.HiddenPoints;
 using Games.Domain.LocationChallenges;
 using Games.Tests.Integration.Seeds;
 using Shared.Tests;
@@ -93,7 +94,7 @@ public class NearbyChallengesQueryTests : BaseIntegrationTest
         square.MetersToRange.Should().Be(0);
         square.IsStarted.Should().BeFalse();
         var strandBeach = locationChallenges.Single(challenge => challenge.Id == LocationChallengeSeed.PublishedStrandBeach.Id);
-        strandBeach.MetersToRange.Should().Be((int)Math.Ceiling(strandBeach.DistanceInMeters - LocationChallenge.ActivationRangeInMeters));
+        strandBeach.MetersToRange.Should().Be((int)Math.Ceiling(strandBeach.DistanceInMeters - HiddenPointLayout.ActivationRangeInMeters));
         strandBeach.IsStarted.Should().BeTrue();
         locationChallenges.Single(challenge => challenge.Id == LocationChallengeSeed.RepublishedSynagogueCourtyardInSecondRound.Id)
             .IsStarted.Should().BeFalse();
@@ -135,5 +136,33 @@ public class NearbyChallengesQueryTests : BaseIntegrationTest
         nearby!.Select(challenge => challenge.Id).Should()
             .NotContain(SocialChallengeSeed.DraftMorningRun.Id)
             .And.NotContain(SocialChallengeSeed.DraftSquareMeetup.Id);
+    }
+
+    [Fact]
+    public async Task Retired_treasure_hunt_is_listed_with_its_progress_for_the_player_with_an_attempt_in_progress_in_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var nearby = await client.GetFromJsonAsync<List<NearbyChallengeDto>>("/api/games/nearby-challenges", JsonOptions);
+
+        var cityPark = nearby!.Single(challenge => challenge.Id == TreasureHuntSeed.RetiredCityPark.Id);
+        cityPark.Type.Should().Be(ChallengeType.TreasureHunt);
+        cityPark.IsStarted.Should().BeTrue();
+        cityPark.TreasureHunt!.ChallengeCount.Should().Be(1 + TreasureHuntSeed.RetiredCityPark.LocationChallenges.Count);
+        cityPark.TreasureHunt.SolvedChallengeCount.Should().Be(0);
+        cityPark.TreasureHunt.DeadlineAt.Should().BeCloseTo(TreasureHuntAttemptSeed.ThirdExplorersRetiredCityParkAtQuiz.DeadlineAt, TimeSpan.FromMilliseconds(1));
+        nearby!.Select(challenge => challenge.Id).Should().NotContain(TreasureHuntSeed.RetiredQuay.Id);
+    }
+
+    [Fact]
+    public async Task Retired_treasure_hunt_is_not_listed_for_a_player_without_an_attempt_in_progress_in_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var nearby = await client.GetFromJsonAsync<List<NearbyChallengeDto>>("/api/games/nearby-challenges", JsonOptions);
+
+        nearby!.Select(challenge => challenge.Id).Should()
+            .Contain(TreasureHuntSeed.PublishedSynagogueTrail.Id)
+            .And.NotContain(TreasureHuntSeed.RetiredCityPark.Id);
     }
 }

@@ -1,137 +1,143 @@
 <div class="stack">
   <header class="page-header">
     <h1>My blogs</h1>
-    <a class="button button--primary" routerLink="/social/create">Create blog</a>
+    @if (auth.isLoggedIn()) {
+      <a class="button button--primary" routerLink="/social/create">Create blog</a>
+    }
   </header>
 
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
+  @if (auth.isLoggedIn()) {
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
 
-  @if (blogs.isLoading()) {
-    <p>Loading your blogs...</p>
-  } @else if (blogs.error()) {
-    <p class="error">Could not load your blogs. Log in and try again.</p>
-  } @else {
-    <table class="table">
-      <thead>
-        <tr>
-          <th scope="col">Title</th>
-          <th scope="col">Status</th>
-          <th scope="col">Comments</th>
-          <th scope="col">Last modified</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (blog of blogs.value() ?? []; track blog.id) {
+    @if (blogs.isLoading()) {
+      <p>Loading your blogs...</p>
+    } @else if (blogs.error()) {
+      <p class="error">Could not load your blogs. Log in and try again.</p>
+    } @else {
+      <table class="table">
+        <thead>
           <tr>
-            <td>{{ blog.title }}</td>
-            <td>
-              <span class="badge" [class.badge--muted]="blog.status !== 'Published'">
-                {{ blog.status }}
-              </span>
-            </td>
-            <td>{{ blog.comments.length }}</td>
-            <td>{{ blog.lastModifiedAt ? formatDate(blog.lastModifiedAt) : 'Not modified' }}</td>
-            <td>
-              <div class="row">
-                @if (blog.status === 'Draft') {
-                  <button
-                    class="button button--primary"
-                    type="button"
-                    [disabled]="pending()"
-                    (click)="publish(blog.id)"
-                  >
-                    Publish
-                  </button>
-                }
-                @if (blog.status === 'Draft' || blog.status === 'Published') {
-                  <button class="button" type="button" (click)="startEdit(blog)">Edit</button>
-                }
-                @if (blog.status === 'Published') {
-                  @if (confirmingArchiveId() === blog.id) {
-                    <p>Are you sure?</p>
+            <th scope="col">Title</th>
+            <th scope="col">Status</th>
+            <th scope="col">Comments</th>
+            <th scope="col">Last modified</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (blog of blogs.value() ?? []; track blog.id) {
+            <tr>
+              <td>{{ blog.title }}</td>
+              <td>
+                <span class="badge" [class.badge--muted]="blog.status !== 'Published'">
+                  {{ blog.status }}
+                </span>
+              </td>
+              <td>{{ blog.comments.length }}</td>
+              <td>{{ blog.lastModifiedAt ? formatDate(blog.lastModifiedAt) : 'Not modified' }}</td>
+              <td>
+                <div class="row">
+                  @if (blog.status === 'Draft') {
                     <button
-                      class="button button--danger"
+                      class="button button--primary"
                       type="button"
                       [disabled]="pending()"
-                      (click)="archive(blog.id)"
+                      (click)="publish(blog.id)"
                     >
-                      Yes
-                    </button>
-                    <button class="button" type="button" (click)="confirmingArchiveId.set(null)">
-                      No
-                    </button>
-                  } @else {
-                    <button
-                      class="button button--danger"
-                      type="button"
-                      [disabled]="pending()"
-                      (click)="confirmingArchiveId.set(blog.id)"
-                    >
-                      Archive
+                      Publish
                     </button>
                   }
-                }
-              </div>
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="5">You have no blogs yet.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  }
-
-  @if (editingBlogId(); as blogId) {
-    <div class="card stack edit-blog">
-      <h2>Edit blog</h2>
-
-      <form class="stack" (submit)="saveEdit($event, blogId)">
-        <div class="field">
-          <label for="edit-title">Title</label>
-          <input id="edit-title" type="text" [formField]="editForm.title" />
-          @if (editForm.title().touched()) {
-            @for (message of editForm.title().errors(); track $index) {
-              <p class="error">{{ message.message }}</p>
-            }
+                  @if (blog.status === 'Draft' || blog.status === 'Published') {
+                    <button class="button" type="button" (click)="startEdit(blog)">Edit</button>
+                  }
+                  @if (blog.status === 'Published') {
+                    @if (confirmingArchiveId() === blog.id) {
+                      <p>Are you sure?</p>
+                      <button
+                        class="button button--danger"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="archive(blog.id)"
+                      >
+                        Yes
+                      </button>
+                      <button class="button" type="button" (click)="confirmingArchiveId.set(null)">
+                        No
+                      </button>
+                    } @else {
+                      <button
+                        class="button button--danger"
+                        type="button"
+                        [disabled]="pending()"
+                        (click)="confirmingArchiveId.set(blog.id)"
+                      >
+                        Archive
+                      </button>
+                    }
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5">You have no blogs yet.</td>
+            </tr>
           }
-        </div>
+        </tbody>
+      </table>
+    }
 
-        <div class="field">
-          <label for="edit-description">Description</label>
-          <textarea id="edit-description" rows="6" [formField]="editForm.description"></textarea>
-          @if (editForm.description().touched()) {
-            @for (message of editForm.description().errors(); track $index) {
-              <p class="error">{{ message.message }}</p>
+    @if (editingBlogId(); as blogId) {
+      <div class="card stack edit-blog">
+        <h2>Edit blog</h2>
+
+        <form class="stack" (submit)="saveEdit($event, blogId)">
+          <div class="field">
+            <label for="edit-title">Title</label>
+            <input id="edit-title" type="text" [formField]="editForm.title" />
+            @if (editForm.title().touched()) {
+              @for (message of editForm.title().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
             }
+          </div>
+
+          <div class="field">
+            <label for="edit-description">Description</label>
+            <textarea id="edit-description" rows="6" [formField]="editForm.description"></textarea>
+            @if (editForm.description().touched()) {
+              @for (message of editForm.description().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <app-image-list
+            [images]="editForm.images().value()"
+            (addImage)="addImage($event)"
+            (removeImage)="removeImage($event)"
+          />
+
+          @if (editError()) {
+            <p class="error">{{ editError() }}</p>
           }
-        </div>
 
-        <app-image-list
-          [images]="editForm.images().value()"
-          (addImage)="addImage($event)"
-          (removeImage)="removeImage($event)"
-        />
-
-        @if (editError()) {
-          <p class="error">{{ editError() }}</p>
-        }
-
-        <div class="row">
-          <button
-            class="button button--primary"
-            type="submit"
-            [disabled]="!editForm().valid() || pending()"
-          >
-            Save
-          </button>
-          <button class="button" type="button" (click)="cancelEdit()">Cancel</button>
-        </div>
-      </form>
-    </div>
+          <div class="row">
+            <button
+              class="button button--primary"
+              type="submit"
+              [disabled]="!editForm().valid() || pending()"
+            >
+              Save
+            </button>
+            <button class="button" type="button" (click)="cancelEdit()">Cancel</button>
+          </div>
+        </form>
+      </div>
+    }
+  } @else {
+    <app-login-required />
   }
 </div>

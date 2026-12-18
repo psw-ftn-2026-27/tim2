@@ -25,6 +25,15 @@ internal sealed class TourSessionRepository : ITourSessionRepository
             session.TouristId == touristId && session.TourId == tourId && session.Status == TourSessionStatus.Active);
     }
 
+    // The most recently started session, whatever its status.
+    public Task<TourSession?> GetLatestByTouristAndTourAsync(Guid touristId, Guid tourId)
+    {
+        return _dbContext.TourSessions
+            .Where(session => session.TouristId == touristId && session.TourId == tourId)
+            .OrderByDescending(session => session.StartedAt)
+            .FirstOrDefaultAsync();
+    }
+
     public void Add(TourSession session)
     {
         _dbContext.TourSessions.Add(session);

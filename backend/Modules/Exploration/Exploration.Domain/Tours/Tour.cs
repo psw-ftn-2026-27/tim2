@@ -23,6 +23,7 @@ public sealed class Tour : AggregateRoot
     public RecommendedGroupSize? RecommendedGroupSize { get; private set; }
     public int Price { get; private set; }
     public double? LengthKm { get; private set; }
+    public Guid? SourceSurveyId { get; private set; }
     public IReadOnlyList<TransportTime> TransportTimes => _transportTimes;
     public IReadOnlyList<KeyPoint> KeyPoints => _keyPoints;
 
@@ -33,7 +34,8 @@ public sealed class Tour : AggregateRoot
         Tags = null!;
     }
 
-    public Tour(Guid authorId, string name, string description, TourDifficulty difficulty, List<string> tags)
+    public Tour(Guid authorId, string name, string description, TourDifficulty difficulty, List<string> tags,
+        Guid? sourceSurveyId = null)
         : base(Guid.NewGuid())
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -56,6 +58,7 @@ public sealed class Tour : AggregateRoot
         Tags = tags;
         Status = TourStatus.Draft;
         LengthKm = 0;
+        SourceSurveyId = sourceSurveyId;
     }
 
     public void AddTransportTime(TransportMode transport, int minutes)

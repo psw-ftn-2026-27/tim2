@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Games.Domain.HiddenPoints;
 using Games.Domain.LocationChallengeAttempts;
 using Games.Domain.LocationChallenges;
 using Games.Domain.Locations;
@@ -45,7 +46,7 @@ public class LocationChallengeSolverTests
         attempt.ChallengeId.Should().Be(challenge.Id);
         attempt.PlayerId.Should().Be(_playerId);
         attempt.Round.Should().Be(challenge.CurrentRound);
-        attempt.SearchRadiusInMeters.Should().Be(challenge.SearchRadiusInMeters(ExtraRadiusInMeters));
+        attempt.SearchRadiusInMeters.Should().Be(challenge.Layout.SearchRadiusInMeters(ExtraRadiusInMeters));
         attempt.ActivatedAt.Should().Be(Now);
     }
 

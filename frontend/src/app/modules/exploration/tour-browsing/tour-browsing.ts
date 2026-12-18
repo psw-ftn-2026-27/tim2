@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { LocationSearchRecordDto } from '../api/exploration-api-types';
+import { LocationSearchRecordDto, TourReviewDataDto } from '../api/exploration-api-types';
 
 const BASE_URL = '/api/exploration/tour-location-searches';
 const TOURS_URL = '/api/exploration/tours';
@@ -16,5 +16,13 @@ export class TourBrowsing {
 
   async startTour(id: string): Promise<void> {
     await firstValueFrom(this.http.post<void>(`${TOURS_URL}/${id}/start`, {}));
+  }
+
+  async writeReview(tourId: string, dto: TourReviewDataDto): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${TOURS_URL}/${tourId}/reviews`, dto));
+  }
+
+  async editReview(tourId: string, dto: TourReviewDataDto): Promise<void> {
+    await firstValueFrom(this.http.put<void>(`${TOURS_URL}/${tourId}/reviews/mine`, dto));
   }
 }

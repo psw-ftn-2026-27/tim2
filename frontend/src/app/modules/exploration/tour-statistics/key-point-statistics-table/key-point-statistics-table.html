@@ -1,0 +1,41 @@
+<div class="stack">
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">Name</th>
+        <th scope="col">Arrived</th>
+        <th scope="col">Abandonment</th>
+        <th scope="col">Details</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (keyPoint of keyPoints(); track keyPoint.id) {
+        <tr [class.selected]="keyPoint.id === selectedKeyPointId()">
+          <td>{{ keyPoint.order }}</td>
+          <td>{{ keyPoint.name }}</td>
+          <td>
+            @if (keyPoint.arrivalPercentage !== null) {
+              {{ formatPercentage(keyPoint.arrivalPercentage) }}
+              <span class="meta">({{ keyPoint.arrivalCount }} sessions)</span>
+            } @else {
+              <span class="meta">Not enough data yet.</span>
+            }
+          </td>
+          <td>
+            @if (keyPoint.isMostCommonAbandonmentPoint) {
+              <span class="badge">Most often abandoned after</span>
+            }
+          </td>
+          <td>
+            <button class="button" type="button" (click)="selected.emit(keyPoint.id)">Show</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5">This tour has no key points.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

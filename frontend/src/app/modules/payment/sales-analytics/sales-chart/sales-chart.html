@@ -1,0 +1,25 @@
+<div class="stack">
+  <p class="meta">
+    <span class="key key--earnings"></span> Earnings (EC)
+    <span class="key key--refunds"></span> Refunds. Click a day to see the tours sold on it.
+  </p>
+
+  <div class="chart">
+    @for (day of days(); track day.day) {
+      <button
+        class="day"
+        type="button"
+        [class.day--selected]="day.day === selectedDay()"
+        [attr.aria-label]="description(day)"
+        [title]="description(day)"
+        (click)="dayPicked.emit(day.day)"
+      >
+        <span class="bars">
+          <span class="bar bar--earnings" [style.height.%]="earningsHeight(day)"></span>
+          <span class="bar bar--refunds" [style.height.%]="refundsHeight(day)"></span>
+        </span>
+        <span class="day-label">{{ label(day) }}</span>
+      </button>
+    }
+  </div>
+</div>

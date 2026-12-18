@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Games.Application.HiddenPoints;
 using Games.Application.LocationChallengeManagement;
 using Games.Application.Locations;
 using Games.Tests.Integration.Seeds;

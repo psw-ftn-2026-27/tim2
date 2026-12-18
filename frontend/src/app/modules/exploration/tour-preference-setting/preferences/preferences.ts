@@ -8,6 +8,8 @@ import {
   TransportMode,
 } from '../../api/exploration-api-types';
 import { TourPreferenceSetting } from '../tour-preference-setting';
+import { Auth } from '../../../../core/auth/auth';
+import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
 const emptyPreferences = {
   easy: false,
@@ -21,12 +23,14 @@ const emptyPreferences = {
 };
 
 @Component({
-  imports: [FormField],
+  imports: [FormField, LoginRequired],
   selector: 'app-preferences',
   styleUrl: './preferences.scss',
   templateUrl: './preferences.html',
 })
 export class Preferences {
+  protected readonly auth = inject(Auth);
+
   private readonly tourPreferenceSetting = inject(TourPreferenceSetting);
 
   protected readonly preferences = httpResource<TourPreferenceDto | null>(

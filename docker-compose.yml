@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${DB_NAME:-explorer}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Promenljiva DB_PASSWORD (lozinka baze) nije postavljena u .env fajlu}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      # Od verzije 18 Postgres čuva podatke u podfolderu ove putanje.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Pri prvoj inicijalizaciji Postgres kratko radi samo na Unix socket-u, pa se
+      # provera radi preko TCP-a (-h), da ne prođe pre nego što je baza zaista spremna.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Database: Host=db;Port=5432;Database=${DB_NAME:-explorer};Username=${DB_USER:-postgres};Password=${DB_PASSWORD:?Promenljiva DB_PASSWORD (lozinka baze) nije postavljena u .env fajlu}
+      Jwt__Key: ${JWT_KEY:?Promenljiva JWT_KEY (tajni ključ za potpisivanje prijave) nije postavljena u .env fajlu}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/wwwroot/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "${APP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_started
+        # nginx adresu backenda čita samo pri pokretanju, pa se restartuje zajedno sa njim.
+        restart: true
+
+volumes:
+  db-data:
+  uploads:
