@@ -223,3 +223,21 @@ export interface DurationSalesDto {
   keptCount: number;
   earnings: number;
 }
+
+export interface PriceAlertDto {
+  id: string;
+  productId: string;
+  productName: string;
+  targetPrice: number;
+  currentPrice: number | null;
+  difference: number | null;
+}
+
+export interface CreatePriceAlertDto {
+  productId: string;
+  targetPrice: number;
+}
+
+export interface UpdatePriceAlertDto {
+  targetPrice: number;
+}

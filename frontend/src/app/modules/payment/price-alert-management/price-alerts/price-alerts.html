@@ -1,0 +1,126 @@
+<div class="stack">
+  <p><a routerLink="/payment">Back to payment</a></p>
+
+  <header class="page-header">
+    <h1>Price alerts</h1>
+  </header>
+
+  @if (auth.isLoggedIn()) {
+    <p class="meta">You can have at most 10 alerts. Set one from the page of a tour you want to buy.</p>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    @if (alerts.isLoading()) {
+      <p>Loading price alerts...</p>
+    } @else if (alerts.error()) {
+      <p class="error">Could not load the price alerts. Log in as an explorer and try again.</p>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Tour</th>
+            <th scope="col">Current price</th>
+            <th scope="col">Your price</th>
+            <th scope="col">Difference</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (alert of alerts.value() ?? []; track alert.id) {
+            <tr>
+              @if (alert.currentPrice !== null) {
+                <td>
+                  <a [routerLink]="['/payment/cart/add', alert.productId]">{{ alert.productName }}</a>
+                </td>
+                <td>
+                  <span class="amount">{{ alert.currentPrice }} EC</span>
+                </td>
+              } @else {
+                <td>{{ alert.productName }}</td>
+                <td><span class="meta">No longer offered</span></td>
+              }
+              <td>
+                <span class="amount">{{ alert.targetPrice }} EC</span>
+              </td>
+              <td>
+                @if (alert.difference !== null) {
+                  <span class="amount">{{ alert.difference }} EC</span>
+                }
+              </td>
+              <td>
+                <div class="row">
+                  @if (confirmingId() === alert.id) {
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="delete(alert.id)"
+                    >
+                      Confirm delete
+                    </button>
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="cancelConfirm()"
+                    >
+                      Cancel
+                    </button>
+                  } @else {
+                    @if (alert.currentPrice !== null) {
+                      <button class="button" type="button" (click)="startEdit(alert)">Edit</button>
+                    }
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      (click)="askToConfirm(alert.id)"
+                    >
+                      Delete
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="meta">No price alerts yet.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (editing(); as alert) {
+      <form class="card stack" (submit)="save($event)">
+        <h2>Change the alert for {{ alert.productName }}</h2>
+
+        <div class="field">
+          <label for="targetPrice">Tell me when it costs less than (EC)</label>
+          <input id="targetPrice" type="number" step="1" [formField]="form.targetPrice" />
+          @if (form.targetPrice().touched()) {
+            @for (message of form.targetPrice().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="row">
+          <button
+            class="button button--primary"
+            type="submit"
+            [disabled]="!form().valid() || pending()"
+          >
+            Save
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="cancelEdit()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    }
+  } @else {
+    <app-login-required />
+  }
+</div>
