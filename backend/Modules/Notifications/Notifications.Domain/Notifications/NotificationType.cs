@@ -5,5 +5,6 @@ public enum NotificationType
     GiftCard,
     WalletDeposit,
     TourPurchase,
-    Challenge
+    Challenge,
+    PriceDrop
 }
