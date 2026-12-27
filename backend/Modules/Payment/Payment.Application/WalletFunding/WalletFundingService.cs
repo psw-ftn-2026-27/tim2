@@ -57,5 +57,13 @@ public sealed class WalletFundingService
 
         wallet.CancelDeposit(transactionId, adminId, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
+
+        var cancelled = wallet.Transactions.Single(transaction => transaction.Id == transactionId);
+        await _notificationsApi.SendAsync(
+            userId,
+            NotificationType.WalletDeposit,
+            "A deposit was cancelled",
+            $"A deposit of {cancelled.Amount} EC was cancelled and taken off your wallet.",
+            "/payment/wallet");
     }
 }
