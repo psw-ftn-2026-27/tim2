@@ -1,12 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Notifications.Contracts;
 using Notifications.Domain.Notifications;
 using Notifications.Infrastructure.Persistence;
 using Notifications.Tests.Integration.Seeds;
 using Payment.Application.GiftCardGifting;
 using Shared.Tests;
 using Xunit;
+using ContractNotificationType = Notifications.Contracts.NotificationType;
+using NotificationType = Notifications.Domain.Notifications.NotificationType;
 
 namespace Notifications.Tests.Integration;
 
@@ -76,6 +80,28 @@ public sealed class NotificationsApiTests : BaseIntegrationTest
             .Should().ContainSingle(notification => NotificationSeed.All.All(seeded => seeded.Id != notification.Id)).Subject;
         var delivery = Factory.Delivery.Deliveries.Should().ContainSingle(delivered => delivered.Notification.Id == stored.Id).Subject;
         delivery.RecipientId.Should().Be(WellKnownUsers.SecondExplorer);
+    }
+
+    [Theory]
+    [InlineData(ContractNotificationType.GiftCard, NotificationType.GiftCard)]
+    [InlineData(ContractNotificationType.WalletDeposit, NotificationType.WalletDeposit)]
+    [InlineData(ContractNotificationType.TourPurchase, NotificationType.TourPurchase)]
+    [InlineData(ContractNotificationType.Challenge, NotificationType.Challenge)]
+    [InlineData(ContractNotificationType.PriceDrop, NotificationType.PriceDrop)]
+    public async Task Notification_sent_by_another_module_is_stored_with_the_type_it_was_sent_with(ContractNotificationType sentType, NotificationType expectedType)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var notificationsApi = scope.ServiceProvider.GetRequiredService<INotificationsApi>();
+
+        await notificationsApi.SendAsync(WellKnownUsers.SecondExplorer, sentType, "Title", "Text", "/payment/cart");
+
+        using var assertContext = Factory.CreateContext<NotificationsDbContext>();
+        var stored = assertContext.Notifications
+            .Where(notification => notification.RecipientId == WellKnownUsers.SecondExplorer)
+            .ToList()
+            .Should().ContainSingle(notification => NotificationSeed.All.All(seeded => seeded.Id != notification.Id)).Subject;
+        stored.Type.Should().Be(expectedType);
+        stored.Link.Should().Be("/payment/cart");
     }
 
     [Fact]
