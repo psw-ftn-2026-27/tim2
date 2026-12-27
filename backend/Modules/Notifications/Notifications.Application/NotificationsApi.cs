@@ -71,6 +71,7 @@ public sealed class NotificationsApi : INotificationsApi
             ContractNotificationType.WalletDeposit => NotificationType.WalletDeposit,
             ContractNotificationType.TourPurchase => NotificationType.TourPurchase,
             ContractNotificationType.Challenge => NotificationType.Challenge,
+            ContractNotificationType.PriceDrop => NotificationType.PriceDrop,
             _ => (NotificationType)type
         };
     }
