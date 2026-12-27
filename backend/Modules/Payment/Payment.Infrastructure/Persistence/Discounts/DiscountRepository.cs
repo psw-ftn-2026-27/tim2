@@ -32,6 +32,13 @@ internal sealed class DiscountRepository : IDiscountRepository
             .ToListAsync();
     }
 
+    public Task<List<Discount>> GetByProductAsync(Guid productEntityId)
+    {
+        return _dbContext.Discounts
+            .Where(discount => discount.Products.Any(product => product.ProductEntityId == productEntityId))
+            .ToListAsync();
+    }
+
     public void Add(Discount discount)
     {
         _dbContext.Discounts.Add(discount);

@@ -1,0 +1,48 @@
+.chart {
+  align-items: flex-end;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  gap: 1px;
+  height: 12rem;
+  position: relative;
+}
+
+.bar {
+  flex: 1;
+}
+
+.bar,
+.key--regular {
+  background: var(--color-border);
+}
+
+.bar--discounted,
+.key--discounted {
+  background: var(--color-accent);
+}
+
+// The bars keep their tooltips, because the line lets the mouse through.
+.target {
+  border-top: 2px dashed var(--color-danger);
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+}
+
+.range {
+  display: flex;
+  justify-content: space-between;
+}
+
+.key {
+  display: inline-block;
+  height: var(--space-2);
+  width: var(--space-4);
+}
+
+.key--target {
+  border-top: 2px dashed var(--color-danger);
+  height: 0;
+  vertical-align: middle;
+}

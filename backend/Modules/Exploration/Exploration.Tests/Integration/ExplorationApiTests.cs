@@ -13,17 +13,20 @@ public sealed class ExplorationApiTests : BaseIntegrationTest
     public ExplorationApiTests(ExplorationApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task Published_tours_of_the_author_are_offered_with_their_identifier_name_author_and_price()
+    public async Task Published_tours_of_the_author_are_offered_with_their_identifier_name_author_price_and_publishing_time()
     {
         var expected = TourSeed.All
             .Where(tour => tour.AuthorId == WellKnownUsers.Explorer && tour.Status == TourStatus.Published)
-            .Select(tour => new PublishedTourSummary(tour.Id, tour.Name, tour.AuthorId, tour.Price));
+            .Select(tour => new PublishedTourSummary(tour.Id, tour.Name, tour.AuthorId, tour.Price, tour.PublishedAt!.Value));
         using var scope = Factory.Services.CreateScope();
         var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
 
         var tours = await explorationApi.GetPublishedToursByAuthorAsync(WellKnownUsers.Explorer);
 
-        tours.Should().BeEquivalentTo(expected);
+        // The database keeps microseconds, the seed holds a finer time.
+        tours.Should().BeEquivalentTo(expected, options => options
+            .Using<DateTime>(context => context.Subject.Should().BeCloseTo(context.Expectation, TimeSpan.FromMilliseconds(1)))
+            .WhenTypeIs<DateTime>());
     }
 
     [Fact]

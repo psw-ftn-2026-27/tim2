@@ -1,0 +1,31 @@
+<div class="stack">
+  <p class="meta">
+    <span class="key key--regular"></span> Regular price
+    <span class="key key--discounted"></span> On a discount
+    <span class="key key--target"></span> Your price: {{ history().targetPrice }} EC
+  </p>
+
+  <div class="chart">
+    @for (day of history().days; track day.day) {
+      <span
+        class="bar"
+        [class.bar--discounted]="isDiscounted(day)"
+        [style.height.%]="height(day.price)"
+        [title]="formatDate(day.day) + ': ' + day.price + ' EC'"
+      ></span>
+    }
+    <span class="target" [style.bottom.%]="targetHeight()"></span>
+  </div>
+  <p class="range meta">
+    <span>{{ formatDate(firstDay()) }}</span>
+    <span>{{ formatDate(lastDay()) }}</span>
+  </p>
+
+  @for (period of history().discountedPeriods; track period.from) {
+    <p class="meta">
+      {{ formatDate(period.from) }} – {{ formatDate(period.to) }}: -{{ period.percent }}%
+    </p>
+  } @empty {
+    <p class="meta">No discounts in this period.</p>
+  }
+</div>

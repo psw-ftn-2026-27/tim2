@@ -1,3 +1,4 @@
 namespace Exploration.Contracts;
 
-public sealed record PublishedTourSummary(Guid TourId, string Name, Guid AuthorId, int Price);
+// PublishedAt is the moment (UTC) since which the tour has been offered at its price.
+public sealed record PublishedTourSummary(Guid TourId, string Name, Guid AuthorId, int Price, DateTime PublishedAt);

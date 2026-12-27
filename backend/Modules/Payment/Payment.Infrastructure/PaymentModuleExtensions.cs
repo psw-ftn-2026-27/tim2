@@ -12,6 +12,7 @@ using Payment.Application.GiftCardGifting;
 using Payment.Application.GiftCards;
 using Payment.Application.PriceAlertManagement;
 using Payment.Application.PriceAlerts;
+using Payment.Application.PriceHistoryViewing;
 using Payment.Application.Products;
 using Payment.Application.PurchaseRefunding;
 using Payment.Application.PurchaseViewing;
@@ -91,6 +92,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<SalesAnalyticsQueries>();
         services.AddScoped<PriceAlertManagementService>();
         services.AddScoped<PriceAlertManagementQueries>();
+        services.AddScoped<PriceHistoryViewingQueries>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 
