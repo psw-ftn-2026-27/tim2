@@ -8,5 +8,8 @@ public interface IGiftCardRepository
 
     Task<List<GiftCard>> GetBySenderOrRecipientAsync(Guid userId);
 
+    // Valid cards that expire within the notice period and whose recipient has not been told yet.
+    Task<List<GiftCard>> GetExpiringWithoutNoticeAsync(DateTime now);
+
     void Add(GiftCard giftCard);
 }

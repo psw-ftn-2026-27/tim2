@@ -63,6 +63,16 @@ public class PriceAlertManagementCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Triggered_alert_leaves_room_for_another_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
+
+        var response = await client.PostAsJsonAsync(Url, new CreatePriceAlertDto(TourSeed.PublishedCheapGallery.Id, 400));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Setting_an_alert_for_an_unpublished_tour_is_rejected_and_nothing_is_saved()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

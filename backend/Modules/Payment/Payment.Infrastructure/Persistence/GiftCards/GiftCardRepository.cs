@@ -25,6 +25,16 @@ internal sealed class GiftCardRepository : IGiftCardRepository
             .ToListAsync();
     }
 
+    // The same condition GiftCard.MarkExpiryNoticeSent checks, written so the database filters the rows.
+    public Task<List<GiftCard>> GetExpiringWithoutNoticeAsync(DateTime now)
+    {
+        var noticeEnd = now.AddDays(GiftCard.ExpiryNoticeDays);
+        return _dbContext.GiftCards
+            .Where(giftCard => giftCard.UsedAt == null && giftCard.ExpiryNoticeSentAt == null
+                && now <= giftCard.ExpiresAt && giftCard.ExpiresAt <= noticeEnd)
+            .ToListAsync();
+    }
+
     public void Add(GiftCard giftCard)
     {
         _dbContext.GiftCards.Add(giftCard);

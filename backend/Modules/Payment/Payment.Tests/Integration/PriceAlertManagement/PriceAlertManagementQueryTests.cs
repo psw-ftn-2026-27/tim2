@@ -39,7 +39,7 @@ public class PriceAlertManagementQueryTests : BaseIntegrationTest
         var alerts = await client.GetFromJsonAsync<List<PriceAlertDto>>(Url, JsonOptions);
 
         alerts!.Single(alert => alert.Id == seeded.Id).Should().Be(
-            new PriceAlertDto(seeded.Id, tour.Id, tour.Name, seeded.TargetPrice, priceToday, priceToday - seeded.TargetPrice));
+            new PriceAlertDto(seeded.Id, tour.Id, tour.Name, seeded.TargetPrice, priceToday, priceToday - seeded.TargetPrice, null));
     }
 
     [Fact]
@@ -51,7 +51,21 @@ public class PriceAlertManagementQueryTests : BaseIntegrationTest
         var alerts = await client.GetFromJsonAsync<List<PriceAlertDto>>(Url, JsonOptions);
 
         alerts!.Single(alert => alert.Id == seeded.Id).Should().Be(
-            new PriceAlertDto(seeded.Id, seeded.ProductEntityId, seeded.ProductName, seeded.TargetPrice, null, null));
+            new PriceAlertDto(seeded.Id, seeded.ProductEntityId, seeded.ProductName, seeded.TargetPrice, null, null, null));
+    }
+
+    [Fact]
+    public async Task Triggered_alert_is_listed_after_the_active_ones_with_the_time_it_was_triggered()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
+
+        var alerts = await client.GetFromJsonAsync<List<PriceAlertDto>>(Url, JsonOptions);
+
+        alerts!.Select(alert => alert.Id).Should().Equal(
+            PriceAlertSeed.FifthExplorerReachedMountain.Id,
+            PriceAlertSeed.FifthExplorerTriggeredGallery.Id);
+        alerts![0].TriggeredAt.Should().BeNull();
+        alerts[1].TriggeredAt.Should().NotBeNull();
     }
 
     [Fact]

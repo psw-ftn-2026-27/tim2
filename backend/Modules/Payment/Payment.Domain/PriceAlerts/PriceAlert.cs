@@ -14,6 +14,8 @@ public sealed class PriceAlert : AggregateRoot
     // Kept so that the alert can still be named once the product is no longer offered.
     public string ProductName { get; private set; }
     public int TargetPrice { get; private set; }
+    // Set once the price fell below the target and the user was told; the alert is over then.
+    public DateTime? TriggeredAt { get; private set; }
 
     private PriceAlert()
     {
@@ -28,9 +30,32 @@ public sealed class PriceAlert : AggregateRoot
         ChangeTargetPrice(targetPrice, currentPrice);
     }
 
+    public bool IsReachedBy(int currentPrice)
+    {
+        return currentPrice < TargetPrice;
+    }
+
+    public void Trigger(int currentPrice, DateTime now)
+    {
+        if (TriggeredAt is not null)
+        {
+            throw new DomainException("This price alert has already been triggered.");
+        }
+        if (!IsReachedBy(currentPrice))
+        {
+            throw new DomainException("The price has not fallen below the target price.");
+        }
+
+        TriggeredAt = now;
+    }
+
     // The current price is what the product costs today, a fact the caller passes in.
     public void ChangeTargetPrice(int targetPrice, int currentPrice)
     {
+        if (TriggeredAt is not null)
+        {
+            throw new DomainException("A price alert that was triggered can no longer be changed.");
+        }
         if (targetPrice < MinTargetPrice)
         {
             throw new DomainException($"A target price must be at least {MinTargetPrice} EC.");

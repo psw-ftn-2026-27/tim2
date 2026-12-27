@@ -6,7 +6,7 @@
   </header>
 
   @if (auth.isLoggedIn()) {
-    <p class="meta">You can have at most 10 alerts. Set one from the page of a tour you want to buy.</p>
+    <p class="meta">You can have at most 10 active alerts. Set one from the page of a tour you want to buy.</p>
 
     @if (error()) {
       <p class="error">{{ error() }}</p>
@@ -45,7 +45,9 @@
                 <span class="amount">{{ alert.targetPrice }} EC</span>
               </td>
               <td>
-                @if (alert.difference !== null) {
+                @if (alert.triggeredAt !== null) {
+                  <span class="badge">Reached on {{ formatDate(alert.triggeredAt) }}</span>
+                } @else if (alert.difference !== null) {
                   <span class="amount">{{ alert.difference }} EC</span>
                 }
               </td>
@@ -73,6 +75,8 @@
                       <button class="button" type="button" (click)="toggleChart(alert)">
                         {{ charted()?.id === alert.id ? 'Hide history' : 'Price history' }}
                       </button>
+                    }
+                    @if (alert.currentPrice !== null && alert.triggeredAt === null) {
                       <button class="button" type="button" (click)="startEdit(alert)">Edit</button>
                     }
                     <button

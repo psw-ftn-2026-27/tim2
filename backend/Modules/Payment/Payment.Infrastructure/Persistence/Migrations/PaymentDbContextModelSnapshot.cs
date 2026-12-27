@@ -71,6 +71,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<int>("Percent")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("StartNoticeSentAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
@@ -91,6 +94,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiryNoticeSentAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Message")
@@ -132,6 +138,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("TargetPrice")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("TriggeredAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");

@@ -19,7 +19,7 @@ export class PriceAlerts {
   protected readonly auth = inject(Auth);
   private readonly priceAlertManagement = inject(PriceAlertManagement);
 
-  // The server returns the alert closest to its target first.
+  // The server returns active alerts first, the one closest to its target on top.
   protected readonly alerts = httpResource<PriceAlertDto[]>(() => '/api/payment/price-alerts');
 
   // The alert whose price history is open; no address while none is, so nothing is loaded.
@@ -46,6 +46,10 @@ export class PriceAlerts {
   protected readonly confirmingId = signal<string | null>(null);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  protected formatDate(value: string): string {
+    return new Date(value).toLocaleDateString('en-GB');
+  }
 
   protected toggleChart(alert: PriceAlertDto): void {
     this.charted.update((charted) => (charted?.id === alert.id ? null : alert));

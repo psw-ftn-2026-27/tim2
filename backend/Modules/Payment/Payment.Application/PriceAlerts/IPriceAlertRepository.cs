@@ -6,7 +6,9 @@ public interface IPriceAlertRepository
 {
     Task<PriceAlert?> GetByIdAsync(Guid id);
 
-    Task<int> CountByUserAsync(Guid userId);
+    Task<int> CountActiveByUserAsync(Guid userId);
+
+    Task<List<PriceAlert>> GetActiveAsync();
 
     void Add(PriceAlert alert);
 
