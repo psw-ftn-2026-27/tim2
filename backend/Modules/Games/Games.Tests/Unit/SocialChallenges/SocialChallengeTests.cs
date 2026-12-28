@@ -18,7 +18,7 @@ public class SocialChallengeTests
     private static readonly Location ValidLocation = new(45.2551, 19.8451);
 
     private static SocialChallenge CreateChallenge() =>
-        new(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+        new(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
 
     private static SocialChallenge CreateChallengeIn(SocialChallengeStatus status)
     {
@@ -48,7 +48,7 @@ public class SocialChallengeTests
     [InlineData("1234567890123456789012345678901234567890123456789012345678901")]
     public void Challenge_rejects_a_name_outside_the_allowed_length(string name)
     {
-        var creation = () => new SocialChallenge(name, ValidStart, ValidDuration, ValidRequiredParticipants, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+        var creation = () => new SocialChallenge(name, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
 
         creation.Should().Throw<DomainException>();
     }
@@ -58,7 +58,7 @@ public class SocialChallengeTests
     [InlineData(101)]
     public void Challenge_rejects_a_number_of_participants_outside_the_allowed_range(int requiredParticipants)
     {
-        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, requiredParticipants, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, requiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
 
         creation.Should().Throw<DomainException>();
     }
@@ -68,7 +68,7 @@ public class SocialChallengeTests
     [InlineData(1001)]
     public void Challenge_rejects_a_range_outside_the_allowed_meters(int rangeInMeters)
     {
-        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, rangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, rangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
 
         creation.Should().Throw<DomainException>();
     }
@@ -78,7 +78,7 @@ public class SocialChallengeTests
     [InlineData(1001)]
     public void Challenge_rejects_xp_outside_the_allowed_range(int xp)
     {
-        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, ValidRangeInMeters, xp, ValidCompletionMessage, ValidLocation);
+        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, xp, ValidCompletionMessage, ValidLocation);
 
         creation.Should().Throw<DomainException>();
     }
@@ -88,7 +88,7 @@ public class SocialChallengeTests
     [InlineData("  \t\n ")]
     public void Challenge_rejects_an_empty_completion_message(string completionMessage)
     {
-        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, ValidRangeInMeters, ValidXp, completionMessage, ValidLocation);
+        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, completionMessage, ValidLocation);
 
         creation.Should().Throw<DomainException>();
     }
@@ -98,7 +98,7 @@ public class SocialChallengeTests
     {
         var completionMessage = new string('a', 201);
 
-        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, ValidRangeInMeters, ValidXp, completionMessage, ValidLocation);
+        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, completionMessage, ValidLocation);
 
         creation.Should().Throw<DomainException>();
     }
@@ -106,15 +106,42 @@ public class SocialChallengeTests
     [Fact]
     public void Challenge_with_all_lower_bounds_starts_as_a_draft()
     {
-        var challenge = new SocialChallenge("abc", ValidStart, ValidDuration, 2, 10, 1, "a", ValidLocation);
+        var challenge = new SocialChallenge("abc", ValidStart, ValidDuration, 2, false, 10, 1, "a", ValidLocation);
 
         challenge.Status.Should().Be(SocialChallengeStatus.Draft);
     }
 
     [Fact]
+    public void Challenge_that_offers_a_traitor_game_cannot_be_created_with_three_required_participants()
+    {
+        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, 3, true, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+
+        creation.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Challenge_that_offers_a_traitor_game_with_four_required_participants_starts_as_a_draft()
+    {
+        var challenge = new SocialChallenge(ValidName, ValidStart, ValidDuration, 4, true, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+
+        challenge.Status.Should().Be(SocialChallengeStatus.Draft);
+        challenge.OffersTraitor.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Draft_challenge_cannot_be_changed_to_offer_a_traitor_game_with_three_required_participants()
+    {
+        var challenge = CreateChallenge();
+
+        var update = () => challenge.Update(ValidName, ValidStart, ValidDuration, 3, true, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+
+        update.Should().Throw<DomainException>();
+    }
+
+    [Fact]
     public void Challenge_with_all_upper_bounds_starts_as_a_draft()
     {
-        var challenge = new SocialChallenge(new string('a', 60), ValidStart, ValidDuration, 100, 1000, 1000, new string('a', 200), ValidLocation);
+        var challenge = new SocialChallenge(new string('a', 60), ValidStart, ValidDuration, 100, false, 1000, 1000, new string('a', 200), ValidLocation);
 
         challenge.Status.Should().Be(SocialChallengeStatus.Draft);
     }
@@ -122,7 +149,7 @@ public class SocialChallengeTests
     [Fact]
     public void Challenge_keeps_its_name_and_completion_message_without_surrounding_whitespace()
     {
-        var challenge = new SocialChallenge("  \tJutarnje trčanje\n ", ValidStart, ValidDuration, ValidRequiredParticipants, ValidRangeInMeters, ValidXp, " \nBravo!\t ", ValidLocation);
+        var challenge = new SocialChallenge("  \tJutarnje trčanje\n ", ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, " \nBravo!\t ", ValidLocation);
 
         challenge.Name.Should().Be("Jutarnje trčanje");
         challenge.CompletionMessage.Should().Be("Bravo!");
@@ -139,7 +166,7 @@ public class SocialChallengeTests
     {
         var challenge = CreateChallenge();
 
-        var update = () => challenge.Update(name, ValidStart, ValidDuration, requiredParticipants, rangeInMeters, xp, completionMessage, ValidLocation);
+        var update = () => challenge.Update(name, ValidStart, ValidDuration, requiredParticipants, false, rangeInMeters, xp, completionMessage, ValidLocation);
 
         update.Should().Throw<DomainException>();
     }
@@ -149,7 +176,7 @@ public class SocialChallengeTests
     {
         var challenge = CreateChallenge();
 
-        var update = () => challenge.Update(ValidName, ValidStart, TimeSpan.FromMinutes(14), ValidRequiredParticipants, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+        var update = () => challenge.Update(ValidName, ValidStart, TimeSpan.FromMinutes(14), ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
 
         update.Should().Throw<DomainException>();
     }
@@ -157,7 +184,7 @@ public class SocialChallengeTests
     [Fact]
     public void Challenge_without_a_location_is_created_as_a_draft()
     {
-        var challenge = new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, ValidRangeInMeters, ValidXp, ValidCompletionMessage, null);
+        var challenge = new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, null);
 
         challenge.Status.Should().Be(SocialChallengeStatus.Draft);
         challenge.Location.Should().BeNull();
@@ -176,7 +203,7 @@ public class SocialChallengeTests
     [Fact]
     public void Challenge_without_a_location_cannot_be_published_and_stays_a_draft()
     {
-        var challenge = new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, ValidRangeInMeters, ValidXp, ValidCompletionMessage, null);
+        var challenge = new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, null);
 
         var publishing = () => challenge.Publish();
 
@@ -288,7 +315,7 @@ public class SocialChallengeTests
     {
         var challenge = CreateChallengeIn(status);
 
-        var update = () => challenge.Update(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+        var update = () => challenge.Update(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
 
         update.Should().Throw<DomainException>();
     }

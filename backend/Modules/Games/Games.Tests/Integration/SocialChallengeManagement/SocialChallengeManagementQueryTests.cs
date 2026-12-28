@@ -29,12 +29,23 @@ public class SocialChallengeManagementQueryTests : BaseIntegrationTest
                 seeded.Window.Duration,
                 seeded.Window.End(),
                 seeded.RequiredParticipants,
+                seeded.OffersTraitor,
                 seeded.RangeInMeters,
                 seeded.Xp,
                 seeded.CompletionMessage,
                 seeded.Status,
                 new LocationDto(seeded.Location!.Latitude, seeded.Location.Longitude)),
             options => options.ComparingRecordsByMembers());
+    }
+
+    [Fact]
+    public async Task Details_of_a_challenge_that_offers_a_traitor_game_show_that_it_offers_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var challenge = await client.GetFromJsonAsync<SocialChallengeDto>($"/api/games/challenges/{SocialChallengeSeed.PublishedFortressGatheringOffersTraitor.Id}", JsonOptions);
+
+        challenge!.OffersTraitor.Should().BeTrue();
     }
 
     [Fact]

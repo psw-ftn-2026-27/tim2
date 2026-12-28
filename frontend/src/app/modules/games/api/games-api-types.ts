@@ -5,6 +5,7 @@ export interface CreateSocialChallengeDto {
   start: string;
   duration: string;
   requiredParticipants: number;
+  offersTraitor: boolean;
   rangeInMeters: number;
   xp: number;
   completionMessage: string;
@@ -16,6 +17,7 @@ export interface UpdateSocialChallengeDto {
   start: string;
   duration: string;
   requiredParticipants: number;
+  offersTraitor: boolean;
   rangeInMeters: number;
   xp: number;
   completionMessage: string;
@@ -31,6 +33,7 @@ export interface SocialChallengeDto {
   duration: string;
   end: string;
   requiredParticipants: number;
+  offersTraitor: boolean;
   rangeInMeters: number;
   xp: number;
   completionMessage: string;

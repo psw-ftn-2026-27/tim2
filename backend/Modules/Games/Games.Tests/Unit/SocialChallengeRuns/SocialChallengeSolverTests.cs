@@ -34,6 +34,7 @@ public class SocialChallengeSolverTests
             start,
             duration,
             requiredParticipants,
+            false,
             ChallengeRangeInMeters,
             ChallengeXp,
             "Uspeli ste zajedno!",

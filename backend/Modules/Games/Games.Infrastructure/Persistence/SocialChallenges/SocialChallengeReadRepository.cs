@@ -27,6 +27,7 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
                 Start = challenge.Window.Start,
                 Duration = challenge.Window.Duration,
                 RequiredParticipants = challenge.RequiredParticipants,
+                OffersTraitor = challenge.OffersTraitor,
                 RangeInMeters = challenge.RangeInMeters,
                 Xp = challenge.Xp,
                 CompletionMessage = challenge.CompletionMessage,
@@ -49,6 +50,7 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
             row.Duration,
             new TimeWindow(row.Start, row.Duration).End(),
             row.RequiredParticipants,
+            row.OffersTraitor,
             row.RangeInMeters,
             row.Xp,
             row.CompletionMessage,
@@ -63,6 +65,7 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
         public TimeOnly Start { get; init; }
         public TimeSpan Duration { get; init; }
         public int RequiredParticipants { get; init; }
+        public bool OffersTraitor { get; init; }
         public int RangeInMeters { get; init; }
         public int Xp { get; init; }
         public string CompletionMessage { get; init; } = null!;
