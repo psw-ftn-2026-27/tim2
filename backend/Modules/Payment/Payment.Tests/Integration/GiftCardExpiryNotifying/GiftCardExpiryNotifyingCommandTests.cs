@@ -34,9 +34,10 @@ public class GiftCardExpiryNotifyingCommandTests : BaseIntegrationTest
         });
     }
 
-    // The explorer holds a card valid for three more years, a used one and an expired one.
+    // The explorer holds a card valid for three more years, an expired one and two used ones, one of
+    // which would expire soon.
     [Fact]
-    public async Task Recipient_of_cards_that_do_not_expire_soon_is_not_notified()
+    public async Task Recipient_of_cards_that_are_used_expired_or_valid_for_long_is_not_notified()
     {
         var before = await NotificationsOfAsync(WellKnownUsers.Explorer);
 
