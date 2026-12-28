@@ -76,6 +76,7 @@ Ostale veštine pozivate po potrebi:
 | Veština | Kada je pozivate |
 |---|---|
 | `/psw-pitaj` | Kada vam deo koda nije jasan. Agent objašnjava šta kod radi i zašto je tako napisan, pojmovima iz baze znanja. |
+| `/psw-performanse` | Kada pregledate pull request. Uz poziv navodite njegov broj, na primer `/psw-performanse 139`. Agent ispisuje probleme sa performansama koje izmena uvodi, sa razlogom i ispravkom, i označava ih kao obavezne ili kao predlog. Komentare na GitHub-u pišete sami. |
 | `/psw-ucenje` | Kada se spremate za proveru znanja na vežbama i usmeni ispit na kraju. Agent postavlja pitanja o kodu koji ste sami napisali. Uz poziv možete navesti deo gradiva, na primer `/psw-ucenje klijent` koje želite posebno da obradite. |
 | `/psw-izvoz-razgovora` | Ako učestvujete u istraživanju (pratite obaveštenje na Canvasu). Veština pakuje vaše razgovore sa agentom u jednu arhivu. |
 
