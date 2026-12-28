@@ -114,7 +114,7 @@ public class SocialChallengeTests
     [Fact]
     public void Challenge_that_offers_a_traitor_game_cannot_be_created_with_three_required_participants()
     {
-        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, 3, true, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, 3, offersTraitor: true, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
 
         creation.Should().Throw<DomainException>();
     }
@@ -122,7 +122,7 @@ public class SocialChallengeTests
     [Fact]
     public void Challenge_that_offers_a_traitor_game_with_four_required_participants_starts_as_a_draft()
     {
-        var challenge = new SocialChallenge(ValidName, ValidStart, ValidDuration, 4, true, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+        var challenge = new SocialChallenge(ValidName, ValidStart, ValidDuration, 4, offersTraitor: true, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
 
         challenge.Status.Should().Be(SocialChallengeStatus.Draft);
         challenge.OffersTraitor.Should().BeTrue();
@@ -133,7 +133,7 @@ public class SocialChallengeTests
     {
         var challenge = CreateChallenge();
 
-        var update = () => challenge.Update(ValidName, ValidStart, ValidDuration, 3, true, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+        var update = () => challenge.Update(ValidName, ValidStart, ValidDuration, 3, offersTraitor: true, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
 
         update.Should().Throw<DomainException>();
     }

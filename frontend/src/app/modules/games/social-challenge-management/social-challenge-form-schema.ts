@@ -1,4 +1,12 @@
-import { SchemaPathTree, max, maxLength, min, minLength, required } from '@angular/forms/signals';
+import {
+  SchemaPathTree,
+  max,
+  maxLength,
+  min,
+  minLength,
+  required,
+  validate,
+} from '@angular/forms/signals';
 import { MapLocation } from '../../../shared/map/map';
 import { CreateSocialChallengeDto, SocialChallengeDto } from '../api/games-api-types';
 
@@ -15,6 +23,9 @@ export interface SocialChallengeFormModel {
   xp: number;
   completionMessage: string;
 }
+
+// The same bound as SocialChallenge on the server; the server domain still enforces it.
+const MINIMUM_PARTICIPANTS_FOR_TRAITOR = 4;
 
 export function emptySocialChallenge(): SocialChallengeFormModel {
   return {
@@ -40,6 +51,11 @@ export function socialChallengeFormSchema(path: SchemaPathTree<SocialChallengeFo
   required(path.requiredParticipants, { message: 'Number of people is required.' });
   min(path.requiredParticipants, 2, { message: 'At least 2 people are required.' });
   max(path.requiredParticipants, 100, { message: 'At most 100 people can be required.' });
+  validate(path.requiredParticipants, ({ value, valueOf }) =>
+    valueOf(path.offersTraitor) && value() < MINIMUM_PARTICIPANTS_FOR_TRAITOR
+      ? { kind: 'traitorParticipants', message: 'A Traitor game requires at least 4 people.' }
+      : undefined,
+  );
   required(path.rangeInMeters, { message: 'Range is required.' });
   min(path.rangeInMeters, 10, { message: 'Range must be at least 10 meters.' });
   max(path.rangeInMeters, 1000, { message: 'Range can be at most 1000 meters.' });
