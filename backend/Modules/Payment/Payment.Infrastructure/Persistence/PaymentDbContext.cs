@@ -3,6 +3,7 @@ using Payment.Application;
 using Payment.Domain.Coupons;
 using Payment.Domain.Discounts;
 using Payment.Domain.GiftCards;
+using Payment.Domain.PriceAlerts;
 using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchaseTokens;
@@ -10,6 +11,7 @@ using Payment.Domain.Wallets;
 using Payment.Infrastructure.Persistence.Coupons;
 using Payment.Infrastructure.Persistence.Discounts;
 using Payment.Infrastructure.Persistence.GiftCards;
+using Payment.Infrastructure.Persistence.PriceAlerts;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.TourPurchaseTokens;
@@ -29,6 +31,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
     public DbSet<GiftCard> GiftCards => Set<GiftCard>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<Discount> Discounts => Set<Discount>();
+    public DbSet<PriceAlert> PriceAlerts => Set<PriceAlert>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -40,5 +43,6 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.ConfigureGiftCards();
         builder.ConfigureCoupons();
         builder.ConfigureDiscounts();
+        builder.ConfigurePriceAlerts();
     }
 }

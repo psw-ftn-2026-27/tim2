@@ -10,6 +10,8 @@ using Payment.Application.DiscountManagement;
 using Payment.Application.Discounts;
 using Payment.Application.GiftCardGifting;
 using Payment.Application.GiftCards;
+using Payment.Application.PriceAlertManagement;
+using Payment.Application.PriceAlerts;
 using Payment.Application.Products;
 using Payment.Application.PurchaseRefunding;
 using Payment.Application.PurchaseViewing;
@@ -22,12 +24,14 @@ using Payment.Application.Wallets;
 using Payment.Application.WalletViewing;
 using Payment.Contracts;
 using Payment.Domain.Discounts;
+using Payment.Domain.PriceAlerts;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchaseTokens;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence.Coupons;
 using Payment.Infrastructure.Persistence.Discounts;
 using Payment.Infrastructure.Persistence.GiftCards;
+using Payment.Infrastructure.Persistence.PriceAlerts;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.SalesAnalytics;
@@ -60,10 +64,13 @@ public static class PaymentModuleExtensions
         services.AddScoped<ICouponReadRepository, CouponReadRepository>();
         services.AddScoped<IDiscountRepository, DiscountRepository>();
         services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
+        services.AddScoped<IPriceAlertRepository, PriceAlertRepository>();
+        services.AddScoped<IPriceAlertReadRepository, PriceAlertReadRepository>();
 
         services.AddScoped<CartCheckout>();
         services.AddScoped<PurchaseRefund>();
         services.AddScoped<DiscountScheduling>();
+        services.AddScoped<PriceAlertLimit>();
 
         services.AddScoped<WalletViewingQueries>();
         services.AddScoped<WalletFundingService>();
@@ -82,6 +89,8 @@ public static class PaymentModuleExtensions
         services.AddScoped<DiscountManagementQueries>();
         services.AddScoped<DiscountBrowsingQueries>();
         services.AddScoped<SalesAnalyticsQueries>();
+        services.AddScoped<PriceAlertManagementService>();
+        services.AddScoped<PriceAlertManagementQueries>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 
