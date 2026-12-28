@@ -1,0 +1,48 @@
+<div class="stack">
+  <p><a [routerLink]="['/payment/cart/add', tourId()]">Back to the tour</a></p>
+
+  @if (auth.isLoggedIn()) {
+    @if (offer.isLoading()) {
+      <p>Loading the tour...</p>
+    } @else if (offer.error()) {
+      <p class="error">
+        Could not load the tour. It may no longer be published, or you are not logged in as an
+        explorer.
+      </p>
+    } @else if (offer.value(); as tour) {
+      <form class="card stack form-page" (submit)="save($event)">
+        <h1>Price alert</h1>
+        <p>
+          {{ tour.name }} costs <span class="amount">{{ currentPrice() }} EC</span> today.
+        </p>
+
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
+        }
+
+        <div class="field">
+          <label for="targetPrice">Tell me when it costs less than (EC)</label>
+          <input id="targetPrice" type="number" step="1" [formField]="form.targetPrice" />
+          @if (form.targetPrice().touched()) {
+            @for (message of form.targetPrice().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="row">
+          <button
+            class="button button--primary"
+            type="submit"
+            [disabled]="!form().valid() || pending()"
+          >
+            Save
+          </button>
+          <a class="button" [routerLink]="['/payment/cart/add', tourId()]">Cancel</a>
+        </div>
+      </form>
+    }
+  } @else {
+    <app-login-required />
+  }
+</div>

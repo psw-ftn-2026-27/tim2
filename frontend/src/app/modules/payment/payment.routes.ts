@@ -6,6 +6,8 @@ import { Discounts } from './discount-management/discounts/discounts';
 import { BuyGiftCard } from './gift-card-gifting/buy-gift-card/buy-gift-card';
 import { GiftCards } from './gift-card-gifting/gift-cards/gift-cards';
 import { PaymentHome } from './payment-home/payment-home';
+import { PriceAlerts } from './price-alert-management/price-alerts/price-alerts';
+import { SetPriceAlert } from './price-alert-management/set-price-alert/set-price-alert';
 import { PurchasedTours } from './purchase-viewing/purchased-tours/purchased-tours';
 import { AddToCart } from './shopping/add-to-cart/add-to-cart';
 import { Cart } from './shopping/cart/cart';
@@ -27,4 +29,6 @@ export const paymentRoutes: Routes = [
   { path: 'sales', component: Sales },
   { path: 'sales-analytics', component: SalesAnalytics },
   { path: 'gift-cards/buy', component: BuyGiftCard },
+  { path: 'price-alerts', component: PriceAlerts },
+  { path: 'price-alerts/set/:tourId', component: SetPriceAlert },
 ];
