@@ -239,7 +239,7 @@ middleware in `Host.Api` maps `DomainException` to 400, `NotFoundException` to 4
 anything else to a logged 500, all as ProblemDetails. Services and controllers contain no
 try/catch and no validation code. The one exception is `NotificationsApi.SendAsync` in
 module Notifications: it logs a failure through `ILogger` and swallows it, so a failed
-notification never fails the sender's action.
+notification never fails the sender's action. Periodic jobs catch and log as well (see Periodic jobs).
 
 ## Events
 
@@ -253,6 +253,24 @@ callee's own transaction, so there is no atomicity across modules. This is a kno
 deliberately accepted trade-off: it keeps inter-module calls on the RPC model students
 already know, and the consistency gap is planned course material mid-semester, alongside
 distributed transactions. Do not introduce compensating machinery for it.
+
+## Periodic jobs
+
+Work that nobody's request causes (a gift card is about to expire, a discount starts at
+midnight) runs in a periodic job: an internal `BackgroundService` with a `PeriodicTimer`, in
+`<Name>.Infrastructure/PeriodicJobs/`, registered in the module's `Add<Name>Module`. Both types
+are part of .NET, so no library is added. `PaymentNotificationsJob` in module Payment is the
+reference.
+
+- The job holds no logic. On each tick it creates a scope and calls a command of an
+  `Application` service, which loads aggregates, calls their methods and saves like any other
+  command. Tests call that service directly instead of waiting for the timer.
+- A command may run again at any moment, after a restart too, so it must be safe to repeat: it
+  first marks on the aggregate what it has handled and saves, and only then notifies.
+- An exception that leaves the job would stop the whole server. The job is therefore the one
+  place besides `NotificationsApi.SendAsync` with a try/catch: it logs the failure, and the
+  next tick tries again. Work done once a day counts as done only if it succeeded.
+- If a user can change the same aggregate at that moment, it gets a concurrency token.
 
 ## Controllers
 
