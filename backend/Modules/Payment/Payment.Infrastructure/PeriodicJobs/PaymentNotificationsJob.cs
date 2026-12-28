@@ -33,26 +33,28 @@ internal sealed class PaymentNotificationsJob : BackgroundService
             await RunAsync<PriceDropNotifyingService>(service => service.NotifyAboutStartedDiscountsAsync());
 
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            if (_giftCardsCheckedOn != today)
+            if (_giftCardsCheckedOn != today
+                && await RunAsync<GiftCardExpiryNotifyingService>(service => service.NotifyAboutExpiringCardsAsync()))
             {
-                await RunAsync<GiftCardExpiryNotifyingService>(service => service.NotifyAboutExpiringCardsAsync());
                 _giftCardsCheckedOn = today;
             }
         }
     }
 
     // There is no request to answer with an error, and an exception that leaves the job would stop the
-    // whole server, so a failure is logged and the next tick tries again.
-    private async Task RunAsync<TService>(Func<TService, Task> command) where TService : notnull
+    // whole server, so a failure is logged and the next tick tries again. Answers whether the command succeeded.
+    private async Task<bool> RunAsync<TService>(Func<TService, Task> command) where TService : notnull
     {
         try
         {
             using var scope = _scopeFactory.CreateScope();
             await command(scope.ServiceProvider.GetRequiredService<TService>());
+            return true;
         }
         catch (Exception exception)
         {
             _logger.LogError(exception, "A periodic check of {Service} failed.", typeof(TService).Name);
+            return false;
         }
     }
 }
