@@ -61,8 +61,11 @@ public sealed class SocialChallengeSolvingService
     {
         var position = await _positionsApi.GetPositionAsync(playerId);
         var challenge = await GetChallengeAsync(challengeId);
+        // The solved run is looked up twice: a simultaneous check can solve the run between the first two reads,
+        // and then neither of them finds it.
         var run = await _runRepository.GetSolvedByChallengeAndPlayerAsync(challengeId, playerId)
-            ?? await _runRepository.GetActiveByChallengeAsync(challengeId);
+            ?? await _runRepository.GetActiveByChallengeAsync(challengeId)
+            ?? await _runRepository.GetSolvedByChallengeAndPlayerAsync(challengeId, playerId);
         if (run is null)
         {
             throw new NotFoundException($"Social challenge {challengeId} has no run you can check.");
