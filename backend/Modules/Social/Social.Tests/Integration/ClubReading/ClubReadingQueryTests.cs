@@ -30,16 +30,17 @@ public class ClubReadingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Joined_clubs_are_the_users_own_clubs_and_the_ones_they_are_a_member_of()
+    public async Task Joined_clubs_are_the_ones_the_user_joined_without_the_clubs_they_own()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
-        var expected = ClubSeed.All.Where(club => club.IsMember(WellKnownUsers.Explorer)).Select(club => club.Id).ToList();
+        var expected = ClubSeed.All.Where(club => club.Members.Any(member => member.UserId == WellKnownUsers.Explorer)).Select(club => club.Id).ToList();
 
         var clubs = await client.GetFromJsonAsync<PageResult<ClubDto>>("/api/social/clubs/joined", JsonOptions);
 
         clubs!.TotalCount.Should().Be(expected.Count);
         clubs.Items.Select(club => club.Id).Should().BeEquivalentTo(expected);
         clubs.Items.Should().Contain(club => club.Id == ClubSeed.PhotographersWithTwoMembers.Id);
+        clubs.Items.Should().NotContain(club => club.OwnerId == WellKnownUsers.Explorer);
         clubs.Items.Should().NotContain(club => club.Id == ClubSeed.SecondExplorersCyclingClub.Id);
     }
 

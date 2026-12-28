@@ -1,14 +1,15 @@
 import { httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { ClubDto } from '../../api/social-api-types';
+import { ClubCard } from '../../club-reading/club-card/club-card';
+import { ClubsHeader } from '../../club-reading/clubs-header/clubs-header';
 import { ClubAuthoring } from '../club-authoring';
 import { ClubImageList } from '../club-image-list/club-image-list';
 
 @Component({
-  imports: [ClubImageList, FormField, RouterLink],
+  imports: [ClubCard, ClubImageList, ClubsHeader, FormField],
   selector: 'app-my-clubs',
   styleUrl: './my-clubs.scss',
   templateUrl: './my-clubs.html',

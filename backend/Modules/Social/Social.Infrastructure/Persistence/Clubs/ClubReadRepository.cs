@@ -24,10 +24,10 @@ internal sealed class ClubReadRepository : IClubReadRepository
         return GetPageAsync(_dbContext.Clubs, page, pageSize);
     }
 
+    // The user's own clubs are left out; GetByOwnerAsync lists them.
     public Task<PageResult<ClubDto>> GetJoinedAsync(Guid userId, int page, int pageSize)
     {
-        var joined = _dbContext.Clubs.Where(club =>
-            club.OwnerId == userId || club.Members.Any(member => member.UserId == userId));
+        var joined = _dbContext.Clubs.Where(club => club.Members.Any(member => member.UserId == userId));
 
         return GetPageAsync(joined, page, pageSize);
     }

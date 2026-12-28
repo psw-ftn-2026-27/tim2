@@ -11,8 +11,16 @@
   margin: 0;
 }
 
-.open {
+// The buttons share the width of the card.
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   margin-top: auto;
+}
+
+.actions .row .button {
+  flex: 1;
 }
 
 .images {

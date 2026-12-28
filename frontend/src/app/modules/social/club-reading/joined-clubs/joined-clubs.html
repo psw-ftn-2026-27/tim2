@@ -1,0 +1,17 @@
+<div class="stack">
+  <app-clubs-header active="joined" />
+
+  @if (clubs.isLoading()) {
+    <p>Loading clubs...</p>
+  } @else if (clubs.error()) {
+    <p class="error">Could not load clubs. Log in and try again.</p>
+  } @else {
+    <div class="grid">
+      @for (club of clubs.value()?.items ?? []; track club.id) {
+        <app-club-card [club]="club" />
+      } @empty {
+        <p>You have not joined any clubs yet.</p>
+      }
+    </div>
+  }
+</div>
