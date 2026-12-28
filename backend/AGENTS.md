@@ -264,13 +264,18 @@ reference.
 
 - The job holds no logic. On each tick it creates a scope and calls a command of an
   `Application` service, which loads aggregates, calls their methods and saves like any other
-  command. Tests call that service directly instead of waiting for the timer.
+  command. Tests call that service directly instead of waiting for the timer; what the job
+  itself decides (once a day, again after a failure) is tested through the method that runs
+  one tick.
 - A command may run again at any moment, after a restart too, so it must be safe to repeat: it
   first marks on the aggregate what it has handled and saves, and only then notifies.
 - An exception that leaves the job would stop the whole server. The job is therefore the one
   place besides `NotificationsApi.SendAsync` with a try/catch: it logs the failure, and the
   next tick tries again. Work done once a day counts as done only if it succeeded.
-- If a user can change the same aggregate at that moment, it gets a concurrency token.
+- A user can change the same aggregate while the job marks it. It gets a concurrency token
+  only if one of the two changes breaks a rule once the other is saved: the target price of a
+  triggered `PriceAlert` must not change. Where both changes may stand there is no token: a
+  `GiftCard` can be used, and a `Discount` ended early, whether or not its notice was sent.
 
 ## Controllers
 
@@ -398,7 +403,10 @@ is added.
   prior knowledge students arrive with.
 - No `CancellationToken` parameters in our own code, and tokens are not forwarded to
   framework calls. They appear only where a framework interface forces them into a
-  signature (e.g. `IHostedService`), where they are accepted and ignored.
+  signature (e.g. `IHostedService`), where they are accepted and ignored. The one exception
+  is a periodic job, which forwards its `stoppingToken` to
+  `PeriodicTimer.WaitForNextTickAsync`: without it the job would keep waiting for the next
+  tick while the server is shutting down.
 
 ## Migrations
 
