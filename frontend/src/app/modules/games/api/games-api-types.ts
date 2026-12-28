@@ -411,3 +411,33 @@ export interface TreasureHuntBadgeDto {
   treasureHuntId: string;
   treasureHuntExists: boolean;
 }
+
+export type TraitorGameStatus = 'Offered' | 'InProgress' | 'Failed';
+
+export type TraitorGameResponse = 'Pending' | 'Accepted' | 'Declined';
+
+export type TraitorGameFailureReason = 'NotEnoughPlayers' | 'NotEnoughQuizzes';
+
+export interface TraitorOfferDto {
+  gameId: string;
+  status: TraitorGameStatus;
+  response: TraitorGameResponse;
+  offerEndsAt: string;
+  gameDurationInMinutes: number;
+  acceptedPlayers: string[];
+  missingPlayers: number;
+  failureReason: TraitorGameFailureReason | null;
+}
+
+export interface TraitorTaskDto {
+  quizId: string;
+  location: QuizLocationDto | null;
+}
+
+export interface TraitorGameDto {
+  gameId: string;
+  isTraitor: boolean;
+  tasks: TraitorTaskDto[];
+  players: string[];
+  tasksEndAt: string;
+}

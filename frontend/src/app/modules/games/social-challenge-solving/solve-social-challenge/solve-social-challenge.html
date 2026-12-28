@@ -51,6 +51,64 @@
               }
               <p><a routerLink="/games/play">Back to challenges</a></p>
             </section>
+
+            @if (shownOffer() || offerError()) {
+              <section class="card stack">
+                <h2>Traitor</h2>
+                @if (offerError()) {
+                  <p class="error">{{ offerError() }}</p>
+                }
+                @if (shownOffer(); as traitor) {
+                  @switch (traitor.status) {
+                    @case ('Offered') {
+                      @if (traitor.response === 'Pending') {
+                        <p>
+                          Play a Traitor game with the players of this challenge. One of you is secretly the traitor;
+                          the team solves quiz tasks at nearby points and then votes on who the traitor is.
+                        </p>
+                        <p>The game lasts {{ traitor.gameDurationInMinutes }} minutes and needs at least 4 players.</p>
+                        <p class="meta">The offer ends at {{ formatClock(traitor.offerEndsAt) }}</p>
+                        <div class="row">
+                          <button
+                            class="button button--primary"
+                            type="button"
+                            [disabled]="answering()"
+                            (click)="accept(traitor.gameId)"
+                          >
+                            I'm in
+                          </button>
+                          <button class="button" type="button" [disabled]="answering()" (click)="decline(traitor.gameId)">
+                            I'm out
+                          </button>
+                        </div>
+                      } @else {
+                        <p>Players who are in:</p>
+                        <ul>
+                          @for (player of traitor.acceptedPlayers; track player) {
+                            <li>{{ player }}</li>
+                          }
+                        </ul>
+                        @if (traitor.missingPlayers > 0) {
+                          <p>{{ traitor.missingPlayers }} more needed to reach 4.</p>
+                        }
+                        <p class="meta">The offer ends at {{ formatClock(traitor.offerEndsAt) }}</p>
+                      }
+                    }
+                    @case ('InProgress') {
+                      <p>The game has started.</p>
+                      <p><a class="button button--primary" [routerLink]="['/games/play/traitor', traitor.gameId]">Open game</a></p>
+                    }
+                    @case ('Failed') {
+                      @if (traitor.failureReason === 'NotEnoughQuizzes') {
+                        <p>There are no longer enough quizzes nearby. The challenge is solved and your XP stays.</p>
+                      } @else {
+                        <p>Not enough players joined. The challenge is solved and your XP stays.</p>
+                      }
+                    }
+                  }
+                }
+              </section>
+            }
           }
         }
 

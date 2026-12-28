@@ -17,6 +17,8 @@ using Games.Application.SocialChallengeLifecycle;
 using Games.Application.SocialChallengeManagement;
 using Games.Application.SocialChallengeRuns;
 using Games.Application.SocialChallenges;
+using Games.Application.TraitorGamePlaying;
+using Games.Application.TraitorGames;
 using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHuntBadges;
 using Games.Application.TreasureHuntLeaderboard;
@@ -30,6 +32,7 @@ using Games.Domain.PersonalGoals;
 using Games.Application.SocialChallengeSolving;
 using Games.Domain.QuizAttempts;
 using Games.Domain.SocialChallengeRuns;
+using Games.Domain.TraitorGames;
 using Games.Domain.TreasureHuntAttempts;
 using Games.Domain.TreasureHuntBadges;
 using Games.Infrastructure.Persistence;
@@ -41,6 +44,7 @@ using Games.Infrastructure.Persistence.QuizAttempts;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallengeRuns;
 using Games.Infrastructure.Persistence.SocialChallenges;
+using Games.Infrastructure.Persistence.TraitorGames;
 using Games.Infrastructure.Persistence.TreasureHuntAttempts;
 using Games.Infrastructure.Persistence.TreasureHuntBadges;
 using Games.Infrastructure.Persistence.TreasureHunts;
@@ -78,6 +82,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ITreasureHuntAttemptRepository, TreasureHuntAttemptRepository>();
         services.AddScoped<IPersonalGoalRepository, PersonalGoalRepository>();
         services.AddScoped<ITreasureHuntBadgeRepository, TreasureHuntBadgeRepository>();
+        services.AddScoped<ITraitorGameRepository, TraitorGameRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<GamesDbContext>());
         services.AddScoped<IQuizReadRepository, QuizReadRepository>();
         services.AddScoped<ILocationChallengeReadRepository, LocationChallengeReadRepository>();
@@ -93,6 +98,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ITreasureHuntReadRepository, TreasureHuntReadRepository>();
         services.AddScoped<ITreasureHuntAttemptReadRepository, TreasureHuntAttemptReadRepository>();
         services.AddScoped<ITreasureHuntBadgeReadRepository, TreasureHuntBadgeReadRepository>();
+        services.AddScoped<ITraitorGameReadRepository, TraitorGameReadRepository>();
     }
 
     private static void AddServices(IServiceCollection services)
@@ -107,6 +113,7 @@ public static class GamesModuleExtensions
         services.AddScoped<XpGainCollector>();
         services.AddScoped<GoalPlanner>();
         services.AddScoped<GoalStatisticsCalculator>();
+        services.AddScoped<TraitorGameOrganizer>();
         services.AddScoped<SocialChallengeManagementService>();
         services.AddScoped<SocialChallengeLifecycleService>();
         services.AddScoped<QuizManagementService>();
@@ -120,6 +127,7 @@ public static class GamesModuleExtensions
         services.AddScoped<TreasureHuntLifecycleService>();
         services.AddScoped<TreasureHuntSolvingService>();
         services.AddScoped<PersonalGoalsService>();
+        services.AddScoped<TraitorGamePlayingService>();
     }
 
     private static void AddQueries(IServiceCollection services)
@@ -138,5 +146,6 @@ public static class GamesModuleExtensions
         services.AddScoped<XpHistoryQueries>();
         services.AddScoped<PersonalGoalsQueries>();
         services.AddScoped<TreasureHuntBadgesQueries>();
+        services.AddScoped<TraitorGamePlayingQueries>();
     }
 }

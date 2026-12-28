@@ -7,7 +7,7 @@ import { UserPositionDto } from '../../../../shared/api/user-position';
 import { MapLocation, MapView } from '../../../../shared/map/map';
 import { Positions } from '../../../../shared/positions/positions';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { SocialChallengeProgressDto } from '../../api/games-api-types';
+import { SocialChallengeProgressDto, TraitorOfferDto } from '../../api/games-api-types';
 import { SocialChallengeSolving } from '../social-challenge-solving';
 
 @Component({
@@ -27,6 +27,11 @@ export class SolveSocialChallenge {
   // The server shows the run as the last check left it, so the page loads it again after every check.
   protected readonly progress = httpResource<SocialChallengeProgressDto>(
     () => `/api/games/challenges/${this.id()}/progress`,
+  );
+
+  // The server answers 204 when there is no Traitor offer or the player declined it, which arrives here as null.
+  protected readonly offer = httpResource<TraitorOfferDto | null>(
+    () => `/api/games/traitor-games/offer?challengeId=${this.id()}`,
   );
 
   // The server answers 204 while the user has no position, which arrives here as null.
@@ -62,8 +67,25 @@ export class SolveSocialChallenge {
   protected readonly checking = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  // The Traitor section under the result. A game that started without the player is not shown, because only players who
+  // accepted get the link to it.
+  protected readonly shownOffer = computed<TraitorOfferDto | null>(() => {
+    const offer = this.offer.hasValue() ? this.offer.value() : null;
+    if (offer === null || (offer.status === 'InProgress' && offer.response !== 'Accepted')) {
+      return null;
+    }
+    return offer;
+  });
+
+  protected readonly answering = signal(false);
+  protected readonly checkingOffer = signal(false);
+  protected readonly offerError = signal<string | null>(null);
+
   constructor() {
-    const timerId = setInterval(() => this.check(), 10_000);
+    const timerId = setInterval(() => {
+      this.check();
+      this.checkOffer();
+    }, 10_000);
     // Without this the timer keeps sending checks after the player has left the page.
     this.destroyRef.onDestroy(() => clearInterval(timerId));
   }
@@ -101,12 +123,63 @@ export class SolveSocialChallenge {
       // Shown above the counter; the timer keeps going and the next successful check clears it.
       this.error.set(serverMessage(failure, 'Could not check the run.'));
     } finally {
+      // The check that solves the run is the one that creates the offer, so the offer is loaded again too.
       this.progress.reload();
+      this.offer.reload();
       this.checking.set(false);
+    }
+  }
+
+  protected async accept(gameId: string): Promise<void> {
+    await this.answer(() => this.solving.acceptTraitorGame(gameId), 'Could not accept the offer.');
+  }
+
+  protected async decline(gameId: string): Promise<void> {
+    await this.answer(() => this.solving.declineTraitorGame(gameId), 'Could not decline the offer.');
+  }
+
+  // A rejected answer (out of range, another game, 409) shows the server's message. The offer is loaded again either way,
+  // so the buttons stay only while the offer is open and the player has not answered, and a started or failed game shows.
+  private async answer(send: () => Promise<void>, fallback: string): Promise<void> {
+    if (this.answering()) {
+      return;
+    }
+    this.answering.set(true);
+    try {
+      await send();
+      this.offerError.set(null);
+    } catch (failure) {
+      this.offerError.set(serverMessage(failure, fallback));
+    } finally {
+      this.offer.reload();
+      this.answering.set(false);
+    }
+  }
+
+  // Called by the timer every 10 s while the offer is open; a player who declined gets no offer back, so sends nothing,
+  // and a started or failed game sends nothing more. The first check after the offer ends starts the game
+  // or ends the offer. A failed check (409 included) shows nothing; the next tick simply tries again.
+  protected async checkOffer(): Promise<void> {
+    const offer = this.offer.hasValue() ? this.offer.value() : null;
+    if (this.checkingOffer() || offer === null || offer.status !== 'Offered' || !this.auth.isLoggedIn()) {
+      return;
+    }
+    this.checkingOffer.set(true);
+    try {
+      await this.solving.checkTraitorGame(offer.gameId);
+    } catch {
+      // Ignored on purpose: the next check runs in 10 s.
+    } finally {
+      this.offer.reload();
+      this.checkingOffer.set(false);
     }
   }
 
   protected formatTime(value: string): string {
     return new Date(value).toLocaleString('en-GB');
+  }
+
+  protected formatClock(value: string): string {
+    return new Date(value).toLocaleTimeString('en-GB');
   }
 }

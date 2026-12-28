@@ -285,6 +285,98 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("SocialChallenges", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.TraitorGames.TraitorGame", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ChallengeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("LastAnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("OfferEndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("TasksEndAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TraitorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TraitorGames", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.TraitorGames.TraitorGamePlayer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Response")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("TraitorGameId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TraitorGameId", "PlayerId")
+                        .IsUnique();
+
+                    b.ToTable("TraitorGamePlayers", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.TraitorGames.TraitorTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("QuestionIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TraitorGamePlayerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TraitorGamePlayerId");
+
+                    b.ToTable("TraitorTasks", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.TreasureHuntAttempts.TreasureHuntAttempt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -645,6 +737,64 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Games.Domain.TraitorGames.TraitorGame", b =>
+                {
+                    b.OwnsOne("Games.Domain.TraitorGames.TraitorGameSettings", "Settings", b1 =>
+                        {
+                            b1.Property<Guid>("TraitorGameId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("LockCount")
+                                .HasColumnType("integer");
+
+                            b1.Property<TimeSpan>("LockDelay")
+                                .HasColumnType("interval");
+
+                            b1.Property<TimeSpan>("LockDuration")
+                                .HasColumnType("interval");
+
+                            b1.Property<int>("NeighborhoodRadiusInMeters")
+                                .HasColumnType("integer");
+
+                            b1.Property<TimeSpan>("OfferDuration")
+                                .HasColumnType("interval");
+
+                            b1.Property<TimeSpan>("TaskPhaseDuration")
+                                .HasColumnType("interval");
+
+                            b1.Property<TimeSpan>("VotingDuration")
+                                .HasColumnType("interval");
+
+                            b1.HasKey("TraitorGameId");
+
+                            b1.ToTable("TraitorGames", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TraitorGameId");
+                        });
+
+                    b.Navigation("Settings")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.TraitorGames.TraitorGamePlayer", b =>
+                {
+                    b.HasOne("Games.Domain.TraitorGames.TraitorGame", null)
+                        .WithMany("Players")
+                        .HasForeignKey("TraitorGameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.TraitorGames.TraitorTask", b =>
+                {
+                    b.HasOne("Games.Domain.TraitorGames.TraitorGamePlayer", null)
+                        .WithMany("Tasks")
+                        .HasForeignKey("TraitorGamePlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Games.Domain.TreasureHuntAttempts.TreasureHuntAttempt", b =>
                 {
                     b.OwnsOne("Games.Domain.TreasureHuntAttempts.LocationChallengeProgress", "LocationChallengeProgress", b1 =>
@@ -993,6 +1143,16 @@ namespace Games.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Games.Domain.SocialChallengeRuns.SocialChallengeRun", b =>
                 {
                     b.Navigation("Participants");
+                });
+
+            modelBuilder.Entity("Games.Domain.TraitorGames.TraitorGame", b =>
+                {
+                    b.Navigation("Players");
+                });
+
+            modelBuilder.Entity("Games.Domain.TraitorGames.TraitorGamePlayer", b =>
+                {
+                    b.Navigation("Tasks");
                 });
 #pragma warning restore 612, 618
         }
