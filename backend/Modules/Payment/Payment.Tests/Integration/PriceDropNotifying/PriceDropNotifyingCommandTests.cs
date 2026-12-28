@@ -1,5 +1,6 @@
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application.PriceDropNotifying;
 using Payment.Infrastructure.Persistence;
@@ -54,6 +55,25 @@ public class PriceDropNotifyingCommandTests : BaseIntegrationTest
         await RunAsync(service => service.NotifyAboutReachedAlertsAsync());
 
         (await NotificationsOfAsync(WellKnownUsers.FifthExplorer)).Should().HaveSameCount(before);
+    }
+
+    // The user loaded the alert before the job triggered it, and saves after it.
+    [Fact]
+    public async Task Change_of_an_alert_that_was_triggered_in_the_meantime_is_turned_away()
+    {
+        var alertId = PriceAlertSeed.FifthExplorerReachedMountain.Id;
+        using var usersContext = Factory.CreateContext<PaymentDbContext>();
+        var alert = usersContext.PriceAlerts.Single(alert => alert.Id == alertId);
+        await RunAsync(service => service.NotifyAboutReachedAlertsAsync());
+        alert.ChangeTargetPrice(2000, 2250);
+
+        var save = () => usersContext.SaveChangesAsync();
+
+        await save.Should().ThrowAsync<DbUpdateConcurrencyException>();
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        var stored = assertContext.PriceAlerts.Single(alert => alert.Id == alertId);
+        stored.TriggeredAt.Should().NotBeNull();
+        stored.TargetPrice.Should().Be(PriceAlertSeed.FifthExplorerReachedMountain.TargetPrice);
     }
 
     [Fact]
