@@ -5,6 +5,8 @@ namespace Payment.Domain.PriceHistories;
 // The price of a product day by day over the last 90 days. The regular price of a published tour
 // never changes (a tour's price can be changed only while it is a draft), so the only thing that moves
 // the price is a discount, and the past follows from the discounts already stored. Nothing is recorded.
+// Known limitation: a tour that was archived and then reactivated shows a price for the days it was
+// archived too, because Exploration keeps only the first publishing and not when it was archived.
 public sealed class PriceHistory
 {
     public const int DayCount = 90;
