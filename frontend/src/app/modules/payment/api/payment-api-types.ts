@@ -223,3 +223,39 @@ export interface DurationSalesDto {
   keptCount: number;
   earnings: number;
 }
+
+export interface PriceAlertDto {
+  id: string;
+  productId: string;
+  productName: string;
+  targetPrice: number;
+  currentPrice: number | null;
+  difference: number | null;
+  triggeredAt: string | null;
+}
+
+export interface CreatePriceAlertDto {
+  productId: string;
+  targetPrice: number;
+}
+
+export interface UpdatePriceAlertDto {
+  targetPrice: number;
+}
+
+export interface PriceHistoryDto {
+  targetPrice: number;
+  days: DailyPriceDto[];
+  discountedPeriods: DiscountedDaysDto[];
+}
+
+export interface DailyPriceDto {
+  day: string;
+  price: number;
+}
+
+export interface DiscountedDaysDto {
+  from: string;
+  to: string;
+  percent: number;
+}

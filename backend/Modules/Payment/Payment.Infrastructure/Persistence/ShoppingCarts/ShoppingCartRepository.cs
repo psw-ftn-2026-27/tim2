@@ -18,6 +18,13 @@ internal sealed class ShoppingCartRepository : IShoppingCartRepository
         return _dbContext.ShoppingCarts.FirstOrDefaultAsync(cart => cart.BuyerId == buyerId);
     }
 
+    public Task<List<ShoppingCart>> GetWithProductAsync(Guid productEntityId)
+    {
+        return _dbContext.ShoppingCarts
+            .Where(cart => cart.Items.Any(item => item.EntityId == productEntityId))
+            .ToListAsync();
+    }
+
     public void Add(ShoppingCart cart)
     {
         _dbContext.ShoppingCarts.Add(cart);

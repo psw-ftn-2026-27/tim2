@@ -16,6 +16,8 @@ public sealed class Discount : AggregateRoot
     // The day the owner ended the discount early. From that day on it no longer applies, so
     // the day before is its last day; AppliedPeriod() is the single place that derives it.
     public DateOnly? EndedOn { get; private set; }
+    // Set once the buyers with one of the products in their cart were told that the discount is on.
+    public DateTime? StartNoticeSentAt { get; private set; }
     public IReadOnlyList<DiscountedProduct> Products => _products;
 
     private Discount()
@@ -47,6 +49,14 @@ public sealed class Discount : AggregateRoot
     public int Apply(int price)
     {
         return Apply(Percent, price);
+    }
+
+    // Whether the discount cut the price on the given day, which may be in the past.
+    public bool AppliesOn(DateOnly day)
+    {
+        var applied = AppliedPeriod();
+
+        return applied.StartsOn <= day && day <= applied.EndsOn;
     }
 
     public DiscountStatus Status(DateOnly today)
@@ -102,6 +112,20 @@ public sealed class Discount : AggregateRoot
         {
             throw new DomainException("A discount can only be deleted before it starts.");
         }
+    }
+
+    public void MarkStartNoticeSent(DateTime now)
+    {
+        if (StartNoticeSentAt is not null)
+        {
+            throw new DomainException("The buyers were already told about this discount.");
+        }
+        if (Status(DateOnly.FromDateTime(now)) != DiscountStatus.Active)
+        {
+            throw new DomainException("Buyers are told only about an active discount.");
+        }
+
+        StartNoticeSentAt = now;
     }
 
     public void EndEarly(DateOnly today)

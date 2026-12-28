@@ -114,6 +114,26 @@ public class WalletFundingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Cancelling_a_deposit_leaves_the_explorer_a_notification_of_the_amount_that_links_to_their_wallet()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var deposit = WalletSeed.ExplorersFundedWallet.Transactions[0];
+        var before = await NotificationsOfAsync(WellKnownUsers.Explorer);
+
+        var response = await client.PostAsync($"/api/payment/wallet/users/{WellKnownUsers.Explorer}/transactions/{deposit.Id}/cancellation", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var received = (await NotificationsOfAsync(WellKnownUsers.Explorer))
+            .Where(notification => before.All(old => old.Id != notification.Id));
+        received.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Type = "WalletDeposit",
+            Text = $"A deposit of {deposit.Amount} EC was cancelled and taken off your wallet.",
+            Link = "/payment/wallet",
+        });
+    }
+
+    [Fact]
     public async Task Cancelling_a_deposit_of_a_user_without_a_wallet_is_rejected_and_creates_no_wallet()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

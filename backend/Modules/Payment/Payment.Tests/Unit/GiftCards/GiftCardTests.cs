@@ -45,6 +45,53 @@ public class GiftCardTests
         create.Should().Throw<DomainException>();
     }
 
+    [Theory]
+    [InlineData(30)]
+    [InlineData(1)]
+    public void Recipient_is_told_that_the_gift_card_expires_in_its_last_thirty_days(int daysBeforeExpiry)
+    {
+        var giftCard = new GiftCard(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer, 50, "Poruka", DateTime.UtcNow);
+        var now = giftCard.ExpiresAt.AddDays(-daysBeforeExpiry);
+
+        giftCard.MarkExpiryNoticeSent(now);
+
+        giftCard.ExpiryNoticeSentAt.Should().Be(now);
+    }
+
+    [Theory]
+    [InlineData(31)]
+    [InlineData(-1)]
+    public void Recipient_is_not_told_earlier_than_thirty_days_before_or_after_the_expiry(int daysBeforeExpiry)
+    {
+        var giftCard = new GiftCard(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer, 50, "Poruka", DateTime.UtcNow);
+
+        var mark = () => giftCard.MarkExpiryNoticeSent(giftCard.ExpiresAt.AddDays(-daysBeforeExpiry));
+
+        mark.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Recipient_of_a_used_gift_card_is_not_told_that_it_expires()
+    {
+        var giftCard = new GiftCard(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer, 50, "Poruka", DateTime.UtcNow);
+        giftCard.Use(WellKnownUsers.SecondExplorer, DateTime.UtcNow);
+
+        var mark = () => giftCard.MarkExpiryNoticeSent(giftCard.ExpiresAt.AddDays(-1));
+
+        mark.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Recipient_is_told_that_the_gift_card_expires_only_once()
+    {
+        var giftCard = new GiftCard(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer, 50, "Poruka", DateTime.UtcNow);
+        giftCard.MarkExpiryNoticeSent(giftCard.ExpiresAt.AddDays(-20));
+
+        var mark = () => giftCard.MarkExpiryNoticeSent(giftCard.ExpiresAt.AddDays(-19));
+
+        mark.Should().Throw<DomainException>();
+    }
+
     [Fact]
     public void Gift_card_expires_three_years_after_creation()
     {
