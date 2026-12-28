@@ -63,7 +63,7 @@ internal sealed class TourReadRepository : ITourReadRepository
     {
         return _dbContext.Tours
             .Where(tour => tour.Id == id && tour.Status == TourStatus.Published)
-            .Select(tour => new PublishedTourSummary(tour.Id, tour.Name, tour.AuthorId, tour.Price))
+            .Select(tour => new PublishedTourSummary(tour.Id, tour.Name, tour.AuthorId, tour.Price, tour.PublishedAt!.Value))
             .FirstOrDefaultAsync();
     }
 
@@ -72,7 +72,7 @@ internal sealed class TourReadRepository : ITourReadRepository
         return _dbContext.Tours
             .Where(tour => tour.AuthorId == authorId && tour.Status == TourStatus.Published)
             .OrderBy(tour => tour.Name)
-            .Select(tour => new PublishedTourSummary(tour.Id, tour.Name, tour.AuthorId, tour.Price))
+            .Select(tour => new PublishedTourSummary(tour.Id, tour.Name, tour.AuthorId, tour.Price, tour.PublishedAt!.Value))
             .ToListAsync();
     }
 

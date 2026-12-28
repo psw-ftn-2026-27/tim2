@@ -5,11 +5,12 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { PriceAlertDto } from '../../api/payment-api-types';
+import { PriceAlertDto, PriceHistoryDto } from '../../api/payment-api-types';
 import { PriceAlertManagement } from '../price-alert-management';
+import { PriceChart } from '../price-chart/price-chart';
 
 @Component({
-  imports: [FormField, LoginRequired, RouterLink],
+  imports: [FormField, LoginRequired, PriceChart, RouterLink],
   selector: 'app-price-alerts',
   styleUrl: './price-alerts.scss',
   templateUrl: './price-alerts.html',
@@ -20,6 +21,13 @@ export class PriceAlerts {
 
   // The server returns the alert closest to its target first.
   protected readonly alerts = httpResource<PriceAlertDto[]>(() => '/api/payment/price-alerts');
+
+  // The alert whose price history is open; no address while none is, so nothing is loaded.
+  protected readonly charted = signal<PriceAlertDto | null>(null);
+  protected readonly history = httpResource<PriceHistoryDto>(() => {
+    const charted = this.charted();
+    return charted === null ? undefined : `/api/payment/price-alerts/${charted.id}/price-history`;
+  });
 
   protected readonly editing = signal<PriceAlertDto | null>(null);
   private readonly editedCurrentPrice = computed(() => this.editing()?.currentPrice ?? 0);
@@ -38,6 +46,10 @@ export class PriceAlerts {
   protected readonly confirmingId = signal<string | null>(null);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  protected toggleChart(alert: PriceAlertDto): void {
+    this.charted.update((charted) => (charted?.id === alert.id ? null : alert));
+  }
 
   protected startEdit(alert: PriceAlertDto): void {
     this.error.set(null);
@@ -63,6 +75,8 @@ export class PriceAlerts {
         targetPrice: this.form.targetPrice().value(),
       });
       this.editing.set(null);
+      // The line of the target price moves with the change.
+      this.history.reload();
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Could not change the price alert.'));
     } finally {
@@ -86,6 +100,9 @@ export class PriceAlerts {
     this.error.set(null);
     try {
       await this.priceAlertManagement.delete(id);
+      if (this.charted()?.id === id) {
+        this.charted.set(null);
+      }
     } catch (failure) {
       this.error.set(serverMessage(failure, 'Could not delete the price alert.'));
     } finally {

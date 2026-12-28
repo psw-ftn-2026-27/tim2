@@ -70,6 +70,9 @@
                     </button>
                   } @else {
                     @if (alert.currentPrice !== null) {
+                      <button class="button" type="button" (click)="toggleChart(alert)">
+                        {{ charted()?.id === alert.id ? 'Hide history' : 'Price history' }}
+                      </button>
                       <button class="button" type="button" (click)="startEdit(alert)">Edit</button>
                     }
                     <button
@@ -90,6 +93,19 @@
           }
         </tbody>
       </table>
+    }
+
+    @if (charted(); as alert) {
+      <section class="card stack">
+        <h2>Price of {{ alert.productName }} in the last 90 days</h2>
+        @if (history.isLoading()) {
+          <p>Loading the price history...</p>
+        } @else if (history.error()) {
+          <p class="error">Could not load the price history.</p>
+        } @else if (history.value(); as priceHistory) {
+          <app-price-chart [history]="priceHistory" />
+        }
+      </section>
     }
 
     @if (editing(); as alert) {

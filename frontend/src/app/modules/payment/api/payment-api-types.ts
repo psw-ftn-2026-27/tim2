@@ -241,3 +241,20 @@ export interface CreatePriceAlertDto {
 export interface UpdatePriceAlertDto {
   targetPrice: number;
 }
+
+export interface PriceHistoryDto {
+  targetPrice: number;
+  days: DailyPriceDto[];
+  discountedPeriods: DiscountedDaysDto[];
+}
+
+export interface DailyPriceDto {
+  day: string;
+  price: number;
+}
+
+export interface DiscountedDaysDto {
+  from: string;
+  to: string;
+  percent: number;
+}

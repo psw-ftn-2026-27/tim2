@@ -49,6 +49,14 @@ public sealed class Discount : AggregateRoot
         return Apply(Percent, price);
     }
 
+    // Whether the discount cut the price on the given day, which may be in the past.
+    public bool AppliesOn(DateOnly day)
+    {
+        var applied = AppliedPeriod();
+
+        return applied.StartsOn <= day && day <= applied.EndsOn;
+    }
+
     public DiscountStatus Status(DateOnly today)
     {
         if (today > AppliedPeriod().EndsOn)
