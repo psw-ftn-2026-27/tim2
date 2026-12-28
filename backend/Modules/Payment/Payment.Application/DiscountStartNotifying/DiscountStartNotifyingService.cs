@@ -1,75 +1,33 @@
 using Exploration.Contracts;
 using Notifications.Contracts;
 using Payment.Application.Discounts;
-using Payment.Application.PriceAlerts;
 using Payment.Application.ShoppingCarts;
 using Payment.Domain.Discounts;
-using Payment.Domain.PriceAlerts;
 
-namespace Payment.Application.PriceDropNotifying;
+namespace Payment.Application.DiscountStartNotifying;
 
-// Commands run by the module's periodic job, not by a user. Each marks what it tells about before it
-// sends anything, so a notification can be lost if the server stops in between, but never sent twice.
-public sealed class PriceDropNotifyingService
+// A command run by the module's periodic job, not by a user. The discounts are marked before anything
+// is sent, so a notification can be lost if the server stops in between, but never sent twice.
+public sealed class DiscountStartNotifyingService
 {
-    private readonly IPriceAlertRepository _alertRepository;
     private readonly IDiscountRepository _discountRepository;
     private readonly IShoppingCartRepository _cartRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IExplorationApi _explorationApi;
     private readonly INotificationsApi _notificationsApi;
 
-    public PriceDropNotifyingService(
-        IPriceAlertRepository alertRepository,
+    public DiscountStartNotifyingService(
         IDiscountRepository discountRepository,
         IShoppingCartRepository cartRepository,
         IUnitOfWork unitOfWork,
         IExplorationApi explorationApi,
         INotificationsApi notificationsApi)
     {
-        _alertRepository = alertRepository;
         _discountRepository = discountRepository;
         _cartRepository = cartRepository;
         _unitOfWork = unitOfWork;
         _explorationApi = explorationApi;
         _notificationsApi = notificationsApi;
-    }
-
-    // Triggers every active alert whose product costs less than its target today.
-    public async Task NotifyAboutReachedAlertsAsync()
-    {
-        var alerts = await _alertRepository.GetActiveAsync();
-        var discounts = await _discountRepository.GetActiveAsync(DiscountCalendar.Today());
-
-        var reached = new List<(PriceAlert Alert, int Price)>();
-        foreach (var productAlerts in alerts.GroupBy(alert => alert.ProductEntityId))
-        {
-            var tour = await _explorationApi.GetPublishedTourAsync(productAlerts.Key);
-            if (tour is null)
-            {
-                continue;
-            }
-
-            var discount = discounts.FirstOrDefault(discount => discount.Includes(tour.TourId));
-            var price = discount is null ? tour.Price : discount.Apply(tour.Price);
-            reached.AddRange(productAlerts.Where(alert => alert.IsReachedBy(price)).Select(alert => (alert, price)));
-        }
-
-        foreach (var (alert, price) in reached)
-        {
-            alert.Trigger(price, DateTime.UtcNow);
-        }
-        await _unitOfWork.SaveChangesAsync();
-
-        foreach (var (alert, price) in reached)
-        {
-            await _notificationsApi.SendAsync(
-                alert.UserId,
-                NotificationType.PriceDrop,
-                "The price fell below yours",
-                $"{alert.ProductName} now costs {price} EC, below your price of {alert.TargetPrice} EC.",
-                $"/payment/cart/add/{alert.ProductEntityId}");
-        }
     }
 
     // Tells the buyers about each discount that is on and has not been told about yet, whether it

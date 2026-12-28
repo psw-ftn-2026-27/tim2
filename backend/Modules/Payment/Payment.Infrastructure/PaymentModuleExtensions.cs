@@ -7,13 +7,14 @@ using Payment.Application.CouponManagement;
 using Payment.Application.Coupons;
 using Payment.Application.DiscountBrowsing;
 using Payment.Application.DiscountManagement;
+using Payment.Application.DiscountStartNotifying;
 using Payment.Application.Discounts;
 using Payment.Application.GiftCardExpiryNotifying;
 using Payment.Application.GiftCardGifting;
 using Payment.Application.GiftCards;
 using Payment.Application.PriceAlertManagement;
+using Payment.Application.PriceAlertNotifying;
 using Payment.Application.PriceAlerts;
-using Payment.Application.PriceDropNotifying;
 using Payment.Application.PriceHistoryViewing;
 using Payment.Application.Products;
 using Payment.Application.PurchaseRefunding;
@@ -97,7 +98,8 @@ public static class PaymentModuleExtensions
         services.AddScoped<PriceAlertManagementService>();
         services.AddScoped<PriceAlertManagementQueries>();
         services.AddScoped<PriceHistoryViewingQueries>();
-        services.AddScoped<PriceDropNotifyingService>();
+        services.AddScoped<PriceAlertNotifyingService>();
+        services.AddScoped<DiscountStartNotifyingService>();
         services.AddScoped<GiftCardExpiryNotifyingService>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();

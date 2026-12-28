@@ -1,8 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Payment.Application.DiscountStartNotifying;
 using Payment.Application.GiftCardExpiryNotifying;
-using Payment.Application.PriceDropNotifying;
+using Payment.Application.PriceAlertNotifying;
 
 namespace Payment.Infrastructure.PeriodicJobs;
 
@@ -29,15 +30,20 @@ internal sealed class PaymentNotificationsJob : BackgroundService
         using var timer = new PeriodicTimer(Period);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            await RunAsync<PriceDropNotifyingService>(service => service.NotifyAboutReachedAlertsAsync());
-            await RunAsync<PriceDropNotifyingService>(service => service.NotifyAboutStartedDiscountsAsync());
+            await RunChecksAsync(DateOnly.FromDateTime(DateTime.UtcNow));
+        }
+    }
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            if (_giftCardsCheckedOn != today
-                && await RunAsync<GiftCardExpiryNotifyingService>(service => service.NotifyAboutExpiringCardsAsync()))
-            {
-                _giftCardsCheckedOn = today;
-            }
+    // What one tick does; internal so that the tests need not wait for the timer.
+    internal async Task RunChecksAsync(DateOnly today)
+    {
+        await RunAsync<PriceAlertNotifyingService>(service => service.NotifyAboutReachedAlertsAsync());
+        await RunAsync<DiscountStartNotifyingService>(service => service.NotifyAboutStartedDiscountsAsync());
+
+        if (_giftCardsCheckedOn != today
+            && await RunAsync<GiftCardExpiryNotifyingService>(service => service.NotifyAboutExpiringCardsAsync()))
+        {
+            _giftCardsCheckedOn = today;
         }
     }
 
