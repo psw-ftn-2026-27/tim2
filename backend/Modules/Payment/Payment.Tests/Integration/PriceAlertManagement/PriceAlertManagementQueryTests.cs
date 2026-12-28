@@ -4,6 +4,7 @@ using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Payment.Application.PriceAlertManagement;
 using Payment.Tests.Integration.Seeds;
+using Shared.Domain;
 using Shared.Tests;
 using Xunit;
 
@@ -20,9 +21,9 @@ public class PriceAlertManagementQueryTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
 
-        var alerts = await client.GetFromJsonAsync<List<PriceAlertDto>>(Url, JsonOptions);
+        var alerts = await client.GetFromJsonAsync<PageResult<PriceAlertDto>>(Url, JsonOptions);
 
-        alerts!.Select(alert => alert.Id).Should().Equal(
+        alerts!.Items.Select(alert => alert.Id).Should().Equal(
             PriceAlertSeed.ThirdExplorerMountainOnDiscount.Id,
             PriceAlertSeed.ThirdExplorerSkadarlija.Id,
             PriceAlertSeed.ThirdExplorerArchivedCastle.Id);
@@ -36,9 +37,9 @@ public class PriceAlertManagementQueryTests : BaseIntegrationTest
         var tour = TourSeed.PublishedExpensiveMountain;
         var priceToday = DiscountSeed.SecondExplorerActiveMountain.Apply(tour.Price);
 
-        var alerts = await client.GetFromJsonAsync<List<PriceAlertDto>>(Url, JsonOptions);
+        var alerts = await client.GetFromJsonAsync<PageResult<PriceAlertDto>>(Url, JsonOptions);
 
-        alerts!.Single(alert => alert.Id == seeded.Id).Should().Be(
+        alerts!.Items.Single(alert => alert.Id == seeded.Id).Should().Be(
             new PriceAlertDto(seeded.Id, tour.Id, tour.Name, seeded.TargetPrice, priceToday, priceToday - seeded.TargetPrice, null));
     }
 
@@ -48,9 +49,9 @@ public class PriceAlertManagementQueryTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
         var seeded = PriceAlertSeed.ThirdExplorerArchivedCastle;
 
-        var alerts = await client.GetFromJsonAsync<List<PriceAlertDto>>(Url, JsonOptions);
+        var alerts = await client.GetFromJsonAsync<PageResult<PriceAlertDto>>(Url, JsonOptions);
 
-        alerts!.Single(alert => alert.Id == seeded.Id).Should().Be(
+        alerts!.Items.Single(alert => alert.Id == seeded.Id).Should().Be(
             new PriceAlertDto(seeded.Id, seeded.ProductEntityId, seeded.ProductName, seeded.TargetPrice, null, null, null));
     }
 
@@ -59,13 +60,28 @@ public class PriceAlertManagementQueryTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
 
-        var alerts = await client.GetFromJsonAsync<List<PriceAlertDto>>(Url, JsonOptions);
+        var alerts = await client.GetFromJsonAsync<PageResult<PriceAlertDto>>(Url, JsonOptions);
 
-        alerts!.Select(alert => alert.Id).Should().Equal(
+        alerts!.Items.Select(alert => alert.Id).Should().Equal(
             PriceAlertSeed.FifthExplorerReachedMountain.Id,
             PriceAlertSeed.FifthExplorerTriggeredGallery.Id);
-        alerts![0].TriggeredAt.Should().BeNull();
-        alerts[1].TriggeredAt.Should().NotBeNull();
+        alerts.Items[0].TriggeredAt.Should().BeNull();
+        alerts.Items[1].TriggeredAt.Should().NotBeNull();
+    }
+
+    // Nine active alerts and a triggered one, which comes last, all for the same tour.
+    [Fact]
+    public async Task Second_page_continues_where_the_first_one_ends_and_the_total_counts_all_alerts()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
+
+        var firstPage = await client.GetFromJsonAsync<PageResult<PriceAlertDto>>($"{Url}?page=1&pageSize=6", JsonOptions);
+        var secondPage = await client.GetFromJsonAsync<PageResult<PriceAlertDto>>($"{Url}?page=2&pageSize=6", JsonOptions);
+
+        firstPage!.TotalCount.Should().Be(10);
+        firstPage.Items.Select(alert => alert.TargetPrice).Should().Equal(9, 8, 7, 6, 5, 4);
+        secondPage!.TotalCount.Should().Be(10);
+        secondPage.Items.Select(alert => alert.TargetPrice).Should().Equal(3, 2, 1, 450);
     }
 
     [Fact]

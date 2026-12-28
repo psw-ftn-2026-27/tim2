@@ -4,10 +4,13 @@ import { FormField, form, min, required, validate } from '@angular/forms/signals
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
+import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { PriceAlertDto, PriceHistoryDto } from '../../api/payment-api-types';
 import { PriceAlertManagement } from '../price-alert-management';
 import { PriceChart } from '../price-chart/price-chart';
+
+const pageSize = 20;
 
 @Component({
   imports: [FormField, LoginRequired, PriceChart, RouterLink],
@@ -19,8 +22,24 @@ export class PriceAlerts {
   protected readonly auth = inject(Auth);
   private readonly priceAlertManagement = inject(PriceAlertManagement);
 
-  // The server returns active alerts first, the one closest to its target on top.
-  protected readonly alerts = httpResource<PriceAlertDto[]>(() => '/api/payment/price-alerts');
+  // The server returns active alerts first, the one closest to its target on top, one page at a time.
+  protected readonly page = signal(1);
+  protected readonly alerts = httpResource<PageResult<PriceAlertDto>>(
+    () => `/api/payment/price-alerts?page=${this.page()}&pageSize=${pageSize}`,
+  );
+
+  protected readonly hasNextPage = computed(
+    () => this.page() * pageSize < (this.alerts.value()?.totalCount ?? 0),
+  );
+
+  // Deleting the only alert of a later page leaves that page empty; the page offers the last one
+  // that still has alerts.
+  protected readonly pageIsGone = computed(
+    () => this.page() > 1 && (this.alerts.value()?.items.length ?? 0) === 0,
+  );
+  protected readonly lastPage = computed(() =>
+    Math.max(1, Math.ceil((this.alerts.value()?.totalCount ?? 0) / pageSize)),
+  );
 
   // The alert whose price history is open; no address while none is, so nothing is loaded.
   protected readonly charted = signal<PriceAlertDto | null>(null);
@@ -49,6 +68,26 @@ export class PriceAlerts {
 
   protected formatDate(value: string): string {
     return new Date(value).toLocaleDateString('en-GB');
+  }
+
+  protected goToLastPage(): void {
+    this.goToPage(this.lastPage());
+  }
+
+  protected previousPage(): void {
+    this.goToPage(this.page() - 1);
+  }
+
+  protected nextPage(): void {
+    this.goToPage(this.page() + 1);
+  }
+
+  // What is open belongs to an alert of the page being left.
+  private goToPage(page: number): void {
+    this.charted.set(null);
+    this.editing.set(null);
+    this.confirmingId.set(null);
+    this.page.set(page);
   }
 
   protected toggleChart(alert: PriceAlertDto): void {

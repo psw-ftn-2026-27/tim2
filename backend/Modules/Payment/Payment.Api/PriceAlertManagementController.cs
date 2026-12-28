@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Payment.Application.PriceAlertManagement;
 using Shared.Api;
+using Shared.Domain;
 
 namespace Payment.Api;
 
@@ -26,9 +27,9 @@ public sealed class PriceAlertManagementController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<PriceAlertDto>>> GetMyAlerts()
+    public async Task<ActionResult<PageResult<PriceAlertDto>>> GetMyAlerts([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
-        return await _alertQueries.GetMyAlertsAsync(User.GetUserId());
+        return await _alertQueries.GetMyAlertsAsync(User.GetUserId(), page, pageSize);
     }
 
     [HttpPut("{id:guid}")]
