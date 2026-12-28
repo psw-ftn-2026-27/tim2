@@ -11,6 +11,7 @@ public sealed record SocialChallengeDto(
     TimeSpan Duration,
     TimeOnly End,
     int RequiredParticipants,
+    bool OffersTraitor,
     int RangeInMeters,
     int Xp,
     string CompletionMessage,

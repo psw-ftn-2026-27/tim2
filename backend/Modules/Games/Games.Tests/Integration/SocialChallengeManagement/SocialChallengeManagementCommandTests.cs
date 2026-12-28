@@ -20,7 +20,7 @@ public class SocialChallengeManagementCommandTests : BaseIntegrationTest
     public async Task Administrator_creates_a_draft_challenge_with_the_entered_data_and_location()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var request = new CreateSocialChallengeDto("Večernja šetnja", new TimeOnly(19, 0), TimeSpan.FromMinutes(90), 4, 150, 30, "Prošetali ste zajedno.", new LocationDto(45.2551, 19.8451));
+        var request = new CreateSocialChallengeDto("Večernja šetnja", new TimeOnly(19, 0), TimeSpan.FromMinutes(90), 4, false, 150, 30, "Prošetali ste zajedno.", new LocationDto(45.2551, 19.8451));
         using var arrangeContext = Factory.CreateContext<GamesDbContext>();
         var challengeCountBefore = arrangeContext.SocialChallenges.Count();
 
@@ -43,10 +43,25 @@ public class SocialChallengeManagementCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Administrator_creates_a_challenge_that_offers_a_traitor_game_and_the_option_is_stored()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var request = new CreateSocialChallengeDto("Večernja šetnja", new TimeOnly(19, 0), TimeSpan.FromMinutes(90), 4, true, 150, 30, "Prošetali ste zajedno.", new LocationDto(45.2551, 19.8451));
+
+        var response = await client.PostAsJsonAsync("/api/games/challenges", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.SocialChallenges.Single(challenge => challenge.Id == createdId);
+        stored.OffersTraitor.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Challenge_with_invalid_data_is_not_stored()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var request = new CreateSocialChallengeDto("Večernja šetnja", new TimeOnly(19, 0), TimeSpan.FromMinutes(90), 1, 150, 30, "Prošetali ste zajedno.", new LocationDto(45.2551, 19.8451));
+        var request = new CreateSocialChallengeDto("Večernja šetnja", new TimeOnly(19, 0), TimeSpan.FromMinutes(90), 1, false, 150, 30, "Prošetali ste zajedno.", new LocationDto(45.2551, 19.8451));
         using var arrangeContext = Factory.CreateContext<GamesDbContext>();
         var challengeCountBefore = arrangeContext.SocialChallenges.Count();
 
@@ -61,7 +76,7 @@ public class SocialChallengeManagementCommandTests : BaseIntegrationTest
     public async Task Anonymous_user_cannot_create_a_challenge()
     {
         var client = Factory.CreateClient();
-        var request = new CreateSocialChallengeDto("Večernja šetnja", new TimeOnly(19, 0), TimeSpan.FromMinutes(90), 4, 150, 30, "Prošetali ste zajedno.", new LocationDto(45.2551, 19.8451));
+        var request = new CreateSocialChallengeDto("Večernja šetnja", new TimeOnly(19, 0), TimeSpan.FromMinutes(90), 4, false, 150, 30, "Prošetali ste zajedno.", new LocationDto(45.2551, 19.8451));
 
         var response = await client.PostAsJsonAsync("/api/games/challenges", request);
 
@@ -72,7 +87,7 @@ public class SocialChallengeManagementCommandTests : BaseIntegrationTest
     public async Task Explorer_cannot_create_a_challenge()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
-        var request = new CreateSocialChallengeDto("Večernja šetnja", new TimeOnly(19, 0), TimeSpan.FromMinutes(90), 4, 150, 30, "Prošetali ste zajedno.", new LocationDto(45.2551, 19.8451));
+        var request = new CreateSocialChallengeDto("Večernja šetnja", new TimeOnly(19, 0), TimeSpan.FromMinutes(90), 4, false, 150, 30, "Prošetali ste zajedno.", new LocationDto(45.2551, 19.8451));
 
         var response = await client.PostAsJsonAsync("/api/games/challenges", request);
 
@@ -83,7 +98,7 @@ public class SocialChallengeManagementCommandTests : BaseIntegrationTest
     public async Task Administrator_changes_a_draft_challenge_and_moves_its_location_and_the_new_values_are_stored()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var request = new UpdateSocialChallengeDto("Jutarnje trčanje uz Dunav", new TimeOnly(6, 30), TimeSpan.FromMinutes(75), 8, 300, 70, "Svaka čast, ranoranioci!", new LocationDto(45.2540, 19.8560));
+        var request = new UpdateSocialChallengeDto("Jutarnje trčanje uz Dunav", new TimeOnly(6, 30), TimeSpan.FromMinutes(75), 8, false, 300, 70, "Svaka čast, ranoranioci!", new LocationDto(45.2540, 19.8560));
 
         var response = await client.PutAsJsonAsync($"/api/games/challenges/{SocialChallengeSeed.DraftMorningRun.Id}", request);
 
@@ -102,11 +117,26 @@ public class SocialChallengeManagementCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Administrator_changes_a_draft_challenge_to_offer_a_traitor_game_and_the_new_value_is_stored()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var seeded = SocialChallengeSeed.DraftMorningRun;
+        var request = new UpdateSocialChallengeDto(seeded.Name, seeded.Window.Start, seeded.Window.Duration, seeded.RequiredParticipants, true, seeded.RangeInMeters, seeded.Xp, seeded.CompletionMessage, new LocationDto(seeded.Location!.Latitude, seeded.Location.Longitude));
+
+        var response = await client.PutAsJsonAsync($"/api/games/challenges/{seeded.Id}", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.SocialChallenges.Single(challenge => challenge.Id == seeded.Id);
+        stored.OffersTraitor.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Changing_an_unknown_challenge_is_rejected_and_nothing_is_stored()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
         var unknownId = Guid.NewGuid();
-        var request = new UpdateSocialChallengeDto("Jutarnje trčanje uz Dunav", new TimeOnly(6, 30), TimeSpan.FromMinutes(75), 8, 300, 70, "Svaka čast, ranoranioci!", new LocationDto(45.2540, 19.8560));
+        var request = new UpdateSocialChallengeDto("Jutarnje trčanje uz Dunav", new TimeOnly(6, 30), TimeSpan.FromMinutes(75), 8, false, 300, 70, "Svaka čast, ranoranioci!", new LocationDto(45.2540, 19.8560));
         using var arrangeContext = Factory.CreateContext<GamesDbContext>();
         var challengeCountBefore = arrangeContext.SocialChallenges.Count();
 
@@ -122,7 +152,7 @@ public class SocialChallengeManagementCommandTests : BaseIntegrationTest
     public async Task Changing_a_challenge_with_invalid_data_leaves_the_stored_challenge_unchanged()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var request = new UpdateSocialChallengeDto("Jutarnje trčanje uz Dunav", new TimeOnly(6, 30), TimeSpan.FromMinutes(75), 8, 300, 0, "Svaka čast, ranoranioci!", new LocationDto(45.2540, 19.8560));
+        var request = new UpdateSocialChallengeDto("Jutarnje trčanje uz Dunav", new TimeOnly(6, 30), TimeSpan.FromMinutes(75), 8, false, 300, 0, "Svaka čast, ranoranioci!", new LocationDto(45.2540, 19.8560));
 
         var response = await client.PutAsJsonAsync($"/api/games/challenges/{SocialChallengeSeed.DraftMorningRun.Id}", request);
 
@@ -141,7 +171,7 @@ public class SocialChallengeManagementCommandTests : BaseIntegrationTest
     public async Task Anonymous_user_cannot_change_a_challenge()
     {
         var client = Factory.CreateClient();
-        var request = new UpdateSocialChallengeDto("Jutarnje trčanje uz Dunav", new TimeOnly(6, 30), TimeSpan.FromMinutes(75), 8, 300, 70, "Svaka čast, ranoranioci!", new LocationDto(45.2540, 19.8560));
+        var request = new UpdateSocialChallengeDto("Jutarnje trčanje uz Dunav", new TimeOnly(6, 30), TimeSpan.FromMinutes(75), 8, false, 300, 70, "Svaka čast, ranoranioci!", new LocationDto(45.2540, 19.8560));
 
         var response = await client.PutAsJsonAsync($"/api/games/challenges/{SocialChallengeSeed.DraftMorningRun.Id}", request);
 
@@ -152,7 +182,7 @@ public class SocialChallengeManagementCommandTests : BaseIntegrationTest
     public async Task Explorer_cannot_change_a_challenge()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
-        var request = new UpdateSocialChallengeDto("Jutarnje trčanje uz Dunav", new TimeOnly(6, 30), TimeSpan.FromMinutes(75), 8, 300, 70, "Svaka čast, ranoranioci!", new LocationDto(45.2540, 19.8560));
+        var request = new UpdateSocialChallengeDto("Jutarnje trčanje uz Dunav", new TimeOnly(6, 30), TimeSpan.FromMinutes(75), 8, false, 300, 70, "Svaka čast, ranoranioci!", new LocationDto(45.2540, 19.8560));
 
         var response = await client.PutAsJsonAsync($"/api/games/challenges/{SocialChallengeSeed.DraftMorningRun.Id}", request);
 

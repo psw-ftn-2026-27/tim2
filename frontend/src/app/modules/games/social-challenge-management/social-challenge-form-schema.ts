@@ -10,6 +10,7 @@ export interface SocialChallengeFormModel {
   start: string;
   durationMinutes: number;
   requiredParticipants: number;
+  offersTraitor: boolean;
   rangeInMeters: number;
   xp: number;
   completionMessage: string;
@@ -21,6 +22,7 @@ export function emptySocialChallenge(): SocialChallengeFormModel {
     start: '',
     durationMinutes: 60,
     requiredParticipants: 2,
+    offersTraitor: false,
     rangeInMeters: 100,
     xp: 10,
     completionMessage: '',
@@ -63,6 +65,7 @@ export function toSocialChallengeDto(
     start: `${challenge.start}:00`,
     duration: `${hours}:${minutes}:00`,
     requiredParticipants: challenge.requiredParticipants,
+    offersTraitor: challenge.offersTraitor,
     rangeInMeters: challenge.rangeInMeters,
     xp: challenge.xp,
     completionMessage: challenge.completionMessage,
@@ -77,6 +80,7 @@ export function toSocialChallengeFormModel(challenge: SocialChallengeDto): Socia
     start: challenge.start.slice(0, 5),
     durationMinutes: hours * 60 + minutes,
     requiredParticipants: challenge.requiredParticipants,
+    offersTraitor: challenge.offersTraitor,
     rangeInMeters: challenge.rangeInMeters,
     xp: challenge.xp,
     completionMessage: challenge.completionMessage,

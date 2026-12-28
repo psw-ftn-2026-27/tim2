@@ -10,6 +10,7 @@ public sealed class SocialChallenge : AggregateRoot
     private const int MaximumNameLength = 60;
     private const int MinimumRequiredParticipants = 2;
     private const int MaximumRequiredParticipants = 100;
+    private const int MinimumRequiredParticipantsForTraitor = 4;
     private const int MinimumRangeInMeters = 10;
     private const int MaximumRangeInMeters = 1000;
     private const int MinimumXp = 1;
@@ -20,6 +21,7 @@ public sealed class SocialChallenge : AggregateRoot
     public string Name { get; private set; }
     public TimeWindow Window { get; private set; }
     public int RequiredParticipants { get; private set; }
+    public bool OffersTraitor { get; private set; }
     public int RangeInMeters { get; private set; }
     public int Xp { get; private set; }
     public string CompletionMessage { get; private set; }
@@ -38,6 +40,7 @@ public sealed class SocialChallenge : AggregateRoot
         TimeOnly start,
         TimeSpan duration,
         int requiredParticipants,
+        bool offersTraitor,
         int rangeInMeters,
         int xp,
         string completionMessage,
@@ -45,11 +48,12 @@ public sealed class SocialChallenge : AggregateRoot
         : base(Guid.NewGuid())
     {
         var window = new TimeWindow(start, duration);
-        Validate(name, requiredParticipants, rangeInMeters, xp, completionMessage);
+        Validate(name, requiredParticipants, offersTraitor, rangeInMeters, xp, completionMessage);
 
         Name = name.Trim();
         Window = window;
         RequiredParticipants = requiredParticipants;
+        OffersTraitor = offersTraitor;
         RangeInMeters = rangeInMeters;
         Xp = xp;
         CompletionMessage = completionMessage.Trim();
@@ -62,6 +66,7 @@ public sealed class SocialChallenge : AggregateRoot
         TimeOnly start,
         TimeSpan duration,
         int requiredParticipants,
+        bool offersTraitor,
         int rangeInMeters,
         int xp,
         string completionMessage,
@@ -73,11 +78,12 @@ public sealed class SocialChallenge : AggregateRoot
         }
 
         var window = new TimeWindow(start, duration);
-        Validate(name, requiredParticipants, rangeInMeters, xp, completionMessage);
+        Validate(name, requiredParticipants, offersTraitor, rangeInMeters, xp, completionMessage);
 
         Name = name.Trim();
         Window = window;
         RequiredParticipants = requiredParticipants;
+        OffersTraitor = offersTraitor;
         RangeInMeters = rangeInMeters;
         Xp = xp;
         CompletionMessage = completionMessage.Trim();
@@ -143,7 +149,7 @@ public sealed class SocialChallenge : AggregateRoot
         }
     }
 
-    private static void Validate(string name, int requiredParticipants, int rangeInMeters, int xp, string completionMessage)
+    private static void Validate(string name, int requiredParticipants, bool offersTraitor, int rangeInMeters, int xp, string completionMessage)
     {
         var trimmedName = name?.Trim() ?? string.Empty;
         if (trimmedName.Length < MinimumNameLength || trimmedName.Length > MaximumNameLength)
@@ -153,6 +159,10 @@ public sealed class SocialChallenge : AggregateRoot
         if (requiredParticipants < MinimumRequiredParticipants || requiredParticipants > MaximumRequiredParticipants)
         {
             throw new DomainException($"A social challenge requires from {MinimumRequiredParticipants} to {MaximumRequiredParticipants} participants.");
+        }
+        if (offersTraitor && requiredParticipants < MinimumRequiredParticipantsForTraitor)
+        {
+            throw new DomainException($"A social challenge that offers a Traitor game requires at least {MinimumRequiredParticipantsForTraitor} participants.");
         }
         if (rangeInMeters < MinimumRangeInMeters || rangeInMeters > MaximumRangeInMeters)
         {

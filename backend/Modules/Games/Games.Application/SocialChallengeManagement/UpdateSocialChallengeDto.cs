@@ -7,6 +7,7 @@ public sealed record UpdateSocialChallengeDto(
     TimeOnly Start,
     TimeSpan Duration,
     int RequiredParticipants,
+    bool OffersTraitor,
     int RangeInMeters,
     int Xp,
     string CompletionMessage,

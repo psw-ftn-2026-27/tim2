@@ -62,6 +62,17 @@
           </div>
 
           <div class="field">
+            <label>
+              <input type="checkbox" [formField]="editForm.offersTraitor" />
+              Offers Traitor game
+            </label>
+            <p class="meta">
+              When the challenge is solved, players are offered a Traitor game. Requires at least 4
+              participants.
+            </p>
+          </div>
+
+          <div class="field">
             <label for="rangeInMeters">Range in meters</label>
             <input id="rangeInMeters" type="number" step="1" [formField]="editForm.rangeInMeters" />
             @if (editForm.rangeInMeters().touched()) {
@@ -130,6 +141,7 @@
         <section class="stack">
           <h2>Players</h2>
           <p>{{ current.requiredParticipants }} people within {{ current.rangeInMeters }} m</p>
+          <p>Offers Traitor game: {{ current.offersTraitor ? 'yes' : 'no' }}</p>
         </section>
 
         <section class="stack">
