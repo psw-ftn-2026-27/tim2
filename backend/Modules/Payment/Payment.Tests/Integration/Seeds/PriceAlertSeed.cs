@@ -32,26 +32,30 @@ internal static class PriceAlertSeed
     public static readonly PriceAlert FifthExplorerReachedMountain = new(WellKnownUsers.FifthExplorer, TourSeed.PublishedExpensiveMountain.Id, TourSeed.PublishedExpensiveMountain.Name, 2500, 3000);
     public static readonly PriceAlert FifthExplorerTriggeredGallery;
 
-    // Ten alerts, one of them already triggered, so there is room for one more.
+    // Ten alerts in the order they are listed. The last one is already triggered, so there is room for one more.
     public static readonly PriceAlert[] SixthExplorerNineActiveAndOneTriggeredAlert;
 
+    // The Gallery tour is not on a discount any more, so it costs its regular price again.
     static PriceAlertSeed()
     {
-        FifthExplorerTriggeredGallery = CreateTriggeredGalleryAlert(WellKnownUsers.FifthExplorer);
+        FifthExplorerTriggeredGallery = new(WellKnownUsers.FifthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 450, 500);
+        FifthExplorerTriggeredGallery.Trigger(400, DateTime.UtcNow);
+
         SixthExplorerNineActiveAndOneTriggeredAlert =
         [
-            .. Enumerable.Range(1, 9).Select(targetPrice => new PriceAlert(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, targetPrice, 500)),
-            CreateTriggeredGalleryAlert(WellKnownUsers.SixthExplorer),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 9, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 8, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 7, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 6, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 5, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 4, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 3, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 2, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 1, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 450, 500),
         ];
+        SixthExplorerNineActiveAndOneTriggeredAlert[^1].Trigger(400, DateTime.UtcNow);
     }
 
     public static PriceAlert[] All => [ThirdExplorerMountainOnDiscount, ThirdExplorerSkadarlija, ThirdExplorerArchivedCastle, .. FourthExplorerTenGalleryAlerts, FifthExplorerReachedMountain, FifthExplorerTriggeredGallery, .. SixthExplorerNineActiveAndOneTriggeredAlert];
-
-    // The Gallery tour is not on a discount any more, so it costs its regular price again.
-    private static PriceAlert CreateTriggeredGalleryAlert(Guid userId)
-    {
-        var alert = new PriceAlert(userId, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 450, 500);
-        alert.Trigger(400, DateTime.UtcNow);
-        return alert;
-    }
 }

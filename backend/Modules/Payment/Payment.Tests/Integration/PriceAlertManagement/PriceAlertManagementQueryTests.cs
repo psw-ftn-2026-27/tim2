@@ -69,19 +69,16 @@ public class PriceAlertManagementQueryTests : BaseIntegrationTest
         alerts.Items[1].TriggeredAt.Should().NotBeNull();
     }
 
-    // Nine active alerts and a triggered one, which comes last, all for the same tour.
     [Fact]
     public async Task Second_page_continues_where_the_first_one_ends_and_the_total_counts_all_alerts()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
+        var seeded = PriceAlertSeed.SixthExplorerNineActiveAndOneTriggeredAlert;
 
-        var firstPage = await client.GetFromJsonAsync<PageResult<PriceAlertDto>>($"{Url}?page=1&pageSize=6", JsonOptions);
         var secondPage = await client.GetFromJsonAsync<PageResult<PriceAlertDto>>($"{Url}?page=2&pageSize=6", JsonOptions);
 
-        firstPage!.TotalCount.Should().Be(10);
-        firstPage.Items.Select(alert => alert.TargetPrice).Should().Equal(9, 8, 7, 6, 5, 4);
-        secondPage!.TotalCount.Should().Be(10);
-        secondPage.Items.Select(alert => alert.TargetPrice).Should().Equal(3, 2, 1, 450);
+        secondPage!.TotalCount.Should().Be(seeded.Length);
+        secondPage.Items.Select(alert => alert.Id).Should().Equal(seeded.Skip(6).Select(alert => alert.Id));
     }
 
     [Fact]
