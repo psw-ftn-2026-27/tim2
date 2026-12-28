@@ -1,0 +1,97 @@
+<div class="stack">
+  <p><a routerLink="/social/clubs">Back to clubs</a></p>
+
+  @if (auth.isLoggedIn()) {
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    @if (club.isLoading()) {
+      <p>Loading club...</p>
+    } @else if (club.error()) {
+      <p class="error">Could not load the club.</p>
+    } @else {
+      @if (club.value(); as details) {
+        <header class="page-header">
+          <h1>{{ details.name }}</h1>
+          @if (details.ownerId === auth.user()?.id) {
+            <span class="badge">You own this club</span>
+          } @else if (details.isMember) {
+            <button
+              class="button button--danger"
+              type="button"
+              [disabled]="pending()"
+              (click)="leave()"
+            >
+              Leave club
+            </button>
+          } @else if (isExplorer()) {
+            <button
+              class="button button--primary"
+              type="button"
+              [disabled]="pending()"
+              (click)="join()"
+            >
+              Join club
+            </button>
+          }
+        </header>
+
+        <div class="club">
+          <section class="about stack">
+            <p>{{ details.description }}</p>
+
+            <div class="images">
+              @for (image of details.images; track $index) {
+                <img [src]="image" [alt]="details.name" />
+              }
+            </div>
+          </section>
+
+          <section class="members card">
+            <h2>Members</h2>
+
+            @if (members.isLoading()) {
+              <p>Loading members...</p>
+            } @else if (members.error()) {
+              <p class="error">Could not load the members.</p>
+            } @else {
+              <ul class="member-list">
+                @if (isFirstPage()) {
+                  <li>
+                    {{ details.ownerEmail }}
+                    <span class="badge">Owner</span>
+                  </li>
+                }
+                @for (member of members.value()?.items ?? []; track member.userId) {
+                  <li>{{ member.email }}</li>
+                } @empty {
+                  <li class="meta">No one has joined yet.</li>
+                }
+              </ul>
+
+              @if (hasMorePages()) {
+                <div class="paging">
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="isFirstPage()"
+                    (click)="previousPage()"
+                  >
+                    Previous
+                  </button>
+                  <span>Page {{ page() }}</span>
+                  <button class="button" type="button" [disabled]="isLastPage()" (click)="nextPage()">
+                    Next
+                  </button>
+                </div>
+              }
+            }
+          </section>
+        </div>
+      }
+    }
+  } @else {
+    <app-login-required />
+  }
+</div>

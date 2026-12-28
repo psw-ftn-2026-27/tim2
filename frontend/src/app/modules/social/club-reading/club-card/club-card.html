@@ -1,4 +1,4 @@
-<article class="card stack">
+<article class="card club">
   <h3>{{ club().name }}</h3>
 
   <p>{{ club().description }}</p>
@@ -8,4 +8,6 @@
       <img [src]="image" [alt]="club().name" />
     }
   </div>
+
+  <a class="button open" [routerLink]="['/social/clubs', club().id]">Open club</a>
 </article>

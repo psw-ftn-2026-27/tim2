@@ -8,6 +8,25 @@
     <a routerLink="/social/clubs/create">Create club</a>
   </nav>
 
+  <nav class="tabs">
+    <button
+      class="tab"
+      type="button"
+      [class.active]="activeTab() === 'all'"
+      (click)="selectTab('all')"
+    >
+      All clubs
+    </button>
+    <button
+      class="tab"
+      type="button"
+      [class.active]="activeTab() === 'joined'"
+      (click)="selectTab('joined')"
+    >
+      Joined clubs
+    </button>
+  </nav>
+
   @if (clubs.isLoading()) {
     <p>Loading clubs...</p>
   } @else if (clubs.error()) {
@@ -17,7 +36,7 @@
       @for (club of clubs.value()?.items ?? []; track club.id) {
         <app-club-card [club]="club" />
       } @empty {
-        <p>No clubs yet.</p>
+        <p>{{ activeTab() === 'all' ? 'No clubs yet.' : 'You have not joined any clubs yet.' }}</p>
       }
     </div>
   }

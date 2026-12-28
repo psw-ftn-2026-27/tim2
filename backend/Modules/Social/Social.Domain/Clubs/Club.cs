@@ -11,6 +11,8 @@ public sealed class Club : AggregateRoot
     public string Name { get; private set; }
     public string Description { get; private set; }
     public List<string> Images { get; private set; }
+    private readonly List<ClubMember> _members = [];
+    public IReadOnlyList<ClubMember> Members => _members;
 
     private Club()
     {
@@ -38,6 +40,41 @@ public sealed class Club : AggregateRoot
         Name = name.Trim();
         Description = description.Trim();
         Images = CopyTrimmed(images!);
+    }
+
+    public void Join(Guid userId, DateTime joinedAt)
+    {
+        if (userId == OwnerId)
+        {
+            throw new DomainException("The owner is already a member of their club.");
+        }
+        if (IsMember(userId))
+        {
+            throw new DomainException("You are already a member of this club.");
+        }
+
+        _members.Add(new ClubMember(userId, joinedAt));
+    }
+
+    public void Leave(Guid userId)
+    {
+        if (userId == OwnerId)
+        {
+            throw new DomainException("The owner cannot leave their club.");
+        }
+        var member = _members.SingleOrDefault(member => member.UserId == userId);
+        if (member is null)
+        {
+            throw new DomainException("Only a member can leave a club.");
+        }
+
+        _members.Remove(member);
+    }
+
+    // The owner is not stored among the members, but is one.
+    public bool IsMember(Guid userId)
+    {
+        return userId == OwnerId || _members.Any(member => member.UserId == userId);
     }
 
     public void EnsureOwnedBy(Guid userId)

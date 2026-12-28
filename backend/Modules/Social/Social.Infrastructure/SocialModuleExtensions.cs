@@ -7,6 +7,7 @@ using Social.Application.BlogCommenting;
 using Social.Application.BlogReading;
 using Social.Application.Blogs;
 using Social.Application.ClubAuthoring;
+using Social.Application.ClubMembership;
 using Social.Application.ClubReading;
 using Social.Application.Clubs;
 using Social.Application.FollowerManaging;
@@ -46,6 +47,7 @@ public static class SocialModuleExtensions
         services.AddScoped<ClubAuthoringService>();
         services.AddScoped<ClubAuthoringQueries>();
         services.AddScoped<ClubReadingQueries>();
+        services.AddScoped<ClubMembershipService>();
         services.AddScoped<FollowRequestSendingService>();
         services.AddScoped<FollowRequestSendingQueries>();
         services.AddScoped<FollowRequestRespondingService>();

@@ -4,6 +4,7 @@ using FluentAssertions;
 using Shared.Tests;
 using Social.Application.ClubAuthoring;
 using Social.Application.Clubs;
+using Social.Domain.Clubs;
 using Social.Infrastructure.Persistence;
 using Social.Tests.Integration.Seeds;
 using Xunit;
@@ -140,6 +141,20 @@ public class ClubAuthoringCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<SocialDbContext>();
         assertContext.Clubs.Count().Should().Be(clubCountBefore - 1);
         assertContext.Clubs.Any(club => club.Id == ClubSeed.HikingClub.Id).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Memberships_disappear_with_the_deleted_club()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        using var arrangeContext = Factory.CreateContext<SocialDbContext>();
+        var memberCountBefore = arrangeContext.Set<ClubMember>().Count();
+
+        var response = await client.DeleteAsync($"/api/social/clubs/{ClubSeed.PhotographersWithTwoMembers.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        assertContext.Set<ClubMember>().Count().Should().Be(memberCountBefore - ClubSeed.PhotographersWithTwoMembers.Members.Count);
     }
 
     [Fact]

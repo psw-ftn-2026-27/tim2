@@ -128,4 +128,55 @@ public class ClubTests
 
         check.Should().Throw<NotFoundException>();
     }
+
+    [Fact]
+    public void Explorer_who_joins_a_club_becomes_its_member()
+    {
+        var club = CreateClub();
+
+        club.Join(WellKnownUsers.SecondExplorer, DateTime.UtcNow);
+
+        club.IsMember(WellKnownUsers.SecondExplorer).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Member_cannot_join_the_same_club_twice()
+    {
+        var club = CreateClub();
+        club.Join(WellKnownUsers.SecondExplorer, DateTime.UtcNow);
+
+        var joining = () => club.Join(WellKnownUsers.SecondExplorer, DateTime.UtcNow);
+
+        joining.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Owner_cannot_join_their_own_club()
+    {
+        var club = CreateClub();
+
+        var joining = () => club.Join(WellKnownUsers.Explorer, DateTime.UtcNow);
+
+        joining.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Owner_cannot_leave_their_club()
+    {
+        var club = CreateClub();
+
+        var leaving = () => club.Leave(WellKnownUsers.Explorer);
+
+        leaving.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Explorer_who_is_not_a_member_cannot_leave_a_club()
+    {
+        var club = CreateClub();
+
+        var leaving = () => club.Leave(WellKnownUsers.SecondExplorer);
+
+        leaving.Should().Throw<DomainException>();
+    }
 }
