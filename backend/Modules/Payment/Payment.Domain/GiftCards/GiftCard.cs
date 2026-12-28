@@ -9,6 +9,7 @@ public sealed class GiftCard : AggregateRoot
     public const int MaxAmount = 1000;
     public const int MaxMessageLength = 200;
     public const int ValidityInYears = 3;
+    public const int ExpiryNoticeDays = 30;
 
     public Guid SenderId { get; private set; }
     public Guid RecipientId { get; private set; }
@@ -17,6 +18,8 @@ public sealed class GiftCard : AggregateRoot
     public DateTime CreatedAt { get; private set; }
     public DateTime ExpiresAt { get; private set; }
     public DateTime? UsedAt { get; private set; }
+    // Set once the recipient was told that the card is about to expire, so they are told only once.
+    public DateTime? ExpiryNoticeSentAt { get; private set; }
 
     private GiftCard()
     {
@@ -54,6 +57,20 @@ public sealed class GiftCard : AggregateRoot
         }
 
         return now > ExpiresAt ? GiftCardStatus.Expired : GiftCardStatus.Valid;
+    }
+
+    public void MarkExpiryNoticeSent(DateTime now)
+    {
+        if (ExpiryNoticeSentAt is not null)
+        {
+            throw new DomainException("The recipient was already told that the gift card expires soon.");
+        }
+        if (CurrentStatus(now) != GiftCardStatus.Valid || now < ExpiresAt.AddDays(-ExpiryNoticeDays))
+        {
+            throw new DomainException($"Only a valid gift card in its last {ExpiryNoticeDays} days expires soon.");
+        }
+
+        ExpiryNoticeSentAt = now;
     }
 
     public void Use(Guid buyerId, DateTime now)

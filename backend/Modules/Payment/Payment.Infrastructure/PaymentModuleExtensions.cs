@@ -7,10 +7,13 @@ using Payment.Application.CouponManagement;
 using Payment.Application.Coupons;
 using Payment.Application.DiscountBrowsing;
 using Payment.Application.DiscountManagement;
+using Payment.Application.DiscountStartNotifying;
 using Payment.Application.Discounts;
+using Payment.Application.GiftCardExpiryNotifying;
 using Payment.Application.GiftCardGifting;
 using Payment.Application.GiftCards;
 using Payment.Application.PriceAlertManagement;
+using Payment.Application.PriceAlertNotifying;
 using Payment.Application.PriceAlerts;
 using Payment.Application.PriceHistoryViewing;
 using Payment.Application.Products;
@@ -28,6 +31,7 @@ using Payment.Domain.Discounts;
 using Payment.Domain.PriceAlerts;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchaseTokens;
+using Payment.Infrastructure.PeriodicJobs;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence.Coupons;
 using Payment.Infrastructure.Persistence.Discounts;
@@ -48,6 +52,7 @@ public static class PaymentModuleExtensions
     {
         services.AddModuleDbContext<PaymentDbContext>(configuration, "payment");
         services.AddHostedService<PaymentModuleInitializer>();
+        services.AddHostedService<PaymentNotificationsJob>();
         services.AddAutoMapper(mapper => mapper.AddProfile<PaymentMapperProfile>());
 
         services.AddScoped<IWalletRepository, WalletRepository>();
@@ -93,6 +98,9 @@ public static class PaymentModuleExtensions
         services.AddScoped<PriceAlertManagementService>();
         services.AddScoped<PriceAlertManagementQueries>();
         services.AddScoped<PriceHistoryViewingQueries>();
+        services.AddScoped<PriceAlertNotifyingService>();
+        services.AddScoped<DiscountStartNotifyingService>();
+        services.AddScoped<GiftCardExpiryNotifyingService>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 

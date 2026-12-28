@@ -43,6 +43,51 @@ public class PriceAlertTests
         alert.TargetPrice.Should().Be(400);
     }
 
+    [Fact]
+    public void Alert_is_triggered_once_the_price_is_below_the_target()
+    {
+        var alert = CreateAlert(400);
+        var now = DateTime.UtcNow;
+
+        alert.Trigger(399, now);
+
+        alert.TriggeredAt.Should().Be(now);
+    }
+
+    [Fact]
+    public void Alert_is_not_triggered_by_a_price_equal_to_the_target()
+    {
+        var alert = CreateAlert(400);
+
+        var trigger = () => alert.Trigger(400, DateTime.UtcNow);
+
+        trigger.Should().Throw<DomainException>();
+        alert.TriggeredAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void Alert_cannot_be_triggered_twice()
+    {
+        var alert = CreateAlert(400);
+        alert.Trigger(300, DateTime.UtcNow);
+
+        var trigger = () => alert.Trigger(300, DateTime.UtcNow);
+
+        trigger.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Target_price_of_a_triggered_alert_cannot_be_changed()
+    {
+        var alert = CreateAlert(400);
+        alert.Trigger(300, DateTime.UtcNow);
+
+        var change = () => alert.ChangeTargetPrice(200, 300);
+
+        change.Should().Throw<DomainException>();
+        alert.TargetPrice.Should().Be(400);
+    }
+
     private static PriceAlert CreateAlert(int targetPrice)
     {
         return new PriceAlert(WellKnownUsers.Explorer, Guid.NewGuid(), "Obilazak galerija", targetPrice, CurrentPrice);

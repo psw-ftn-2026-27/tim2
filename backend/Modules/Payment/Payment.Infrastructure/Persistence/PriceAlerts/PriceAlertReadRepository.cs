@@ -17,7 +17,7 @@ internal sealed class PriceAlertReadRepository : IPriceAlertReadRepository
     {
         return _dbContext.PriceAlerts
             .Where(alert => alert.UserId == userId)
-            .Select(alert => new PriceAlertDto(alert.Id, alert.ProductEntityId, alert.ProductName, alert.TargetPrice, null, null))
+            .Select(alert => new PriceAlertDto(alert.Id, alert.ProductEntityId, alert.ProductName, alert.TargetPrice, null, null, alert.TriggeredAt))
             .ToListAsync();
     }
 }

@@ -33,7 +33,7 @@ public sealed class PriceAlertManagementService
     public async Task<Guid> CreateAlertAsync(Guid userId, CreatePriceAlertDto dto)
     {
         var tour = await GetPublishedTourAsync(dto.ProductId);
-        _alertLimit.EnsureRoomForAnother(await _alertRepository.CountByUserAsync(userId));
+        _alertLimit.EnsureRoomForAnother(await _alertRepository.CountActiveByUserAsync(userId));
 
         var alert = new PriceAlert(userId, tour.TourId, tour.Name, dto.TargetPrice, await GetPriceTodayAsync(tour));
         _alertRepository.Add(alert);

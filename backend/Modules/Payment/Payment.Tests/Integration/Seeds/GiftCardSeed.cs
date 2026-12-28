@@ -12,6 +12,12 @@ internal static class GiftCardSeed
     public static readonly GiftCard SecondExplorerToExplorerExpired;
     public static readonly GiftCard SecondExplorerToWealthyBuyer;
 
+    // Expires in ten days, and its recipient has not been told yet.
+    public static readonly GiftCard SecondExplorerToFifthExplorerExpiringSoon;
+
+    // Would expire in ten days too, but was used, so there is nothing to tell its recipient.
+    public static readonly GiftCard SecondExplorerToExplorerUsedBeforeExpiringSoon;
+
     static GiftCardSeed()
     {
         ExplorerToSecondExplorer = new(WellKnownUsers.Explorer, WellKnownUsers.SecondExplorer, 50, "Za tvoju sledecu turu", DateTime.UtcNow);
@@ -24,7 +30,12 @@ internal static class GiftCardSeed
         SecondExplorerToExplorerExpired = new(WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer, 60, "Stari poklon", DateTime.UtcNow.AddYears(-4));
 
         SecondExplorerToWealthyBuyer = new(WellKnownUsers.SecondExplorer, WalletSeed.WealthyBuyer, 300, "Za tvrdjavu", DateTime.UtcNow);
+
+        SecondExplorerToFifthExplorerExpiringSoon = new(WellKnownUsers.SecondExplorer, WellKnownUsers.FifthExplorer, 70, "Iskoristi na vreme", DateTime.UtcNow.AddYears(-GiftCard.ValidityInYears).AddDays(10));
+
+        SecondExplorerToExplorerUsedBeforeExpiringSoon = new(WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer, 80, "Za pozoriste", DateTime.UtcNow.AddYears(-GiftCard.ValidityInYears).AddDays(10));
+        SecondExplorerToExplorerUsedBeforeExpiringSoon.Use(WellKnownUsers.Explorer, DateTime.UtcNow);
     }
 
-    public static GiftCard[] All => [ExplorerToSecondExplorer, SecondExplorerToExplorer, SecondExplorerToThirdExplorer, SecondExplorerToExplorerUsed, SecondExplorerToExplorerExpired, SecondExplorerToWealthyBuyer];
+    public static GiftCard[] All => [ExplorerToSecondExplorer, SecondExplorerToExplorer, SecondExplorerToThirdExplorer, SecondExplorerToExplorerUsed, SecondExplorerToExplorerExpired, SecondExplorerToWealthyBuyer, SecondExplorerToFifthExplorerExpiringSoon, SecondExplorerToExplorerUsedBeforeExpiringSoon];
 }

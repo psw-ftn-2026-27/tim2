@@ -28,5 +28,34 @@ internal static class PriceAlertSeed
         new(WellKnownUsers.FourthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 499, 500),
     ];
 
-    public static PriceAlert[] All => [ThirdExplorerMountainOnDiscount, ThirdExplorerSkadarlija, ThirdExplorerArchivedCastle, .. FourthExplorerTenGalleryAlerts];
+    // The Mountain tour costs 2250 EC today, below this target; the user has not been told yet.
+    public static readonly PriceAlert FifthExplorerReachedMountain = new(WellKnownUsers.FifthExplorer, TourSeed.PublishedExpensiveMountain.Id, TourSeed.PublishedExpensiveMountain.Name, 2500, 3000);
+    public static readonly PriceAlert FifthExplorerTriggeredGallery;
+
+    // Ten alerts in the order they are listed. The last one is already triggered, so there is room for one more.
+    public static readonly PriceAlert[] SixthExplorerNineActiveAndOneTriggeredAlert;
+
+    // The Gallery tour is not on a discount any more, so it costs its regular price again.
+    static PriceAlertSeed()
+    {
+        FifthExplorerTriggeredGallery = new(WellKnownUsers.FifthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 450, 500);
+        FifthExplorerTriggeredGallery.Trigger(400, DateTime.UtcNow);
+
+        SixthExplorerNineActiveAndOneTriggeredAlert =
+        [
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 9, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 8, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 7, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 6, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 5, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 4, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 3, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 2, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 1, 500),
+            new(WellKnownUsers.SixthExplorer, TourSeed.PublishedCheapGallery.Id, TourSeed.PublishedCheapGallery.Name, 450, 500),
+        ];
+        SixthExplorerNineActiveAndOneTriggeredAlert[^1].Trigger(400, DateTime.UtcNow);
+    }
+
+    public static PriceAlert[] All => [ThirdExplorerMountainOnDiscount, ThirdExplorerSkadarlija, ThirdExplorerArchivedCastle, .. FourthExplorerTenGalleryAlerts, FifthExplorerReachedMountain, FifthExplorerTriggeredGallery, .. SixthExplorerNineActiveAndOneTriggeredAlert];
 }

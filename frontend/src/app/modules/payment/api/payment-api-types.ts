@@ -231,6 +231,7 @@ export interface PriceAlertDto {
   targetPrice: number;
   currentPrice: number | null;
   difference: number | null;
+  triggeredAt: string | null;
 }
 
 export interface CreatePriceAlertDto {

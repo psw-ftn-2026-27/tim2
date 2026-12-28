@@ -2,6 +2,7 @@ using Exploration.Contracts;
 using Payment.Application.Discounts;
 using Payment.Application.PriceAlerts;
 using Payment.Domain.Discounts;
+using Shared.Domain;
 
 namespace Payment.Application.PriceAlertManagement;
 
@@ -21,25 +22,32 @@ public sealed class PriceAlertManagementQueries
         _explorationApi = explorationApi;
     }
 
-    // The alerts closest to their target first; those of products no longer offered come last.
-    public async Task<List<PriceAlertDto>> GetMyAlertsAsync(Guid userId)
+    // Active alerts before triggered ones, and among them those closest to their target first;
+    // alerts of products no longer offered come last in each part. The order depends on Exploration's
+    // prices, so the page is taken here and not in the database.
+    public async Task<PageResult<PriceAlertDto>> GetMyAlertsAsync(Guid userId, int page, int pageSize)
     {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var alerts = await _alertReadRepository.GetByUserAsync(userId);
         var discounts = await _discountReadRepository.GetActiveAsync(DiscountCalendar.Today());
 
-        // A user has at most ten alerts, so asking Exploration tour by tour stays cheap.
+        // Triggered alerts do not count towards the limit, so one tour can have many: it is asked for once.
         var pricedAlerts = new List<PriceAlertDto>();
-        foreach (var alert in alerts)
+        foreach (var productAlerts in alerts.GroupBy(alert => alert.ProductId))
         {
-            var tour = await _explorationApi.GetPublishedTourAsync(alert.ProductId);
-            pricedAlerts.Add(tour is null ? alert : PricedToday(alert, tour.Price, discounts));
+            var tour = await _explorationApi.GetPublishedTourAsync(productAlerts.Key);
+            pricedAlerts.AddRange(productAlerts.Select(alert => tour is null ? alert : PricedToday(alert, tour.Price, discounts)));
         }
 
-        return pricedAlerts
-            .OrderBy(alert => alert.Difference is null)
+        var ordered = pricedAlerts
+            .OrderBy(alert => alert.TriggeredAt is not null)
+            .ThenBy(alert => alert.Difference is null)
             .ThenBy(alert => alert.Difference)
             .ThenBy(alert => alert.ProductName)
-            .ToList();
+            .ThenBy(alert => alert.Id);
+
+        return new PageResult<PriceAlertDto>(ordered.Skip((page - 1) * pageSize).Take(pageSize).ToList(), pricedAlerts.Count);
     }
 
     private static PriceAlertDto PricedToday(PriceAlertDto alert, int regularPrice, List<ActiveDiscountDto> discounts)

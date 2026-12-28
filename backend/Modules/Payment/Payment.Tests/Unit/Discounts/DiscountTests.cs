@@ -256,6 +256,29 @@ public class DiscountTests
         discount.Apply(price).Should().Be(expected);
     }
 
+    [Fact]
+    public void Buyers_are_told_about_a_discount_only_once()
+    {
+        var discount = CreateDiscount([OwnProduct(TourId)], Today, Today.AddDays(3));
+        var now = Today.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+        discount.MarkStartNoticeSent(now);
+
+        var mark = () => discount.MarkStartNoticeSent(now);
+
+        discount.StartNoticeSentAt.Should().Be(now);
+        mark.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Buyers_are_not_told_about_a_discount_that_has_not_started()
+    {
+        var discount = CreateDiscount([OwnProduct(TourId)], Tomorrow, Tomorrow.AddDays(3));
+
+        var mark = () => discount.MarkStartNoticeSent(Today.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc));
+
+        mark.Should().Throw<DomainException>();
+    }
+
     private static Discount CreateDiscount(List<DiscountedProduct> products, DateOnly startsOn, DateOnly endsOn)
     {
         return CreateDiscount(products, 20, startsOn, endsOn);

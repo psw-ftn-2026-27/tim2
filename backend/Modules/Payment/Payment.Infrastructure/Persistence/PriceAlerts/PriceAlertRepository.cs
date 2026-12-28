@@ -18,9 +18,14 @@ internal sealed class PriceAlertRepository : IPriceAlertRepository
         return _dbContext.PriceAlerts.FirstOrDefaultAsync(alert => alert.Id == id);
     }
 
-    public Task<int> CountByUserAsync(Guid userId)
+    public Task<int> CountActiveByUserAsync(Guid userId)
     {
-        return _dbContext.PriceAlerts.CountAsync(alert => alert.UserId == userId);
+        return _dbContext.PriceAlerts.CountAsync(alert => alert.UserId == userId && alert.TriggeredAt == null);
+    }
+
+    public Task<List<PriceAlert>> GetActiveAsync()
+    {
+        return _dbContext.PriceAlerts.Where(alert => alert.TriggeredAt == null).ToListAsync();
     }
 
     public void Add(PriceAlert alert)

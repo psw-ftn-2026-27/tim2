@@ -15,5 +15,8 @@ internal static class PriceAlertConfiguration
     {
         builder.HasIndex(alert => alert.UserId);
         builder.Property(alert => alert.ProductName).HasMaxLength(200);
+        // PostgreSQL's xmin changes with every update of the row. As a concurrency token it makes a user's
+        // change of the target price fail if the periodic job triggered the alert in the meantime.
+        builder.Property<uint>("xmin").IsRowVersion();
     }
 }
