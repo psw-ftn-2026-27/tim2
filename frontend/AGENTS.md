@@ -374,6 +374,22 @@ assigned to the platform team, and misalignment is an accepted learning experien
   `zoneClicked` is never emitted. The `name` then does not show on hover. Pins work the
   same either way. A change of `zonesClickable` while the map is open applies at once and
   does not move the view. `/map-demo` shows this too, with a button that switches it.
+
+  To show where a tourist actually walked next to the planned path, pass `track`
+  (`MapPoint[]`: `latitude` and `longitude`, in the order the points were recorded). The
+  map draws it as one straight line from point to point, without routing and without
+  asking any server. The planned path is a solid line; the track is a dotted line in the
+  accent colour, so the two differ in shape and not only in colour. The track works with
+  `showPath` on or off, never changes `pathLength`, and stays on the map when the planned
+  path cannot be created. The view fits the whole track together with the pins, the
+  circle and the zones. A click on the track still reaches the map, so `pickLocation`
+  works there too. With fewer than two points there is no line, and without `track` the
+  map looks as before. Pass it from a field or a `computed()`, like `locations`.
+  `/map-demo` shows both paths together:
+
+  ```html
+  <app-map [locations]="locations" [showPath]="showPlannedPath()" [track]="walkedTrack" />
+  ```
 - The explorer's position is simulated: until there is a mobile app, the explorer clicks
   on a map to say where they are. The server keeps exactly one position per explorer, so
   it does not matter on which page it was set. `/my-position` is the temporary place to

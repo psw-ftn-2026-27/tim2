@@ -40,6 +40,18 @@
 </section>
 
 <section class="stack">
+  <h2>Planned path and walked track</h2>
+  <p class="meta">The planned path is the solid line; the dotted line is where the tourist actually walked.</p>
+  <p>
+    <button class="button" type="button" (click)="togglePlannedPath()">
+      {{ showPlannedPath() ? 'Hide planned path' : 'Show planned path' }}
+    </button>
+  </p>
+
+  <app-map [locations]="locations" [showPath]="showPlannedPath()" [track]="walkedTrack" />
+</section>
+
+<section class="stack">
   <h2>Zones</h2>
 
   <p>

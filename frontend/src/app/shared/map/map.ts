@@ -25,6 +25,12 @@ export interface MapCircle {
   radiusMeters: number;
 }
 
+// One point of the way a tourist actually walked, in the order it was recorded.
+export interface MapPoint {
+  latitude: number;
+  longitude: number;
+}
+
 // A part of the map drawn as a square, such as an area with the number of searches made in it.
 export interface MapZone {
   // Lets the page tell which of its zones was clicked; the map only passes it back.
@@ -51,6 +57,10 @@ const ROUTING_TIMEOUT_MS = 10_000;
 // The marker images are copied to /leaflet by angular.json.
 const PIN = new L.Icon.Default({ imagePath: 'leaflet/' });
 const LABEL_SIZE = 28;
+// The planned path is the routing library's solid red line; the walked track is a dotted line
+// in the accent colour, so the two differ in shape as well as in colour.
+const TRACK_WEIGHT = 4;
+const TRACK_DASHES = '1 8';
 const ZONE_LABEL_WIDTH = 36;
 const ZONE_LABEL_HEIGHT = 24;
 // Zone labels lie above the zones (overlayPane, 400) and below the pins (markerPane, 600),
@@ -108,6 +118,7 @@ export class MapView {
   readonly zones = input<MapZone[]>([]);
   // Off, a zone is only drawn: a click inside it reaches the map as if the zone were not there.
   readonly zonesClickable = input(true);
+  readonly track = input<MapPoint[]>([]);
 
   readonly pathLength = output<number | null>();
   readonly locationPicked = output<MapLocation>();
@@ -151,6 +162,7 @@ export class MapView {
 
       const circle = this.circle();
       const zones = this.zones();
+      const track = this.track();
       const pins = this.locations().map((location) => {
         // The default pin is an image that cannot be coloured, so a toned pin is drawn like a labeled one.
         const icon = location.label || location.tone ? labeledPin(location.label ?? '', location.tone) : PIN;
@@ -171,6 +183,7 @@ export class MapView {
         view.extend(L.latLng(circle.latitude, circle.longitude).toBounds(circle.radiusMeters * 2));
       }
       zones.forEach((zone) => view.extend(L.latLngBounds([zone.south, zone.west], [zone.north, zone.east])));
+      track.forEach((point) => view.extend(L.latLng(point.latitude, point.longitude)));
 
       if (!view.isValid()) {
         map.setView(NOVI_SAD, 13);
@@ -275,6 +288,33 @@ export class MapView {
           label.remove();
         });
       });
+    });
+
+    // The walked track is drawn as it is, straight from point to point, so it needs no server
+    // and stays on the map whether or not the planned path could be found.
+    effect((onCleanup) => {
+      const map = this.map();
+      const track = this.track();
+      if (map === null || track.length < 2) {
+        return;
+      }
+
+      const accent = getComputedStyle(this.mapElement().nativeElement)
+        .getPropertyValue('--color-accent')
+        .trim();
+      const line = L.polyline(
+        track.map((point) => L.latLng(point.latitude, point.longitude)),
+        {
+          className: 'map-track',
+          color: accent,
+          weight: TRACK_WEIGHT,
+          dashArray: TRACK_DASHES,
+          // A click on the line goes through to the map, so picking a place still works there.
+          interactive: false,
+        },
+      ).addTo(map);
+
+      onCleanup(() => line.remove());
     });
 
     // A click only reports the place; the page keeps it and passes it back as selectedLocation.
