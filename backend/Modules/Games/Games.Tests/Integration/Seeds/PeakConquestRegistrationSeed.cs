@@ -1,4 +1,5 @@
 using Games.Domain.PeakConquestRegistrations;
+using Games.Domain.PeakConquests;
 using Shared.Tests;
 using Social.Tests.Integration.Seeds;
 
@@ -28,5 +29,21 @@ internal static class PeakConquestRegistrationSeed
         [WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer, WellKnownUsers.ThirdExplorer],
         RegisteredAt.AddDays(2));
 
-    public static PeakConquestRegistration[] All => [PhotographersForPublished, PhotographersForRetiredWithOneFormerMember, PhotographersForArchived];
+    public static readonly PeakConquestRegistration WithdrawnPhotographersWithOneFormerMember;
+
+    static PeakConquestRegistrationSeed()
+    {
+        // FourthExplorer is not in the club any more, which leaves two of the three participants the conquest needs.
+        WithdrawnPhotographersWithOneFormerMember = new(
+            PeakConquestSeed.PublishedWithWithdrawnPhotographers.Id,
+            SocialReseed.PhotographersClubId,
+            [WellKnownUsers.SecondExplorer, WellKnownUsers.ThirdExplorer, WellKnownUsers.FourthExplorer],
+            RegisteredAt.AddDays(3));
+        WithdrawnPhotographersWithOneFormerMember.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published);
+    }
+
+    public static PeakConquestRegistration[] All =>
+    [
+        PhotographersForPublished, PhotographersForRetiredWithOneFormerMember, PhotographersForArchived, WithdrawnPhotographersWithOneFormerMember
+    ];
 }

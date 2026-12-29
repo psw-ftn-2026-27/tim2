@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { RegisterClubDto } from '../api/games-api-types';
+import { RegisterClubDto, WithdrawRegistrationDto } from '../api/games-api-types';
 
 const BASE_URL = '/api/games/peak-conquest-registrations';
 
@@ -11,5 +11,9 @@ export class ClubRegistration {
 
   async register(dto: RegisterClubDto): Promise<string> {
     return firstValueFrom(this.http.post<string>(BASE_URL, dto));
+  }
+
+  async withdraw(registrationId: string, dto: WithdrawRegistrationDto): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${registrationId}/withdraw`, dto));
   }
 }

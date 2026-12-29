@@ -385,11 +385,18 @@ export interface RegisterClubDto {
   participantIds: string[];
 }
 
+export interface WithdrawRegistrationDto {
+  lastSeenConquestStatus: PeakConquestStatus;
+}
+
+export type PeakConquestRegistrationState = 'Active' | 'Withdrawn' | 'Archived';
+
 export interface RegistrationSummaryDto {
   id: string;
   conquestName: string;
   clubName: string;
-  isActive: boolean;
+  state: PeakConquestRegistrationState;
+  registeredAt: string;
 }
 
 export interface RegistrationParticipantDto {
@@ -400,9 +407,12 @@ export interface RegistrationParticipantDto {
 
 export interface RegistrationDto {
   id: string;
+  conquestId: string;
   conquestName: string;
+  conquestStatus: PeakConquestStatus;
   clubName: string;
-  isActive: boolean;
+  state: PeakConquestRegistrationState;
+  registeredAt: string;
   minimumTeamSize: number;
   hasTooFewMembers: boolean;
   participants: RegistrationParticipantDto[];

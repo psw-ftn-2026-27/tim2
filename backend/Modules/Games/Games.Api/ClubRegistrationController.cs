@@ -26,6 +26,13 @@ public sealed class ClubRegistrationController : ControllerBase
         return await _registrationService.RegisterAsync(User.GetUserId(), dto);
     }
 
+    [HttpPost("{id:guid}/withdraw")]
+    public async Task<ActionResult> Withdraw(Guid id, WithdrawRegistrationDto dto)
+    {
+        await _registrationService.WithdrawAsync(id, User.GetUserId(), dto);
+        return NoContent();
+    }
+
     [HttpGet("clubs")]
     public async Task<ActionResult<List<OwnedClubDto>>> GetOwnedClubs()
     {

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Games.Application.ClubRegistration;
+using Games.Domain.PeakConquestRegistrations;
 using Games.Domain.PeakConquests;
 using Games.Tests.Integration.Seeds;
 using Shared.Domain;
@@ -59,20 +60,22 @@ public class ClubRegistrationQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Registration_list_shows_the_registration_for_an_archived_conquest_as_no_longer_active()
+    public async Task Registration_list_shows_when_each_registration_was_made_and_what_ended_it()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
-        var archived = PeakConquestSeed.ArchivedWithRegisteredPhotographers;
 
         var registrations = await client.GetFromJsonAsync<PageResult<RegistrationSummaryDto>>($"{Url}?pageSize=100", JsonOptions);
 
         registrations!.TotalCount.Should().Be(PeakConquestRegistrationSeed.All.Length);
-        registrations.Items.Select(registration => registration.Id)
-            .Should().BeEquivalentTo(PeakConquestRegistrationSeed.All.Select(seeded => seeded.Id));
-        var ended = registrations.Items.Single(registration => registration.Id == PeakConquestRegistrationSeed.PhotographersForArchived.Id);
-        ended.ConquestName.Should().Be(archived.Name);
-        ended.IsActive.Should().BeFalse();
-        registrations.Items.Where(registration => registration.Id != ended.Id).Should().OnlyContain(registration => registration.IsActive);
+        registrations.Items.Select(registration => (registration.Id, registration.RegisteredAt))
+            .Should().BeEquivalentTo(PeakConquestRegistrationSeed.All.Select(seeded => (seeded.Id, seeded.RegisteredAt)));
+        var archived = registrations.Items.Single(registration => registration.Id == PeakConquestRegistrationSeed.PhotographersForArchived.Id);
+        archived.ConquestName.Should().Be(PeakConquestSeed.ArchivedWithRegisteredPhotographers.Name);
+        archived.State.Should().Be(PeakConquestRegistrationState.Archived);
+        var withdrawn = registrations.Items.Single(registration => registration.Id == PeakConquestRegistrationSeed.WithdrawnPhotographersWithOneFormerMember.Id);
+        withdrawn.State.Should().Be(PeakConquestRegistrationState.Withdrawn);
+        registrations.Items.Where(registration => registration.Id != archived.Id && registration.Id != withdrawn.Id)
+            .Should().OnlyContain(registration => registration.State == PeakConquestRegistrationState.Active);
     }
 
     [Fact]
@@ -83,9 +86,26 @@ public class ClubRegistrationQueryTests : BaseIntegrationTest
 
         var registration = await client.GetFromJsonAsync<RegistrationDto>($"{Url}/{seeded.Id}", JsonOptions);
 
-        registration!.IsActive.Should().BeTrue();
+        registration!.State.Should().Be(PeakConquestRegistrationState.Active);
         registration.HasTooFewMembers.Should().BeTrue();
         registration.Participants.Select(participant => participant.UserId).Should().BeEquivalentTo(seeded.ParticipantIds);
+        registration.Participants.Where(participant => !participant.IsMember)
+            .Should().ContainSingle().Which.UserId.Should().Be(WellKnownUsers.FourthExplorer);
+    }
+
+    [Fact]
+    public async Task Withdrawn_registration_marks_the_participant_who_left_the_club_but_does_not_tell_that_too_few_members_remain()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var seeded = PeakConquestRegistrationSeed.WithdrawnPhotographersWithOneFormerMember;
+
+        var registration = await client.GetFromJsonAsync<RegistrationDto>($"{Url}/{seeded.Id}", JsonOptions);
+
+        registration!.State.Should().Be(PeakConquestRegistrationState.Withdrawn);
+        registration.RegisteredAt.Should().Be(seeded.RegisteredAt);
+        registration.ConquestId.Should().Be(seeded.ConquestId);
+        registration.ConquestStatus.Should().Be(PeakConquestStatus.Published);
+        registration.HasTooFewMembers.Should().BeFalse();
         registration.Participants.Where(participant => !participant.IsMember)
             .Should().ContainSingle().Which.UserId.Should().Be(WellKnownUsers.FourthExplorer);
     }

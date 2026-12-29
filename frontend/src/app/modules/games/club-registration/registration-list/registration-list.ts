@@ -29,6 +29,10 @@ export class RegistrationList {
       this.page() * pageSize < this.registrations.value().totalCount,
   );
 
+  protected formatDate(value: string): string {
+    return new Date(value).toLocaleString('en-GB');
+  }
+
   protected previousPage(): void {
     this.page.update((page) => page - 1);
   }

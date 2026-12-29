@@ -10,7 +10,7 @@ using Social.Contracts;
 namespace Games.Application.ClubRegistration;
 
 // Stored data is projected. The conquest and the registrations are loaded only for the values their own rules give:
-// the minimum team size, the missing badges, whether a registration is active and who still takes part in it.
+// the minimum team size, the missing badges, the state of a registration and who still takes part in it.
 public sealed class ClubRegistrationQueries
 {
     private const string UnknownPlayer = "Unknown player";
@@ -81,7 +81,8 @@ public sealed class ClubRegistrationQueries
                 row.Id,
                 row.ConquestName,
                 clubNames[row.ClubId],
-                registrationsById[row.Id].IsActive(row.ConquestStatus)))
+                registrationsById[row.Id].StateFor(row.ConquestStatus),
+                row.RegisteredAt))
             .ToList();
 
         return new PageResult<RegistrationSummaryDto>(items, stored.TotalCount);
@@ -106,9 +107,12 @@ public sealed class ClubRegistrationQueries
         var emails = await GetEmailsAsync(registration.ParticipantIds);
         return new RegistrationDto(
             stored.Id,
+            stored.ConquestId,
             stored.ConquestName,
+            stored.ConquestStatus,
             club.Name,
-            isActive,
+            registration.StateFor(stored.ConquestStatus),
+            stored.RegisteredAt,
             minimumTeamSize,
             isActive && currentParticipants.Count < minimumTeamSize,
             registration.ParticipantIds

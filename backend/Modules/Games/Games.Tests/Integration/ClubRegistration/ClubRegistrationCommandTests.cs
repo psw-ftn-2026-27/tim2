@@ -24,6 +24,14 @@ public class ClubRegistrationCommandTests : BaseIntegrationTest
         SocialReseed.PhotographersClubId,
         [WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer, WellKnownUsers.ThirdExplorer]);
 
+    private static string WithdrawUrl(PeakConquestRegistration registration) => $"{Url}/{registration.Id}/withdraw";
+
+    private PeakConquestRegistration LoadStored(PeakConquestRegistration seeded)
+    {
+        using var context = Factory.CreateContext<GamesDbContext>();
+        return context.PeakConquestRegistrations.Single(registration => registration.Id == seeded.Id);
+    }
+
     [Fact]
     public async Task Owner_registers_their_club_and_the_registration_is_stored_as_active()
     {
@@ -110,6 +118,88 @@ public class ClubRegistrationCommandTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
         var response = await client.PostAsJsonAsync(Url, PhotographersRequest(PeakConquestSeed.PublishedForTeamOfThree), JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Club_that_withdrew_registers_again_for_the_same_conquest_and_the_withdrawn_registration_stays_stored()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var withdrawn = PeakConquestRegistrationSeed.WithdrawnPhotographersWithOneFormerMember;
+
+        var response = await client.PostAsJsonAsync(Url, PhotographersRequest(PeakConquestSeed.PublishedWithWithdrawnPhotographers), JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.PeakConquestRegistrations
+            .Where(registration => registration.ConquestId == withdrawn.ConquestId && registration.ClubId == withdrawn.ClubId)
+            .ToList()
+            .Select(registration => (registration.Id, registration.Status))
+            .Should().BeEquivalentTo(
+            [
+                (withdrawn.Id, PeakConquestRegistrationStatus.Withdrawn),
+                (createdId, PeakConquestRegistrationStatus.Active)
+            ]);
+    }
+
+    [Fact]
+    public async Task Owner_withdraws_their_club_and_the_registration_is_stored_as_withdrawn()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var registration = PeakConquestRegistrationSeed.PhotographersForPublished;
+
+        var response = await client.PostAsJsonAsync(WithdrawUrl(registration), new WithdrawRegistrationDto(PeakConquestStatus.Published), JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        LoadStored(registration).Status.Should().Be(PeakConquestRegistrationStatus.Withdrawn);
+    }
+
+    // The conquest is retired, while the owner's page still showed it as published.
+    [Fact]
+    public async Task Withdrawing_from_a_stale_page_is_rejected_and_the_registration_stays_active()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var registration = PeakConquestRegistrationSeed.PhotographersForRetiredWithOneFormerMember;
+
+        var response = await client.PostAsJsonAsync(WithdrawUrl(registration), new WithdrawRegistrationDto(PeakConquestStatus.Published), JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        LoadStored(registration).Status.Should().Be(PeakConquestRegistrationStatus.Active);
+    }
+
+    // The explorer is a member of the club, but does not own it.
+    [Fact]
+    public async Task Withdrawing_someone_elses_club_is_rejected_and_the_registration_stays_active()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var registration = PeakConquestRegistrationSeed.PhotographersForPublished;
+
+        var response = await client.PostAsJsonAsync(WithdrawUrl(registration), new WithdrawRegistrationDto(PeakConquestStatus.Published), JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        LoadStored(registration).Status.Should().Be(PeakConquestRegistrationStatus.Active);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_withdraw_a_club()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync(
+            WithdrawUrl(PeakConquestRegistrationSeed.PhotographersForPublished), new WithdrawRegistrationDto(PeakConquestStatus.Published), JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_withdraw_a_club()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsJsonAsync(
+            WithdrawUrl(PeakConquestRegistrationSeed.PhotographersForPublished), new WithdrawRegistrationDto(PeakConquestStatus.Published), JsonOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }

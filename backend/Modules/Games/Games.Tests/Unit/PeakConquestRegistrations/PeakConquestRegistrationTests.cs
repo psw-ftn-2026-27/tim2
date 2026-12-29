@@ -15,6 +15,13 @@ public class PeakConquestRegistrationTests
 
     private static PeakConquestRegistration CreateRegistration() => new(Guid.NewGuid(), Guid.NewGuid(), [Owner, Member, FormerMember], Now);
 
+    private static PeakConquestRegistration CreateWithdrawnRegistration()
+    {
+        var registration = CreateRegistration();
+        registration.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published);
+        return registration;
+    }
+
     [Fact]
     public void Registration_rejects_the_same_member_twice()
     {
@@ -24,16 +31,76 @@ public class PeakConquestRegistrationTests
     }
 
     [Theory]
-    [InlineData(PeakConquestStatus.Published, true)]
-    [InlineData(PeakConquestStatus.Retired, true)]
-    [InlineData(PeakConquestStatus.Archived, false)]
-    public void Registration_lasts_until_the_conquest_is_archived(PeakConquestStatus conquestStatus, bool expected)
+    [InlineData(PeakConquestStatus.Published, PeakConquestRegistrationState.Active)]
+    [InlineData(PeakConquestStatus.Retired, PeakConquestRegistrationState.Active)]
+    [InlineData(PeakConquestStatus.Archived, PeakConquestRegistrationState.Archived)]
+    public void Registration_lasts_until_the_conquest_is_archived(PeakConquestStatus conquestStatus, PeakConquestRegistrationState expected)
     {
         var registration = CreateRegistration();
 
-        var isActive = registration.IsActive(conquestStatus);
+        var state = registration.StateFor(conquestStatus);
 
-        isActive.Should().Be(expected);
+        state.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(PeakConquestStatus.Published)]
+    [InlineData(PeakConquestStatus.Retired)]
+    [InlineData(PeakConquestStatus.Archived)]
+    public void Withdrawn_registration_stays_withdrawn_whatever_happens_to_the_conquest(PeakConquestStatus conquestStatus)
+    {
+        var registration = CreateWithdrawnRegistration();
+
+        var state = registration.StateFor(conquestStatus);
+
+        state.Should().Be(PeakConquestRegistrationState.Withdrawn);
+    }
+
+    [Theory]
+    [InlineData(PeakConquestStatus.Published)]
+    [InlineData(PeakConquestStatus.Retired)]
+    public void Withdrawing_from_a_conquest_in_the_state_the_owner_saw_keeps_the_participants_and_the_registration_time(PeakConquestStatus conquestStatus)
+    {
+        var registration = CreateRegistration();
+
+        registration.Withdraw(conquestStatus, conquestStatus);
+
+        registration.Status.Should().Be(PeakConquestRegistrationStatus.Withdrawn);
+        registration.ParticipantIds.Should().Equal(Owner, Member, FormerMember);
+        registration.RegisteredAt.Should().Be(Now);
+    }
+
+    [Fact]
+    public void Withdrawn_registration_cannot_be_withdrawn_again()
+    {
+        var registration = CreateWithdrawnRegistration();
+
+        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published);
+
+        withdrawal.Should().Throw<DomainException>();
+        registration.Status.Should().Be(PeakConquestRegistrationStatus.Withdrawn);
+    }
+
+    [Fact]
+    public void Registration_for_an_archived_conquest_cannot_be_withdrawn_even_if_the_owner_saw_it_archived()
+    {
+        var registration = CreateRegistration();
+
+        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Archived, PeakConquestStatus.Archived);
+
+        withdrawal.Should().Throw<DomainException>();
+        registration.StateFor(PeakConquestStatus.Archived).Should().Be(PeakConquestRegistrationState.Archived);
+    }
+
+    [Fact]
+    public void Withdrawing_is_rejected_when_the_conquest_was_retired_after_the_owner_saw_it_published()
+    {
+        var registration = CreateRegistration();
+
+        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Retired, PeakConquestStatus.Published);
+
+        withdrawal.Should().Throw<DomainException>();
+        registration.Status.Should().Be(PeakConquestRegistrationStatus.Active);
     }
 
     [Fact]

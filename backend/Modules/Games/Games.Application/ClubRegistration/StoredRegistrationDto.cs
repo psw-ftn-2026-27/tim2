@@ -8,4 +8,5 @@ public sealed record StoredRegistrationDto(
     Guid ClubId,
     Guid ConquestId,
     string ConquestName,
-    PeakConquestStatus ConquestStatus);
+    PeakConquestStatus ConquestStatus,
+    DateTime RegisteredAt);

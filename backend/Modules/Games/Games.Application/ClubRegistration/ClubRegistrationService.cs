@@ -45,6 +45,27 @@ public sealed class ClubRegistrationService
         return registration.Id;
     }
 
+    public async Task WithdrawAsync(Guid registrationId, Guid userId, WithdrawRegistrationDto dto)
+    {
+        var registration = await GetRegistrationAsync(registrationId);
+        var roster = await GetRosterAsync(registration.ClubId);
+        roster.EnsureOwnedBy(userId);
+        var conquest = await GetConquestAsync(registration.ConquestId);
+
+        registration.Withdraw(conquest.Status, dto.LastSeenConquestStatus);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<PeakConquestRegistration> GetRegistrationAsync(Guid registrationId)
+    {
+        var registration = await _registrationRepository.GetByIdAsync(registrationId);
+        if (registration is null)
+        {
+            throw new NotFoundException($"Registration {registrationId} does not exist.");
+        }
+        return registration;
+    }
+
     private async Task<ClubRoster> GetRosterAsync(Guid clubId)
     {
         var club = await _socialApi.GetClubAsync(clubId);

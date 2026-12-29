@@ -33,11 +33,41 @@ public sealed class PeakConquestRegistration : AggregateRoot
         Status = PeakConquestRegistrationStatus.Active;
     }
 
+    // lastSeenConquestStatus is the status of the conquest the owner saw. If it differs, the conquest was retired since
+    // then, and the owner would withdraw without knowing that the club cannot register for it again.
+    public void Withdraw(PeakConquestStatus conquestStatus, PeakConquestStatus lastSeenConquestStatus)
+    {
+        if (!IsActive(conquestStatus))
+        {
+            throw new DomainException("Only an active registration can be withdrawn.");
+        }
+        if (lastSeenConquestStatus != conquestStatus)
+        {
+            throw new DomainException("The peak conquest was retired since you loaded the registration. If you withdraw now, the club cannot register for it again.");
+        }
+
+        Status = PeakConquestRegistrationStatus.Withdrawn;
+    }
+
     // Takes the status of the conquest, because archiving a conquest ends its registrations without changing them.
-    // Status alone therefore does not say whether the registration still lasts.
+    // Status alone therefore does not say whether the registration still lasts. A withdrawn registration stays
+    // withdrawn when the conquest is archived later.
+    public PeakConquestRegistrationState StateFor(PeakConquestStatus conquestStatus)
+    {
+        if (Status == PeakConquestRegistrationStatus.Withdrawn)
+        {
+            return PeakConquestRegistrationState.Withdrawn;
+        }
+        if (conquestStatus == PeakConquestStatus.Archived)
+        {
+            return PeakConquestRegistrationState.Archived;
+        }
+        return PeakConquestRegistrationState.Active;
+    }
+
     public bool IsActive(PeakConquestStatus conquestStatus)
     {
-        return Status == PeakConquestRegistrationStatus.Active && conquestStatus != PeakConquestStatus.Archived;
+        return StateFor(conquestStatus) == PeakConquestRegistrationState.Active;
     }
 
     // The participants who are still members of the club. One who left stays in the registration and counts again

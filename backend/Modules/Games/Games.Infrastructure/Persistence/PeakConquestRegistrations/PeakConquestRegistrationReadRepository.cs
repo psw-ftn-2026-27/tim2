@@ -41,6 +41,12 @@ internal sealed class PeakConquestRegistrationReadRepository : IPeakConquestRegi
         return from registration in registrations
                join conquest in _dbContext.PeakConquests on registration.ConquestId equals conquest.Id
                orderby registration.RegisteredAt descending, registration.Id
-               select new StoredRegistrationDto(registration.Id, registration.ClubId, conquest.Id, conquest.Name, conquest.Status);
+               select new StoredRegistrationDto(
+                   registration.Id,
+                   registration.ClubId,
+                   conquest.Id,
+                   conquest.Name,
+                   conquest.Status,
+                   registration.RegisteredAt);
     }
 }

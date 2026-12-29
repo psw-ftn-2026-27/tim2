@@ -16,6 +16,7 @@
           <tr>
             <th scope="col">Peak conquest</th>
             <th scope="col">Club</th>
+            <th scope="col">Registered</th>
             <th scope="col">Status</th>
           </tr>
         </thead>
@@ -28,15 +29,16 @@
                 </a>
               </td>
               <td>{{ registration.clubName }}</td>
+              <td>{{ formatDate(registration.registeredAt) }}</td>
               <td>
-                <span class="badge" [class.badge--muted]="!registration.isActive">
-                  {{ registration.isActive ? 'Active' : 'Inactive' }}
+                <span class="badge" [class.badge--muted]="registration.state !== 'Active'">
+                  {{ registration.state }}
                 </span>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="3" class="meta">You have not registered any club yet.</td>
+              <td colspan="4" class="meta">You have not registered any club yet.</td>
             </tr>
           }
         </tbody>
