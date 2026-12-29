@@ -29,7 +29,11 @@
             <p>You are on the <strong>team</strong>.</p>
             <p>Solve your tasks at the points on the map, and watch out for the traitor before the vote.</p>
           }
-          <p class="meta">The tasks end at {{ formatTime(current.tasksEndAt) }}</p>
+          @if (current.isInTaskPhase) {
+            <p class="meta">The tasks end at {{ formatTime(current.tasksEndAt) }}</p>
+          } @else {
+            <p>The task phase has ended. You can no longer solve tasks.</p>
+          }
         </section>
 
         <section class="card stack">
