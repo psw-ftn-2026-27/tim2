@@ -84,6 +84,29 @@ public sealed class IdentityApiTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Search_by_part_of_email_finds_every_matching_explorer()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var identityApi = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
+
+        var explorers = await identityApi.SearchExplorersByEmailAsync("Explorer@TEST");
+
+        explorers.Should().BeEquivalentTo(
+            UserSeed.Explorers.Select(user => new ExplorerSummary(user.Id, user.Email!)));
+    }
+
+    [Fact]
+    public async Task Search_does_not_find_administrators()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var identityApi = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
+
+        var explorers = await identityApi.SearchExplorersByEmailAsync("administrator");
+
+        explorers.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Administrator_is_not_found_as_an_explorer()
     {
         using var scope = Factory.Services.CreateScope();
