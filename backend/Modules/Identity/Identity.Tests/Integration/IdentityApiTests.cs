@@ -134,6 +134,17 @@ public sealed class IdentityApiTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Empty_list_of_users_finds_no_explorers()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var identityApi = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
+
+        var explorers = await identityApi.GetExplorersByIdsAsync([]);
+
+        explorers.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task One_hundred_distinct_users_with_a_repeated_one_can_be_requested_at_once()
     {
         using var scope = Factory.Services.CreateScope();
