@@ -7,6 +7,7 @@ namespace Exploration.Domain.TourSessions;
 public sealed class TourSession : AggregateRoot
 {
     private readonly List<KeyPointCompletion> _completedKeyPoints = [];
+    private readonly List<RecordedPosition> _recordedPositions = [];
 
     public Guid TouristId { get; private set; }
     public Guid TourId { get; private set; }
@@ -17,6 +18,8 @@ public sealed class TourSession : AggregateRoot
     public DateTime? LastActivityAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
     public IReadOnlyList<KeyPointCompletion> CompletedKeyPoints => _completedKeyPoints;
+    public IReadOnlyList<RecordedPosition> RecordedPositions => _recordedPositions;
+    public double TraveledMeters { get; private set; }
 
     private TourSession()
     {
@@ -41,11 +44,19 @@ public sealed class TourSession : AggregateRoot
         AbandonedAt = DateTime.UtcNow;
     }
 
-    public void RecordActivity()
+    // A position is recorded only while the session is active (P1). The traveled distance grows by the distance
+    // from the previous recorded position, so it stays the sum over consecutive positions (P8).
+    public void RecordActivity(Location position)
     {
         EnsureActive("Arrival can be checked only on an active tour.");
 
-        LastActivityAt = DateTime.UtcNow;
+        var now = DateTime.UtcNow;
+        if (_recordedPositions.Count > 0)
+        {
+            TraveledMeters += _recordedPositions[^1].Location.DistanceInMetersTo(position);
+        }
+        _recordedPositions.Add(new RecordedPosition(position, now));
+        LastActivityAt = now;
     }
 
     public void CompleteKeyPoint(Guid keyPointId, bool isLast)

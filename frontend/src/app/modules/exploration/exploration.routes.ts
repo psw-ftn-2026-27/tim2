@@ -12,6 +12,8 @@ import { TourDetails } from './tour-browsing/tour-details/tour-details';
 import { TourList } from './tour-browsing/tour-list/tour-list';
 import { ActiveTour } from './tour-execution/active-tour/active-tour';
 import { Preferences } from './tour-preference-setting/preferences/preferences';
+import { MySessions } from './tour-session-history/my-sessions/my-sessions';
+import { SessionDetails } from './tour-session-history/session-details/session-details';
 import { TourStatistics } from './tour-statistics/tour-statistics/tour-statistics';
 
 export const explorationRoutes: Routes = [
@@ -30,4 +32,6 @@ export const explorationRoutes: Routes = [
   { path: 'surveys/:id/results', component: SurveyResults },
   { path: 'tours/:id', component: TourDetails },
   { path: 'tours/:id/run', component: ActiveTour },
+  { path: 'my-sessions', component: MySessions },
+  { path: 'my-sessions/:id', component: SessionDetails },
 ];

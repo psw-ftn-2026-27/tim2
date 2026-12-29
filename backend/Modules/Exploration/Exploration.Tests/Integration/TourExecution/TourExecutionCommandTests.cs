@@ -174,6 +174,25 @@ public class TourExecutionCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Checking_arrival_records_the_tourists_current_position_in_the_session()
+    {
+        var activeSession = TourSessionSeed.ExplorersActiveFortressUnderground;
+        var position = UserPositionSeed.ExplorersPositionInNoviSad.Coordinates;
+        var client = Factory.CreateClientFor(activeSession.TouristId, "explorer");
+
+        var response = await client.PostAsync($"/api/exploration/tours/{activeSession.TourId}/check-arrival", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourSessions.Single(session => session.Id == activeSession.Id);
+        stored.RecordedPositions.Should().HaveCount(activeSession.RecordedPositions.Count + 1);
+        var recorded = stored.RecordedPositions[^1];
+        recorded.Location.Latitude.Should().Be(position.Latitude);
+        recorded.Location.Longitude.Should().Be(position.Longitude);
+        recorded.RecordedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
     public async Task Checking_arrival_without_an_active_session_is_rejected_and_nothing_is_recorded()
     {
         var completedSession = TourSessionSeed.BuyersCompletedKalemegdan;

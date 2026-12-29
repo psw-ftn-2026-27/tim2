@@ -19,7 +19,7 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("exploration")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -202,6 +202,9 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("TouristId")
                         .HasColumnType("uuid");
+
+                    b.Property<double>("TraveledMeters")
+                        .HasColumnType("double precision");
 
                     b.HasKey("Id");
 
@@ -480,6 +483,48 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("TourSessionId");
                         });
 
+                    b.OwnsMany("Exploration.Domain.TourSessions.RecordedPosition", "RecordedPositions", b1 =>
+                        {
+                            b1.Property<Guid>("TourSessionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateTime>("RecordedAt");
+
+                            b1.HasKey("TourSessionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourSessions", "exploration");
+
+                            b1
+                                .ToJson("RecordedPositions")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourSessionId");
+
+                            b1.OwnsOne("Exploration.Domain.Locations.Location", "Location", b2 =>
+                                {
+                                    b2.Property<Guid>("RecordedPositionTourSessionId");
+
+                                    b2.Property<int>("RecordedPosition__synthesizedOrdinal");
+
+                                    b2.Property<double>("Latitude");
+
+                                    b2.Property<double>("Longitude");
+
+                                    b2.HasKey("RecordedPositionTourSessionId", "RecordedPosition__synthesizedOrdinal");
+
+                                    b2.ToTable("TourSessions", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("RecordedPositionTourSessionId", "RecordedPosition__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Location")
+                                .IsRequired();
+                        });
+
                     b.OwnsOne("Exploration.Domain.Locations.Location", "StartPosition", b1 =>
                         {
                             b1.Property<Guid>("TourSessionId")
@@ -500,6 +545,8 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("CompletedKeyPoints");
+
+                    b.Navigation("RecordedPositions");
 
                     b.Navigation("StartPosition")
                         .IsRequired();
