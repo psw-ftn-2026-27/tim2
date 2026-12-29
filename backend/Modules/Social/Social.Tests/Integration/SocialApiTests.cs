@@ -26,6 +26,17 @@ public class SocialApiTests : BaseIntegrationTest
         club.MemberIds.Should().BeEquivalentTo([seeded.OwnerId, .. seeded.Members.Select(member => member.UserId)]);
     }
 
+    [Fact]
+    public async Task Another_module_gets_nothing_for_a_club_that_does_not_exist()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var socialApi = scope.ServiceProvider.GetRequiredService<ISocialApi>();
+
+        var club = await socialApi.GetClubAsync(Guid.NewGuid());
+
+        club.Should().BeNull();
+    }
+
     // The explorer is also a member of a club that someone else owns.
     [Fact]
     public async Task Another_module_gets_only_the_clubs_the_given_user_owns()

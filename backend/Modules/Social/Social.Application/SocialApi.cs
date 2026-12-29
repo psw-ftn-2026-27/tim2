@@ -14,7 +14,6 @@ public sealed class SocialApi : ISocialApi
         _clubReadRepository = clubReadRepository;
     }
 
-    // The aggregate keeps the owner apart from the members, so the owner is added to them here.
     public async Task<ClubSummary?> GetClubAsync(Guid clubId)
     {
         var club = await _clubRepository.GetByIdAsync(clubId);
@@ -23,22 +22,19 @@ public sealed class SocialApi : ISocialApi
             return null;
         }
 
-        List<Guid> memberIds = [club.OwnerId, .. club.Members.Select(member => member.UserId)];
-        return new ClubSummary(club.Id, club.Name, club.OwnerId, memberIds);
+        return ToSummary(club.Id, club.Name, club.OwnerId, club.Members.Select(member => member.UserId));
     }
 
-    // The list of an owner's clubs does not carry the members, so each club is loaded; an owner has only a few.
     public async Task<List<ClubSummary>> GetClubsByOwnerAsync(Guid ownerId)
     {
-        var clubs = new List<ClubSummary>();
-        foreach (var ownedClub in await _clubReadRepository.GetByOwnerAsync(ownerId))
-        {
-            var club = await GetClubAsync(ownedClub.Id);
-            if (club is not null)
-            {
-                clubs.Add(club);
-            }
-        }
-        return clubs;
+        var clubs = await _clubReadRepository.GetWithMembersByOwnerAsync(ownerId);
+
+        return clubs.Select(club => ToSummary(club.Id, club.Name, club.OwnerId, club.MemberIds)).ToList();
+    }
+
+    // The owner is not stored among the members, so the owner is added to them here.
+    private static ClubSummary ToSummary(Guid clubId, string name, Guid ownerId, IEnumerable<Guid> storedMemberIds)
+    {
+        return new ClubSummary(clubId, name, ownerId, [ownerId, .. storedMemberIds]);
     }
 }
