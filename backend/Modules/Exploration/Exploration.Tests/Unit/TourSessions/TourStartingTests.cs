@@ -71,4 +71,28 @@ public class TourStartingTests
         session.TouristId.Should().Be(Tourist);
         session.TourId.Should().Be(Tour);
     }
+
+    [Fact]
+    public void Session_that_is_not_the_latest_session_of_its_tour_cannot_be_resumed()
+    {
+        var olderSession = CreateAbandonedSession(Tour);
+        var latestSession = CreateAbandonedSession(Tour);
+
+        var resuming = () => _tourStarting.Resume(olderSession, latestSession, null, true, Position, DateTime.UtcNow);
+
+        resuming.Should().Throw<DomainException>();
+        olderSession.Status.Should().Be(TourSessionStatus.Abandoned);
+    }
+
+    [Fact]
+    public void Resuming_is_rejected_while_the_tourist_has_another_active_session()
+    {
+        var abandonedSession = CreateAbandonedSession(Tour);
+        var activeSession = new TourSession(Tourist, OtherTour, Position);
+
+        var resuming = () => _tourStarting.Resume(abandonedSession, abandonedSession, activeSession, true, Position, DateTime.UtcNow);
+
+        resuming.Should().Throw<DomainException>();
+        abandonedSession.Status.Should().Be(TourSessionStatus.Abandoned);
+    }
 }

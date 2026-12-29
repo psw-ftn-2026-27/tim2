@@ -226,4 +226,76 @@ public class TourExecutionCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Tourist_resumes_the_latest_recently_abandoned_session_and_it_is_active_again_with_its_progress_kept()
+    {
+        var abandoned = TourSessionSeed.BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions;
+        var position = UserPositionSeed.ThirdExplorersPositionAtSynagogue.Coordinates;
+        var client = Factory.CreateClientFor(abandoned.TouristId, "explorer");
+
+        var response = await client.PostAsync($"/api/exploration/tours/sessions/{abandoned.Id}/resume", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourSessions.Single(session => session.Id == abandoned.Id);
+        stored.Status.Should().Be(TourSessionStatus.Active);
+        stored.ActiveSince.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        stored.CompletedKeyPoints.Select(completion => completion.KeyPointId)
+            .Should().Equal(abandoned.CompletedKeyPoints.Select(completion => completion.KeyPointId));
+        stored.RecordedPositions.Should().HaveCount(abandoned.RecordedPositions.Count + 1);
+        stored.RecordedPositions[^1].Location.Latitude.Should().Be(position.Latitude);
+        stored.RecordedPositions[^1].Location.Longitude.Should().Be(position.Longitude);
+        stored.TraveledMeters.Should().BeApproximately(abandoned.TraveledMeters, 0.000001);
+    }
+
+    [Fact]
+    public async Task Resuming_a_session_that_is_not_the_latest_of_its_tour_is_rejected_and_it_stays_abandoned()
+    {
+        var older = TourSessionSeed.BuyersOlderAbandonedSkadarlija;
+        var client = Factory.CreateClientFor(older.TouristId, "explorer");
+
+        var response = await client.PostAsync($"/api/exploration/tours/sessions/{older.Id}/resume", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.TourSessions.Single(session => session.Id == older.Id);
+        stored.Status.Should().Be(TourSessionStatus.Abandoned);
+        stored.RecordedPositions.Should().HaveCount(older.RecordedPositions.Count);
+    }
+
+    [Fact]
+    public async Task Another_tourists_session_cannot_be_resumed()
+    {
+        var othersSession = TourSessionSeed.SixthExplorersZrenjaninAbandonedAfterFirstKeyPoint;
+        var client = Factory.CreateClientFor(TourPurchaseSeed.Buyer, "explorer");
+
+        var response = await client.PostAsync($"/api/exploration/tours/sessions/{othersSession.Id}/resume", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.TourSessions.Single(session => session.Id == othersSession.Id).Status.Should().Be(TourSessionStatus.Abandoned);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_resume_a_tour()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsync(
+            $"/api/exploration/tours/sessions/{TourSessionSeed.BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions.Id}/resume", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_resume_a_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsync(
+            $"/api/exploration/tours/sessions/{TourSessionSeed.BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions.Id}/resume", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 }
