@@ -51,31 +51,44 @@ public sealed class TraitorGamePlayingQueries
             offer.FailureReason);
     }
 
-    // A game that does not exist and a game the player is not in get the same answer.
+    // A game that does not exist, one that has not started and one the player is not in get the same answer.
+    // Everything about the game comes from the one loaded game, so its parts always agree; its own rules decide the
+    // phase and the end of the voting. Only the role and the tasks of the player who asks are taken from it.
     public async Task<TraitorGameDto> GetGameAsync(Guid gameId, Guid playerId)
     {
-        var game = await _gameReadRepository.GetGameAsync(gameId, playerId);
-        if (game is null)
+        var game = await _gameRepository.GetByIdAsync(gameId);
+        if (game is null || game.TasksEndAt is null || !game.HasAccepted(playerId))
         {
             throw new NotFoundException($"Traitor game {gameId} does not exist.");
         }
 
-        var names = await GetNamesAsync(game.Players);
+        var players = game.Players.Select(player => new TraitorGamePlayerDto(player.PlayerId, player.Response)).ToList();
+        var names = await GetNamesAsync(players);
+        return new TraitorGameDto(
+            game.Id,
+            game.TraitorId == playerId,
+            await GetTasksAsync(game, playerId),
+            AcceptedPlayers(players, names),
+            game.TasksEndAt.Value,
+            game.IsInTaskPhase(DateTime.UtcNow),
+            game.Status,
+            VotingFor(game, playerId));
+    }
+
+    private async Task<List<TraitorTaskDto>> GetTasksAsync(TraitorGame game, Guid playerId)
+    {
+        var tasks = game.Players.Single(player => player.PlayerId == playerId).Tasks;
+        var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(tasks.Select(task => task.QuizId).ToList());
         var position = await _positionsApi.GetPositionAsync(playerId);
         var playerLocation = position is null ? null : new Location(position.Latitude, position.Longitude);
-        var tasks = game.Tasks.Select(task => task with { MetersToRange = MetersToRange(playerLocation, task.Location) }).ToList();
-        // Whether the task phase lasts and when the voting ends are the game's own rules, so the game answers them.
-        // The phase and the votes come from the same loaded game, so they always agree.
-        var storedGame = (await _gameRepository.GetByIdAsync(gameId))!;
-        return new TraitorGameDto(
-            game.GameId,
-            game.IsTraitor,
-            tasks,
-            AcceptedPlayers(game.Players, names),
-            game.TasksEndAt,
-            storedGame.IsInTaskPhase(DateTime.UtcNow),
-            storedGame.Status,
-            VotingFor(storedGame, playerId));
+        return tasks
+            .Select(task =>
+            {
+                var quiz = quizzes.FirstOrDefault(quiz => quiz.QuizId == task.QuizId);
+                return new TraitorTaskDto(
+                    task.QuizId, quiz?.Name, quiz?.Location, task.Answer?.IsCorrect, MetersToRange(playerLocation, quiz?.Location));
+            })
+            .ToList();
     }
 
     private static TraitorVotingDto? VotingFor(TraitorGame game, Guid playerId)
