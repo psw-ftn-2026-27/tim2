@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   CreatePeakConquestDto,
   PeakChallengeContentDto,
+  PublishPeakConquestDto,
   UpdatePeakConquestDto,
 } from '../api/games-api-types';
 
@@ -23,6 +24,18 @@ export class PeakConquestManagement {
 
   async delete(id: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${id}`));
+  }
+
+  async publish(id: string, dto: PublishPeakConquestDto): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/publish`, dto));
+  }
+
+  async retire(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/retire`, null));
+  }
+
+  async archive(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/archive`, null));
   }
 
   async addChallenge(id: string, dto: PeakChallengeContentDto): Promise<void> {

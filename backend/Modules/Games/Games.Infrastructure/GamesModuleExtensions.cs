@@ -8,6 +8,7 @@ using Games.Application.LocationChallenges;
 using Games.Application.LocationChallengeSolving;
 using Games.Application.NearbyChallenges;
 using Games.Application.PeakChallengeManagement;
+using Games.Application.PeakConquestLifecycle;
 using Games.Application.PeakConquestManagement;
 using Games.Application.PeakConquests;
 using Games.Application.PersonalGoals;
@@ -136,6 +137,7 @@ public static class GamesModuleExtensions
         services.AddScoped<TraitorGamePlayingService>();
         services.AddScoped<PeakConquestManagementService>();
         services.AddScoped<PeakChallengeManagementService>();
+        services.AddScoped<PeakConquestLifecycleService>();
     }
 
     private static void AddQueries(IServiceCollection services)

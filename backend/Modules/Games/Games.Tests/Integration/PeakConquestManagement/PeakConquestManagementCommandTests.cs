@@ -190,6 +190,21 @@ public class PeakConquestManagementCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Deleting_a_published_conquest_is_rejected_and_it_stays_stored()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var published = PeakConquestSeed.Published;
+
+        var response = await client.DeleteAsync($"/api/games/peak-conquests/{published.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.PeakConquests.Single(conquest => conquest.Id == published.Id);
+        stored.Status.Should().Be(PeakConquestStatus.Published);
+        stored.Challenges.Should().Equal(published.Challenges);
+    }
+
+    [Fact]
     public async Task Deleting_an_unknown_conquest_is_rejected_and_nothing_is_deleted()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

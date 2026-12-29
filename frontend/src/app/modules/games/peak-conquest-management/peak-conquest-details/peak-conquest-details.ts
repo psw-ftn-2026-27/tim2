@@ -103,6 +103,8 @@ function toPeakChallengeFormModel(challenge: PeakChallengeDto): PeakChallengeFor
   };
 }
 
+type PeakConquestAction = 'delete' | 'publish' | 'retire' | 'archive';
+
 function isNotFound(failure: unknown): boolean {
   return failure instanceof HttpErrorResponse && failure.status === 404;
 }
@@ -173,8 +175,9 @@ export class PeakConquestDetails {
   protected readonly removingChallengeId = signal<string | null>(null);
   protected readonly challengesError = signal<string | null>(null);
 
-  protected readonly confirmingDelete = signal(false);
-  protected readonly deleteError = signal<string | null>(null);
+  // One signal for all actions on the conquest, so two of their confirmations are never open at once.
+  protected readonly confirmingAction = signal<PeakConquestAction | null>(null);
+  protected readonly actionError = signal<string | null>(null);
 
   protected startConquestEdit(conquest: PeakConquestDto): void {
     this.clearMessagesAndConfirmations();
@@ -295,25 +298,38 @@ export class PeakConquestDetails {
     }
   }
 
-  protected askToDelete(): void {
+  protected askToConfirm(action: PeakConquestAction): void {
     this.clearMessagesAndConfirmations();
-    this.confirmingDelete.set(true);
+    this.confirmingAction.set(action);
   }
 
-  protected cancelDelete(): void {
-    this.confirmingDelete.set(false);
+  protected cancelConfirm(): void {
+    this.confirmingAction.set(null);
   }
 
-  protected async deleteConquest(): Promise<void> {
+  protected async confirm(action: PeakConquestAction, conquest: PeakConquestDto): Promise<void> {
     this.pending.set(true);
     try {
-      await this.management.delete(this.id());
-      await this.router.navigate(['/games/peak-conquests']);
+      if (action === 'delete') {
+        await this.management.delete(this.id());
+        await this.router.navigate(['/games/peak-conquests']);
+        return;
+      }
+      if (action === 'publish') {
+        // Sent exactly as the server gave it: a Date keeps only milliseconds, so the server
+        // would think that the conquest was changed.
+        await this.management.publish(this.id(), { lastSeenChangeAt: conquest.lastChangedAt });
+      } else if (action === 'retire') {
+        await this.management.retire(this.id());
+      } else {
+        await this.management.archive(this.id());
+      }
+      this.conquest.reload();
     } catch (failure) {
-      this.deleteError.set(serverMessage(failure, 'Could not delete the peak conquest.'));
-      this.confirmingDelete.set(false);
+      this.actionError.set(serverMessage(failure, `Could not ${action} the peak conquest.`));
       this.conquest.reload();
     } finally {
+      this.confirmingAction.set(null);
       this.pending.set(false);
     }
   }
@@ -325,8 +341,8 @@ export class PeakConquestDetails {
   private clearMessagesAndConfirmations(): void {
     this.formError.set(null);
     this.challengesError.set(null);
-    this.deleteError.set(null);
+    this.actionError.set(null);
     this.removingChallengeId.set(null);
-    this.confirmingDelete.set(false);
+    this.confirmingAction.set(null);
   }
 }

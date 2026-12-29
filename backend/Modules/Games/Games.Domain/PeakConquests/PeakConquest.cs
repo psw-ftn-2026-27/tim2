@@ -9,6 +9,7 @@ public sealed class PeakConquest : AggregateRoot
     private const int MinimumNameLength = 3;
     private const int MaximumNameLength = 60;
     private const int MaximumDescriptionLength = 1000;
+    private const int MinimumChallengesToPublish = 3;
 
     private readonly List<PeakChallenge> _challenges = [];
 
@@ -112,6 +113,59 @@ public sealed class PeakConquest : AggregateRoot
         if (Status != PeakConquestStatus.Draft && Status != PeakConquestStatus.Archived)
         {
             throw new DomainException("Only a draft or archived peak conquest can be deleted.");
+        }
+    }
+
+    // lastSeenChangeAt is the LastChangedAt the administrator saw. If it differs, the conquest was changed since then,
+    // and the administrator would publish content they have not seen.
+    public void Publish(DateTime lastSeenChangeAt)
+    {
+        EnsureStatusIs(PeakConquestStatus.Draft);
+        if (lastSeenChangeAt != LastChangedAt)
+        {
+            throw new DomainException("The peak conquest was changed since you loaded it. Check the new data and publish it again.");
+        }
+
+        var problems = new List<string>();
+        if (_challenges.Count < MinimumChallengesToPublish)
+        {
+            problems.Add($"It needs at least {MinimumChallengesToPublish} challenges.");
+        }
+        var numbersWithoutLocation = Challenges
+            .Where(challenge => challenge.Content.Location is null)
+            .Select(challenge => challenge.Number)
+            .ToList();
+        if (numbersWithoutLocation.Count > 0)
+        {
+            problems.Add($"Challenges without a location: {string.Join(", ", numbersWithoutLocation)}.");
+        }
+        if (problems.Count > 0)
+        {
+            throw new DomainException($"The peak conquest cannot be published. {string.Join(" ", problems)}");
+        }
+
+        Status = PeakConquestStatus.Published;
+    }
+
+    public void Retire()
+    {
+        EnsureStatusIs(PeakConquestStatus.Published);
+
+        Status = PeakConquestStatus.Retired;
+    }
+
+    public void Archive()
+    {
+        EnsureStatusIs(PeakConquestStatus.Retired);
+
+        Status = PeakConquestStatus.Archived;
+    }
+
+    private void EnsureStatusIs(PeakConquestStatus requiredStatus)
+    {
+        if (Status != requiredStatus)
+        {
+            throw new DomainException($"This action is not allowed for a peak conquest in the {Status} state.");
         }
     }
 

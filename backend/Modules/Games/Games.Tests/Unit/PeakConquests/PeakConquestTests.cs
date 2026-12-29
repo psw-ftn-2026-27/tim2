@@ -26,6 +26,28 @@ public class PeakConquestTests
         return conquest;
     }
 
+    // All of its challenges have a location, so only the state can reject an action on it.
+    private static PeakConquest CreateConquestIn(PeakConquestStatus status)
+    {
+        var conquest = CreateConquestWithThreeChallenges();
+        if (status == PeakConquestStatus.Draft)
+        {
+            return conquest;
+        }
+        conquest.Publish(CreatedAt);
+        if (status == PeakConquestStatus.Published)
+        {
+            return conquest;
+        }
+        conquest.Retire();
+        if (status == PeakConquestStatus.Retired)
+        {
+            return conquest;
+        }
+        conquest.Archive();
+        return conquest;
+    }
+
     private static void ShouldHoldInOrder(PeakConquest conquest, params PeakChallenge[] expected)
     {
         conquest.Challenges.Should().Equal(expected);
@@ -215,5 +237,171 @@ public class PeakConquestTests
 
         attempt.Should().Throw<DomainException>();
         conquest.LastChangedAt.Should().Be(CreatedAt);
+    }
+
+    [Fact]
+    public void Draft_with_three_challenges_that_all_have_a_location_is_published()
+    {
+        var conquest = CreateConquestIn(PeakConquestStatus.Draft);
+
+        conquest.Publish(CreatedAt);
+
+        conquest.Status.Should().Be(PeakConquestStatus.Published);
+    }
+
+    [Fact]
+    public void Draft_with_two_challenges_cannot_be_published_and_stays_a_draft()
+    {
+        var conquest = new PeakConquest(ValidName, ValidDescription, PeakConquestDifficulty.Medium, CreatedAt);
+        conquest.AddChallenge(ContentNamed("Prvi"), CreatedAt);
+        conquest.AddChallenge(ContentNamed("Drugi"), CreatedAt);
+
+        var publishing = () => conquest.Publish(CreatedAt);
+
+        publishing.Should().Throw<DomainException>();
+        conquest.Status.Should().Be(PeakConquestStatus.Draft);
+    }
+
+    [Fact]
+    public void Draft_with_a_challenge_without_a_location_cannot_be_published_and_stays_a_draft()
+    {
+        var conquest = new PeakConquest(ValidName, ValidDescription, PeakConquestDifficulty.Medium, CreatedAt);
+        conquest.AddChallenge(ContentNamed("Prvi"), CreatedAt);
+        conquest.AddChallenge(new SocialChallengeContent("Drugi", new TimeOnly(10, 0), TimeSpan.FromHours(2), 4, 150, 30, "Bravo!", null), CreatedAt);
+        conquest.AddChallenge(ContentNamed("Treći"), CreatedAt);
+
+        var publishing = () => conquest.Publish(CreatedAt);
+
+        publishing.Should().Throw<DomainException>();
+        conquest.Status.Should().Be(PeakConquestStatus.Draft);
+    }
+
+    [Fact]
+    public void Complete_draft_changed_since_the_administrator_saw_it_cannot_be_published_and_stays_a_draft()
+    {
+        var conquest = CreateConquestIn(PeakConquestStatus.Draft);
+        conquest.Update("Novi naziv", ValidDescription, PeakConquestDifficulty.Hard, Later);
+
+        var publishing = () => conquest.Publish(CreatedAt);
+
+        publishing.Should().Throw<DomainException>();
+        conquest.Status.Should().Be(PeakConquestStatus.Draft);
+    }
+
+    [Theory]
+    [InlineData(PeakConquestStatus.Published)]
+    [InlineData(PeakConquestStatus.Retired)]
+    [InlineData(PeakConquestStatus.Archived)]
+    public void Conquest_that_is_not_a_draft_cannot_be_published_and_keeps_its_state(PeakConquestStatus status)
+    {
+        var conquest = CreateConquestIn(status);
+
+        var publishing = () => conquest.Publish(CreatedAt);
+
+        publishing.Should().Throw<DomainException>();
+        conquest.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public void Published_conquest_is_retired()
+    {
+        var conquest = CreateConquestIn(PeakConquestStatus.Published);
+
+        conquest.Retire();
+
+        conquest.Status.Should().Be(PeakConquestStatus.Retired);
+    }
+
+    [Theory]
+    [InlineData(PeakConquestStatus.Draft)]
+    [InlineData(PeakConquestStatus.Retired)]
+    [InlineData(PeakConquestStatus.Archived)]
+    public void Conquest_that_is_not_published_cannot_be_retired_and_keeps_its_state(PeakConquestStatus status)
+    {
+        var conquest = CreateConquestIn(status);
+
+        var retiring = () => conquest.Retire();
+
+        retiring.Should().Throw<DomainException>();
+        conquest.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public void Retired_conquest_is_archived()
+    {
+        var conquest = CreateConquestIn(PeakConquestStatus.Retired);
+
+        conquest.Archive();
+
+        conquest.Status.Should().Be(PeakConquestStatus.Archived);
+    }
+
+    [Theory]
+    [InlineData(PeakConquestStatus.Draft)]
+    [InlineData(PeakConquestStatus.Published)]
+    [InlineData(PeakConquestStatus.Archived)]
+    public void Conquest_that_is_not_retired_cannot_be_archived_and_keeps_its_state(PeakConquestStatus status)
+    {
+        var conquest = CreateConquestIn(status);
+
+        var archiving = () => conquest.Archive();
+
+        archiving.Should().Throw<DomainException>();
+        conquest.Status.Should().Be(status);
+    }
+
+    // Every change that succeeds on a draft, in every other state.
+    public static TheoryData<PeakConquestStatus, Action<PeakConquest>> ChangesOutsideDraft
+    {
+        get
+        {
+            var data = new TheoryData<PeakConquestStatus, Action<PeakConquest>>();
+            foreach (Action<PeakConquest> change in SuccessfulChanges)
+            {
+                data.Add(PeakConquestStatus.Published, change);
+                data.Add(PeakConquestStatus.Retired, change);
+                data.Add(PeakConquestStatus.Archived, change);
+            }
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(ChangesOutsideDraft))]
+    public void Conquest_that_is_not_a_draft_rejects_every_change_and_stays_the_same(PeakConquestStatus status, Action<PeakConquest> change)
+    {
+        var conquest = CreateConquestIn(status);
+        var before = conquest.Challenges;
+        var contentsBefore = before.Select(challenge => challenge.Content).ToList();
+
+        var attempt = () => change(conquest);
+
+        attempt.Should().Throw<DomainException>();
+        conquest.Name.Should().Be(ValidName);
+        ShouldHoldInOrder(conquest, [.. before]);
+        conquest.Challenges.Select(challenge => challenge.Content).Should().Equal(contentsBefore);
+        conquest.LastChangedAt.Should().Be(CreatedAt);
+    }
+
+    [Theory]
+    [InlineData(PeakConquestStatus.Published)]
+    [InlineData(PeakConquestStatus.Retired)]
+    public void Published_or_retired_conquest_cannot_be_deleted(PeakConquestStatus status)
+    {
+        var conquest = CreateConquestIn(status);
+
+        var deletion = () => conquest.EnsureCanBeDeleted();
+
+        deletion.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Archived_conquest_can_be_deleted()
+    {
+        var conquest = CreateConquestIn(PeakConquestStatus.Archived);
+
+        var deletion = () => conquest.EnsureCanBeDeleted();
+
+        deletion.Should().NotThrow();
     }
 }

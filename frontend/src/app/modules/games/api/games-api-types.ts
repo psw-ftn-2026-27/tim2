@@ -314,6 +314,10 @@ export interface PeakConquestDto {
   challenges: PeakChallengeDto[];
 }
 
+export interface PublishPeakConquestDto {
+  lastSeenChangeAt: string;
+}
+
 export interface PeakChallengeContentDto {
   name: string;
   start: string;
