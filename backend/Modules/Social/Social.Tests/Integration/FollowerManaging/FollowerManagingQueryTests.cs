@@ -11,6 +11,9 @@ namespace Social.Tests.Integration.FollowerManaging;
 
 public class FollowerManagingQueryTests : BaseIntegrationTest
 {
+    // The made-up users of the seed are not in module Identity, so they have no email.
+    private const string UnknownUser = "Unknown user";
+
     public FollowerManagingQueryTests(SocialApiFactory factory) : base(factory) { }
 
     [Fact]
@@ -23,14 +26,38 @@ public class FollowerManagingQueryTests : BaseIntegrationTest
 
         followers!.Items.Should().ContainEquivalentOf(
             new FollowerDto(FollowRequestSeed.FollowedUser, FollowRelationshipState.Following,
-                FollowRequestSeed.FollowedUserAcceptedByExplorer.Id, null));
+                FollowRequestSeed.FollowedUserAcceptedByExplorer.Id, null) { Email = UnknownUser });
         followers.Items.Should().ContainEquivalentOf(
             new FollowerDto(FollowRequestSeed.PendingFollower, FollowRelationshipState.Pending,
                 FollowRequestSeed.PendingFollowerAcceptedByExplorer.Id,
-                FollowRequestSeed.ExplorerToPendingFollowerPending.Id));
+                FollowRequestSeed.ExplorerToPendingFollowerPending.Id) { Email = UnknownUser });
         followers.Items.Should().ContainEquivalentOf(
             new FollowerDto(FollowRequestSeed.NotFollowedFollower, FollowRelationshipState.Follow,
-                FollowRequestSeed.NotFollowedFollowerAcceptedByExplorer.Id, null));
+                FollowRequestSeed.NotFollowedFollowerAcceptedByExplorer.Id, null) { Email = UnknownUser });
+    }
+
+    [Fact]
+    public async Task Followers_are_shown_with_their_email()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var followers = await client.GetFromJsonAsync<PageResult<FollowerDto>>(
+            "/api/social/follow-requests/followers", JsonOptions);
+
+        followers!.Items.Should().Contain(follower =>
+            follower.UserId == WellKnownUsers.ThirdExplorer && follower.Email == "third-explorer@test.com");
+    }
+
+    [Fact]
+    public async Task Followed_users_are_shown_with_their_email()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var following = await client.GetFromJsonAsync<PageResult<FollowedUserDto>>(
+            "/api/social/follow-requests/following", JsonOptions);
+
+        following!.Items.Should().Contain(followed =>
+            followed.UserId == WellKnownUsers.Explorer && followed.Email == "explorer@test.com");
     }
 
     [Fact]
@@ -67,7 +94,7 @@ public class FollowerManagingQueryTests : BaseIntegrationTest
 
         followers!.Items.Should().ContainEquivalentOf(
             new FollowerDto(FollowRequestSeed.FormerlyFollowedUser, FollowRelationshipState.Follow,
-                FollowRequestSeed.FormerlyFollowedUserAcceptedByExplorer.Id, null));
+                FollowRequestSeed.FormerlyFollowedUserAcceptedByExplorer.Id, null) { Email = UnknownUser });
     }
 
     [Fact]
@@ -92,6 +119,6 @@ public class FollowerManagingQueryTests : BaseIntegrationTest
 
         followers!.Items.Should().ContainEquivalentOf(
             new FollowerDto(FollowRequestSeed.UnfollowedUser, FollowRelationshipState.Follow,
-                FollowRequestSeed.UnfollowedUserAcceptedByExplorer.Id, null));
+                FollowRequestSeed.UnfollowedUserAcceptedByExplorer.Id, null) { Email = UnknownUser });
     }
 }

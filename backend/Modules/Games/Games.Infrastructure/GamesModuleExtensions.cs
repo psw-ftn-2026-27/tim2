@@ -1,6 +1,7 @@
 ﻿using Games.Application;
 using Games.Application.ChallengeOverview;
 using Games.Application.Challenges;
+using Games.Application.ClubRegistration;
 using Games.Application.LocationChallengeAttempts;
 using Games.Application.LocationChallengeLifecycle;
 using Games.Application.LocationChallengeManagement;
@@ -8,8 +9,10 @@ using Games.Application.LocationChallenges;
 using Games.Application.LocationChallengeSolving;
 using Games.Application.NearbyChallenges;
 using Games.Application.PeakChallengeManagement;
+using Games.Application.PeakConquestBrowsing;
 using Games.Application.PeakConquestLifecycle;
 using Games.Application.PeakConquestManagement;
+using Games.Application.PeakConquestRegistrations;
 using Games.Application.PeakConquests;
 using Games.Application.PersonalGoals;
 using Games.Application.QuizAttempts;
@@ -34,6 +37,7 @@ using Games.Application.TreasureHunts;
 using Games.Application.TreasureHuntSolving;
 using Games.Application.XpHistory;
 using Games.Domain.LocationChallengeAttempts;
+using Games.Domain.PeakConquestRegistrations;
 using Games.Domain.PersonalGoals;
 using Games.Application.SocialChallengeSolving;
 using Games.Domain.QuizAttempts;
@@ -45,6 +49,7 @@ using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.Challenges;
 using Games.Infrastructure.Persistence.LocationChallengeAttempts;
 using Games.Infrastructure.Persistence.LocationChallenges;
+using Games.Infrastructure.Persistence.PeakConquestRegistrations;
 using Games.Infrastructure.Persistence.PeakConquests;
 using Games.Infrastructure.Persistence.PersonalGoals;
 using Games.Infrastructure.Persistence.QuizAttempts;
@@ -91,6 +96,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ITreasureHuntBadgeRepository, TreasureHuntBadgeRepository>();
         services.AddScoped<ITraitorGameRepository, TraitorGameRepository>();
         services.AddScoped<IPeakConquestRepository, PeakConquestRepository>();
+        services.AddScoped<IPeakConquestRegistrationRepository, PeakConquestRegistrationRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<GamesDbContext>());
         services.AddScoped<IQuizReadRepository, QuizReadRepository>();
         services.AddScoped<ILocationChallengeReadRepository, LocationChallengeReadRepository>();
@@ -108,6 +114,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ITreasureHuntBadgeReadRepository, TreasureHuntBadgeReadRepository>();
         services.AddScoped<ITraitorGameReadRepository, TraitorGameReadRepository>();
         services.AddScoped<IPeakConquestReadRepository, PeakConquestReadRepository>();
+        services.AddScoped<IPeakConquestRegistrationReadRepository, PeakConquestRegistrationReadRepository>();
     }
 
     private static void AddServices(IServiceCollection services)
@@ -124,6 +131,8 @@ public static class GamesModuleExtensions
         services.AddScoped<GoalStatisticsCalculator>();
         services.AddScoped<TraitorGameOrganizer>();
         services.AddScoped<TraitorTaskSolver>();
+        services.AddScoped<PeakConquestRegistrar>();
+        services.AddScoped<PeakConquestRemover>();
         services.AddScoped<SocialChallengeManagementService>();
         services.AddScoped<SocialChallengeLifecycleService>();
         services.AddScoped<QuizManagementService>();
@@ -143,6 +152,7 @@ public static class GamesModuleExtensions
         services.AddScoped<PeakConquestManagementService>();
         services.AddScoped<PeakChallengeManagementService>();
         services.AddScoped<PeakConquestLifecycleService>();
+        services.AddScoped<ClubRegistrationService>();
     }
 
     private static void AddQueries(IServiceCollection services)
@@ -165,5 +175,7 @@ public static class GamesModuleExtensions
         services.AddScoped<TraitorTaskSolvingQueries>();
         services.AddScoped<TraitorGameVotingQueries>();
         services.AddScoped<PeakConquestManagementQueries>();
+        services.AddScoped<PeakConquestBrowsingQueries>();
+        services.AddScoped<ClubRegistrationQueries>();
     }
 }

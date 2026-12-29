@@ -1,0 +1,102 @@
+<div class="stack">
+  <p><a routerLink="/games/play/peak-conquest-registrations">Back to my club registrations</a></p>
+
+  @if (auth.isLoggedIn()) {
+    <!-- Asked first, so the registration and the message stay on screen while it reloads. -->
+    @if (registration.hasValue()) {
+      @if (registration.value(); as current) {
+        <header class="page-header">
+          <h1>{{ current.conquestName }}</h1>
+          <span class="badge" [class.badge--muted]="current.state !== 'Active'">
+            {{ current.state }}
+          </span>
+        </header>
+
+        <p>Club: {{ current.clubName }}</p>
+        <p>Registered: {{ formatDate(current.registeredAt) }}</p>
+
+        <section class="card stack">
+          <h2>Participants ({{ current.participants.length }})</h2>
+
+          @if (current.hasTooFewMembers) {
+            <p class="error">
+              {{ memberCount(current) }} of the required {{ current.minimumTeamSize }} participants are
+              members of the club. That is not enough for the most demanding challenge.
+            </p>
+          }
+
+          <ul>
+            @for (participant of current.participants; track participant.userId) {
+              <li>
+                {{ participant.email }}
+                @if (!participant.isMember) {
+                  <span class="badge badge--muted">No longer a member</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+
+        @if (withdrawError()) {
+          <p class="error">{{ withdrawError() }}</p>
+        }
+
+        @if (current.state === 'Active') {
+          @if (confirmingWithdraw()) {
+            @if (current.conquestStatus === 'Published') {
+              <p>
+                Withdrawing ends this registration and cannot be undone. The club can register again
+                only while the peak conquest is published, and it then starts from the first challenge.
+              </p>
+            } @else {
+              <p>
+                Withdrawing cannot be undone. This peak conquest is retired, so the club will not be
+                able to register for it again.
+              </p>
+            }
+            <div class="row">
+              <button
+                class="button button--danger"
+                type="button"
+                [disabled]="busy()"
+                (click)="withdraw(current)"
+              >
+                Confirm withdraw
+              </button>
+              <button class="button" type="button" [disabled]="busy()" (click)="cancelWithdraw()">
+                Cancel
+              </button>
+            </div>
+          } @else {
+            <div class="row">
+              <button
+                class="button button--danger"
+                type="button"
+                [disabled]="busy()"
+                (click)="askToWithdraw()"
+              >
+                Withdraw
+              </button>
+            </div>
+          }
+        } @else if (current.state === 'Withdrawn' && current.conquestStatus === 'Published') {
+          <p>
+            <a [routerLink]="['/games/play/peak-conquests', current.conquestId]">See the peak conquest</a>
+          </p>
+        }
+      }
+    } @else if (notFound()) {
+      <p class="error">Registration not found.</p>
+      <p><a routerLink="/games/play/peak-conquest-registrations">See my club registrations</a></p>
+    } @else if (registration.error()) {
+      <p class="error">Could not load the registration. Log in as an explorer and try again.</p>
+    } @else {
+      <p>Loading the registration...</p>
+    }
+  } @else {
+    <header class="page-header">
+      <h1>Club registration</h1>
+    </header>
+    <app-login-required />
+  }
+</div>

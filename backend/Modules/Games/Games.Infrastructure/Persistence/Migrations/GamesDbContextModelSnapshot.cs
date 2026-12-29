@@ -92,6 +92,39 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("LocationChallenges", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.PeakConquestRegistrations.PeakConquestRegistration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConquestId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<List<Guid>>("ParticipantIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<DateTime>("RegisteredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConquestId", "ClubId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Active'");
+
+                    b.ToTable("PeakConquestRegistrations", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.PeakConquests.PeakChallenge", b =>
                 {
                     b.Property<Guid>("Id")

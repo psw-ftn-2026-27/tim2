@@ -17,9 +17,8 @@ public class FollowRequestSendingCommandTests : BaseIntegrationTest
     [Fact]
     public async Task Sent_request_is_stored_as_pending()
     {
-        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
-        var receiverId = Guid.NewGuid();
-        var request = new SendFollowRequestDto(receiverId);
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var request = new SendFollowRequestDto(WellKnownUsers.ThirdExplorer);
         using var arrangeContext = Factory.CreateContext<SocialDbContext>();
         var requestCountBefore = arrangeContext.FollowRequests.Count();
 
@@ -28,9 +27,25 @@ public class FollowRequestSendingCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<SocialDbContext>();
         assertContext.FollowRequests.Count().Should().Be(requestCountBefore + 1);
-        var stored = assertContext.FollowRequests.Single(followRequest => followRequest.ReceiverId == receiverId);
-        stored.SenderId.Should().Be(WellKnownUsers.Explorer);
+        var stored = assertContext.FollowRequests.Single(followRequest =>
+            followRequest.SenderId == WellKnownUsers.SecondExplorer &&
+            followRequest.ReceiverId == WellKnownUsers.ThirdExplorer);
         stored.Status.Should().Be(FollowRequestStatus.Pending);
+    }
+
+    [Fact]
+    public async Task Request_to_a_user_who_does_not_exist_is_not_found_and_nothing_is_stored()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var request = new SendFollowRequestDto(Guid.NewGuid());
+        using var arrangeContext = Factory.CreateContext<SocialDbContext>();
+        var requestCountBefore = arrangeContext.FollowRequests.Count();
+
+        var response = await client.PostAsJsonAsync("/api/social/follow-requests", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<SocialDbContext>();
+        assertContext.FollowRequests.Count().Should().Be(requestCountBefore);
     }
 
     [Fact]

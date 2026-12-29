@@ -1,0 +1,47 @@
+using Games.Application.PeakConquestRegistrations;
+using Games.Domain.PeakConquestRegistrations;
+using Microsoft.EntityFrameworkCore;
+
+namespace Games.Infrastructure.Persistence.PeakConquestRegistrations;
+
+internal sealed class PeakConquestRegistrationRepository : IPeakConquestRegistrationRepository
+{
+    private readonly GamesDbContext _dbContext;
+
+    public PeakConquestRegistrationRepository(GamesDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public Task<PeakConquestRegistration?> GetByIdAsync(Guid id)
+    {
+        return _dbContext.PeakConquestRegistrations.FirstOrDefaultAsync(registration => registration.Id == id);
+    }
+
+    public Task<List<PeakConquestRegistration>> GetByIdsAsync(List<Guid> ids)
+    {
+        return _dbContext.PeakConquestRegistrations
+            .Where(registration => ids.Contains(registration.Id))
+            .ToListAsync();
+    }
+
+    // Looks only at Status, like the unique index. Both callers need it for a published conquest, where that is
+    // enough; for any other conquest, IsActive tells whether the registration still lasts.
+    public Task<PeakConquestRegistration?> GetActiveAsync(Guid conquestId, Guid clubId)
+    {
+        return _dbContext.PeakConquestRegistrations.FirstOrDefaultAsync(registration =>
+            registration.ConquestId == conquestId
+            && registration.ClubId == clubId
+            && registration.Status == PeakConquestRegistrationStatus.Active);
+    }
+
+    public Task<bool> ExistsForConquestAsync(Guid conquestId)
+    {
+        return _dbContext.PeakConquestRegistrations.AnyAsync(registration => registration.ConquestId == conquestId);
+    }
+
+    public void Add(PeakConquestRegistration registration)
+    {
+        _dbContext.PeakConquestRegistrations.Add(registration);
+    }
+}

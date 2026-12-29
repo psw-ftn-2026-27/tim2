@@ -18,6 +18,11 @@ internal sealed class PeakConquestRepository : IPeakConquestRepository
         return _dbContext.PeakConquests.FirstOrDefaultAsync(conquest => conquest.Id == id);
     }
 
+    public Task<PeakConquest?> GetPublishedByIdAsync(Guid id)
+    {
+        return _dbContext.PeakConquests.FirstOrDefaultAsync(conquest => conquest.Id == id && conquest.Status == PeakConquestStatus.Published);
+    }
+
     public void Add(PeakConquest conquest)
     {
         _dbContext.PeakConquests.Add(conquest);

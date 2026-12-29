@@ -73,6 +73,16 @@ internal sealed class IdentityApi : IIdentityApi
             .ToListAsync();
     }
 
+    public Task<List<ExplorerSummary>> SearchExplorersByEmailAsync(string emailPart)
+    {
+        var normalizedPart = emailPart.Trim().ToUpperInvariant();
+
+        return Explorers()
+            .Where(user => user.NormalizedEmail!.Contains(normalizedPart))
+            .Select(user => new ExplorerSummary(user.Id, user.Email!))
+            .ToListAsync();
+    }
+
     private IQueryable<ApplicationUser> Explorers()
     {
         return from user in _dbContext.Users
