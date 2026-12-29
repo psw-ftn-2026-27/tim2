@@ -395,6 +395,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("LastTaskAnsweredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("LastVotedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("OfferEndsAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -414,6 +417,9 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("TraitorId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("VotingStartedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<uint>("xmin")
                         .IsConcurrencyToken()
@@ -965,6 +971,24 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TraitorGameId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.OwnsOne("Games.Domain.TraitorGames.TraitorVote", "Vote", b1 =>
+                        {
+                            b1.Property<Guid>("TraitorGamePlayerId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("VotedForPlayerId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("TraitorGamePlayerId");
+
+                            b1.ToTable("TraitorGamePlayers", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TraitorGamePlayerId");
+                        });
+
+                    b.Navigation("Vote");
                 });
 
             modelBuilder.Entity("Games.Domain.TraitorGames.TraitorTask", b =>
