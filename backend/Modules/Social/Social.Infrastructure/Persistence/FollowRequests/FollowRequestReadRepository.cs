@@ -31,6 +31,23 @@ internal sealed class FollowRequestReadRepository : IFollowRequestReadRepository
         return ToRelationship(isFollowing, pendingRequestId);
     }
 
+    public async Task<Dictionary<Guid, FollowRelationshipDto>> GetRelationshipsAsync(Guid userId, List<Guid> otherUserIds)
+    {
+        var sentRequests = await _dbContext.FollowRequests
+            .Where(request => request.SenderId == userId && otherUserIds.Contains(request.ReceiverId))
+            .Select(request => new SentRow(request.ReceiverId, request.Id, request.Status))
+            .ToListAsync();
+
+        return otherUserIds.ToDictionary(
+            otherUserId => otherUserId,
+            otherUserId => ToRelationship(
+                sentRequests.Any(sent => sent.ReceiverId == otherUserId && sent.Status == FollowRequestStatus.Accepted),
+                sentRequests
+                    .Where(sent => sent.ReceiverId == otherUserId && sent.Status == FollowRequestStatus.Pending)
+                    .Select(sent => (Guid?)sent.RequestId)
+                    .FirstOrDefault()));
+    }
+
     public Task<List<SentFollowRequestDto>> GetSentAsync(Guid senderId)
     {
         return _dbContext.FollowRequests
@@ -125,4 +142,6 @@ internal sealed class FollowRequestReadRepository : IFollowRequestReadRepository
     }
 
     private sealed record FollowerRow(Guid FollowerId, Guid FollowRequestId, bool IsFollowedBack, Guid? PendingRequestId);
+
+    private sealed record SentRow(Guid ReceiverId, Guid RequestId, FollowRequestStatus Status);
 }

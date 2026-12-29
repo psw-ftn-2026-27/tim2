@@ -29,6 +29,8 @@ internal static class FollowRequestSeed
     public static readonly FollowRequest ExplorerRejectedByUnfollowedUser;
     public static readonly FollowRequest ExplorerUnfollowedUnfollowedUser;
     public static readonly FollowRequest UnfollowedUserAcceptedByExplorer;
+    public static readonly FollowRequest ThirdExplorerAcceptedByExplorer;
+    public static readonly FollowRequest FollowedUserAcceptedByThirdExplorer;
 
     static FollowRequestSeed()
     {
@@ -94,6 +96,14 @@ internal static class FollowRequestSeed
         UnfollowedUserAcceptedByExplorer = new(UnfollowedUser, WellKnownUsers.Explorer,
             new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc));
         UnfollowedUserAcceptedByExplorer.Accept(WellKnownUsers.Explorer);
+
+        ThirdExplorerAcceptedByExplorer = new(WellKnownUsers.ThirdExplorer, WellKnownUsers.Explorer,
+            new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc));
+        ThirdExplorerAcceptedByExplorer.Accept(WellKnownUsers.Explorer);
+
+        FollowedUserAcceptedByThirdExplorer = new(FollowedUser, WellKnownUsers.ThirdExplorer,
+            new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc));
+        FollowedUserAcceptedByThirdExplorer.Accept(WellKnownUsers.ThirdExplorer);
     }
 
     public static FollowRequest[] All =>
@@ -113,6 +123,8 @@ internal static class FollowRequestSeed
         FormerlyFollowedUserAcceptedByExplorer,
         ExplorerRejectedByUnfollowedUser,
         ExplorerUnfollowedUnfollowedUser,
-        UnfollowedUserAcceptedByExplorer
+        UnfollowedUserAcceptedByExplorer,
+        ThirdExplorerAcceptedByExplorer,
+        FollowedUserAcceptedByThirdExplorer
     ];
 }
