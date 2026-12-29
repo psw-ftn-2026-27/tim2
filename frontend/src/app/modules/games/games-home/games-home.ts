@@ -20,6 +20,7 @@ import { LoginRequired } from '../../../core/auth/login-required/login-required'
       @if (isAdministrator()) {
         <p><a routerLink="/games/challenges">Challenges</a></p>
         <p><a routerLink="/games/treasure-hunts">Treasure hunts</a></p>
+        <p><a routerLink="/games/peak-conquests">Peak conquests</a></p>
       }
 
       @if (!auth.isLoggedIn()) {

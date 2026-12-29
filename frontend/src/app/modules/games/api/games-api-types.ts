@@ -265,6 +265,70 @@ export interface TreasureHuntSummaryDto {
   challengeCount: number;
 }
 
+export type PeakConquestDifficulty = 'Easy' | 'Medium' | 'Hard';
+
+export type PeakConquestStatus = 'Draft' | 'Published' | 'Retired' | 'Archived';
+
+export interface CreatePeakConquestDto {
+  name: string;
+  description: string;
+  difficulty: PeakConquestDifficulty;
+}
+
+export interface UpdatePeakConquestDto {
+  name: string;
+  description: string;
+  difficulty: PeakConquestDifficulty;
+}
+
+export interface PeakConquestSummaryDto {
+  id: string;
+  name: string;
+  difficulty: PeakConquestDifficulty;
+  status: PeakConquestStatus;
+  challengeCount: number;
+  challengeWithoutLocationCount: number;
+}
+
+export interface PeakChallengeDto {
+  id: string;
+  number: number;
+  name: string;
+  start: string;
+  duration: string;
+  end: string;
+  requiredParticipants: number;
+  rangeInMeters: number;
+  xp: number;
+  completionMessage: string;
+  location: LocationDto | null;
+}
+
+export interface PeakConquestDto {
+  id: string;
+  name: string;
+  description: string;
+  difficulty: PeakConquestDifficulty;
+  status: PeakConquestStatus;
+  lastChangedAt: string;
+  challenges: PeakChallengeDto[];
+}
+
+export interface PublishPeakConquestDto {
+  lastSeenChangeAt: string;
+}
+
+export interface PeakChallengeContentDto {
+  name: string;
+  start: string;
+  duration: string;
+  requiredParticipants: number;
+  rangeInMeters: number;
+  xp: number;
+  completionMessage: string;
+  location: LocationDto | null;
+}
+
 export type TreasureHuntProgressPhase = 'NotStarted' | 'InProgress' | 'Completed' | 'Expired';
 
 export type TreasureHuntStepState = 'Solved' | 'Active' | 'Locked';

@@ -1,0 +1,55 @@
+<div class="stack">
+  <header class="page-header">
+    <h1>Peak conquests</h1>
+    <a class="button button--primary" routerLink="/games/peak-conquests/create">+ Peak conquest</a>
+  </header>
+
+  @if (conquests.isLoading()) {
+    <p>Loading peak conquests...</p>
+  } @else if (conquests.error()) {
+    <p class="error">Could not load the peak conquests. Log in as an administrator and try again.</p>
+  } @else {
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Difficulty</th>
+          <th scope="col">Status</th>
+          <th scope="col">Challenges</th>
+          <th scope="col">Without location</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (conquest of conquests.value()?.items ?? []; track conquest.id) {
+          <tr>
+            <td>
+              <a [routerLink]="['/games/peak-conquests', conquest.id]">{{ conquest.name }}</a>
+            </td>
+            <td>{{ conquest.difficulty }}</td>
+            <td>
+              <span class="badge" [class.badge--muted]="conquest.status !== 'Published'">
+                {{ conquest.status }}
+              </span>
+            </td>
+            <td>{{ conquest.challengeCount }}</td>
+            <td>{{ conquest.challengeWithoutLocationCount }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5">There are no peak conquests yet.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <p class="paging">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+        Previous
+      </button>
+      <span class="meta">Page {{ page() }}</span>
+      <button class="button" type="button" [disabled]="!hasNextPage()" (click)="nextPage()">
+        Next
+      </button>
+    </p>
+  }
+</div>

@@ -92,6 +92,64 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("LocationChallenges", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.PeakConquests.PeakChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PeakConquestId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PeakConquestId");
+
+                    b.ToTable("PeakChallenges", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.PeakConquests.PeakConquest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Difficulty")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("LastChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PeakConquests", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.PersonalGoals.PersonalGoal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -561,6 +619,93 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Games.Domain.PeakConquests.PeakChallenge", b =>
+                {
+                    b.HasOne("Games.Domain.PeakConquests.PeakConquest", null)
+                        .WithMany("Challenges")
+                        .HasForeignKey("PeakConquestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("Games.Domain.SocialChallengeContents.SocialChallengeContent", "Content", b1 =>
+                        {
+                            b1.Property<Guid>("PeakChallengeId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("CompletionMessage")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)");
+
+                            b1.Property<int>("RangeInMeters")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("RequiredParticipants")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("Xp")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("PeakChallengeId");
+
+                            b1.ToTable("PeakChallenges", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PeakChallengeId");
+
+                            b1.OwnsOne("Games.Domain.Locations.Location", "Location", b2 =>
+                                {
+                                    b2.Property<Guid>("SocialChallengeContentPeakChallengeId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<double>("Latitude")
+                                        .HasColumnType("double precision");
+
+                                    b2.Property<double>("Longitude")
+                                        .HasColumnType("double precision");
+
+                                    b2.HasKey("SocialChallengeContentPeakChallengeId");
+
+                                    b2.ToTable("PeakChallenges", "games");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("SocialChallengeContentPeakChallengeId");
+                                });
+
+                            b1.OwnsOne("Games.Domain.TimeWindows.TimeWindow", "Window", b2 =>
+                                {
+                                    b2.Property<Guid>("SocialChallengeContentPeakChallengeId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<TimeSpan>("Duration")
+                                        .HasColumnType("interval");
+
+                                    b2.Property<TimeOnly>("Start")
+                                        .HasColumnType("time without time zone");
+
+                                    b2.HasKey("SocialChallengeContentPeakChallengeId");
+
+                                    b2.ToTable("PeakChallenges", "games");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("SocialChallengeContentPeakChallengeId");
+                                });
+
+                            b1.Navigation("Location");
+
+                            b1.Navigation("Window")
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Content")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Games.Domain.QuizAttempts.QuizAttempt", b =>
                 {
                     b.OwnsMany("Games.Domain.QuizAttempts.QuizAnswer", "Answers", b1 =>
@@ -712,7 +857,7 @@ namespace Games.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("SocialChallengeId");
                         });
 
-                    b.OwnsOne("Games.Domain.SocialChallenges.TimeWindow", "Window", b1 =>
+                    b.OwnsOne("Games.Domain.TimeWindows.TimeWindow", "Window", b1 =>
                         {
                             b1.Property<Guid>("SocialChallengeId")
                                 .HasColumnType("uuid");
@@ -1138,6 +1283,11 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Quiz")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.PeakConquests.PeakConquest", b =>
+                {
+                    b.Navigation("Challenges");
                 });
 
             modelBuilder.Entity("Games.Domain.SocialChallengeRuns.SocialChallengeRun", b =>

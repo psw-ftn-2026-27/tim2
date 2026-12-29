@@ -7,6 +7,10 @@ using Games.Application.LocationChallengeManagement;
 using Games.Application.LocationChallenges;
 using Games.Application.LocationChallengeSolving;
 using Games.Application.NearbyChallenges;
+using Games.Application.PeakChallengeManagement;
+using Games.Application.PeakConquestLifecycle;
+using Games.Application.PeakConquestManagement;
+using Games.Application.PeakConquests;
 using Games.Application.PersonalGoals;
 using Games.Application.QuizAttempts;
 using Games.Application.QuizLifecycle;
@@ -39,6 +43,7 @@ using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.Challenges;
 using Games.Infrastructure.Persistence.LocationChallengeAttempts;
 using Games.Infrastructure.Persistence.LocationChallenges;
+using Games.Infrastructure.Persistence.PeakConquests;
 using Games.Infrastructure.Persistence.PersonalGoals;
 using Games.Infrastructure.Persistence.QuizAttempts;
 using Games.Infrastructure.Persistence.Quizzes;
@@ -83,6 +88,7 @@ public static class GamesModuleExtensions
         services.AddScoped<IPersonalGoalRepository, PersonalGoalRepository>();
         services.AddScoped<ITreasureHuntBadgeRepository, TreasureHuntBadgeRepository>();
         services.AddScoped<ITraitorGameRepository, TraitorGameRepository>();
+        services.AddScoped<IPeakConquestRepository, PeakConquestRepository>();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<GamesDbContext>());
         services.AddScoped<IQuizReadRepository, QuizReadRepository>();
         services.AddScoped<ILocationChallengeReadRepository, LocationChallengeReadRepository>();
@@ -99,6 +105,7 @@ public static class GamesModuleExtensions
         services.AddScoped<ITreasureHuntAttemptReadRepository, TreasureHuntAttemptReadRepository>();
         services.AddScoped<ITreasureHuntBadgeReadRepository, TreasureHuntBadgeReadRepository>();
         services.AddScoped<ITraitorGameReadRepository, TraitorGameReadRepository>();
+        services.AddScoped<IPeakConquestReadRepository, PeakConquestReadRepository>();
     }
 
     private static void AddServices(IServiceCollection services)
@@ -128,6 +135,9 @@ public static class GamesModuleExtensions
         services.AddScoped<TreasureHuntSolvingService>();
         services.AddScoped<PersonalGoalsService>();
         services.AddScoped<TraitorGamePlayingService>();
+        services.AddScoped<PeakConquestManagementService>();
+        services.AddScoped<PeakChallengeManagementService>();
+        services.AddScoped<PeakConquestLifecycleService>();
     }
 
     private static void AddQueries(IServiceCollection services)
@@ -147,5 +157,6 @@ public static class GamesModuleExtensions
         services.AddScoped<PersonalGoalsQueries>();
         services.AddScoped<TreasureHuntBadgesQueries>();
         services.AddScoped<TraitorGamePlayingQueries>();
+        services.AddScoped<PeakConquestManagementQueries>();
     }
 }
