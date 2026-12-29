@@ -68,6 +68,22 @@ public class TraitorGamePlayingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Game_view_holds_the_state_and_the_distance_of_each_task_and_whether_the_task_phase_lasts()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var game = await client.GetFromJsonAsync<TraitorGameDto>($"/api/games/traitor-games/{TraitorGameSeed.SynagogueEveningGameInProgressWithSecondExplorer.Id}", JsonOptions);
+
+        game!.IsInTaskPhase.Should().BeTrue();
+        var answered = game.Tasks.Single(task => task.QuizId == QuizSeed.RetiredSynagogueGarden.Id);
+        answered.IsCorrect.Should().BeTrue();
+        answered.Name.Should().Be(QuizSeed.RetiredSynagogueGarden.Name);
+        var unanswered = game.Tasks.Single(task => task.QuizId == QuizSeed.PublishedSynagogue.Id);
+        unanswered.IsCorrect.Should().BeNull();
+        unanswered.MetersToRange.Should().BePositive();
+    }
+
+    [Fact]
     public async Task Quiz_retired_after_the_game_started_stays_a_task_with_its_location()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");

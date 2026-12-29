@@ -54,5 +54,8 @@ internal static class TraitorGameConfiguration
     {
         builder.ToTable("TraitorTasks");
         builder.Property(task => task.Id).ValueGeneratedNever();
+
+        // Empty until the player answers, so its columns are nullable.
+        builder.OwnsOne(task => task.Answer);
     }
 }

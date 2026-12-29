@@ -1,6 +1,9 @@
+using Games.Application.QuizLocations;
 using Games.Application.TraitorGames;
+using Games.Domain.Locations;
 using Games.Domain.TraitorGames;
 using Identity.Contracts;
+using Positions.Contracts;
 using Shared.Domain.Exceptions;
 
 namespace Games.Application.TraitorGamePlaying;
@@ -9,12 +12,20 @@ namespace Games.Application.TraitorGamePlaying;
 public sealed class TraitorGamePlayingQueries
 {
     private readonly ITraitorGameReadRepository _gameReadRepository;
+    private readonly ITraitorGameRepository _gameRepository;
     private readonly IIdentityApi _identityApi;
+    private readonly IPositionsApi _positionsApi;
 
-    public TraitorGamePlayingQueries(ITraitorGameReadRepository gameReadRepository, IIdentityApi identityApi)
+    public TraitorGamePlayingQueries(
+        ITraitorGameReadRepository gameReadRepository,
+        ITraitorGameRepository gameRepository,
+        IIdentityApi identityApi,
+        IPositionsApi positionsApi)
     {
         _gameReadRepository = gameReadRepository;
+        _gameRepository = gameRepository;
         _identityApi = identityApi;
+        _positionsApi = positionsApi;
     }
 
     // Returns nothing when the player has no offer on the challenge or declined the latest one.
@@ -50,7 +61,24 @@ public sealed class TraitorGamePlayingQueries
         }
 
         var names = await GetNamesAsync(game.Players);
-        return new TraitorGameDto(game.GameId, game.IsTraitor, game.Tasks, AcceptedNames(game.Players, names), game.TasksEndAt);
+        var position = await _positionsApi.GetPositionAsync(playerId);
+        var playerLocation = position is null ? null : new Location(position.Latitude, position.Longitude);
+        var tasks = game.Tasks.Select(task => task with { MetersToRange = MetersToRange(playerLocation, task.Location) }).ToList();
+        // Whether the task phase lasts is the game's own rule, so the game answers it.
+        var isInTaskPhase = (await _gameRepository.GetByIdAsync(gameId))!.IsInTaskPhase(DateTime.UtcNow);
+        return new TraitorGameDto(game.GameId, game.IsTraitor, tasks, AcceptedNames(game.Players, names), game.TasksEndAt, isInTaskPhase);
+    }
+
+    // How much closer the player must come to the quiz of a task, rounded up so that 0 means within its range.
+    private static int? MetersToRange(Location? playerLocation, QuizLocationDto? quizLocation)
+    {
+        if (playerLocation is null || quizLocation is null)
+        {
+            return null;
+        }
+
+        var distance = playerLocation.DistanceInMetersTo(new Location(quizLocation.Latitude, quizLocation.Longitude));
+        return (int)Math.Ceiling(Math.Max(0, distance - quizLocation.RangeInMeters));
     }
 
     // Identity offers one explorer per call, so each player of the offer costs one call.

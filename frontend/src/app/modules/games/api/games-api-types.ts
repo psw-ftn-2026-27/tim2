@@ -431,7 +431,10 @@ export interface TraitorOfferDto {
 
 export interface TraitorTaskDto {
   quizId: string;
+  name: string | null;
   location: QuizLocationDto | null;
+  isCorrect: boolean | null;
+  metersToRange: number | null;
 }
 
 export interface TraitorGameDto {
@@ -440,4 +443,14 @@ export interface TraitorGameDto {
   tasks: TraitorTaskDto[];
   players: string[];
   tasksEndAt: string;
+  isInTaskPhase: boolean;
+}
+
+export interface AnswerTraitorTaskDto {
+  optionIndex: number;
+}
+
+export interface TraitorTaskQuestionDto {
+  text: string;
+  options: string[];
 }

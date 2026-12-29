@@ -24,6 +24,9 @@ public sealed class TraitorGame : AggregateRoot
     // Every answer changes the game's own row, so the concurrency token of that row makes the second of two
     // simultaneous answers fail, and the next answer sees the first one.
     public DateTime? LastAnsweredAt { get; private set; }
+    // The same for the answers to tasks, which change only a task's row. It is never returned to the players,
+    // so they cannot see when someone else answered.
+    public DateTime? LastTaskAnsweredAt { get; private set; }
     public TraitorGameSettings Settings { get; private set; }
     public IReadOnlyList<TraitorGamePlayer> Players => _players;
 
@@ -142,6 +145,27 @@ public sealed class TraitorGame : AggregateRoot
         };
     }
 
+    // Tasks are opened and answered only while the game is in progress and its task phase has not ended.
+    public bool IsInTaskPhase(DateTime now)
+    {
+        return Status == TraitorGameStatus.InProgress && now < TasksEndAt;
+    }
+
+    // Returns the index of the task's question and changes nothing, so opening the task again gives the same question.
+    // The game checks only the phase and that the player plays; the rules of the task itself live in the player and the task.
+    public int OpenTask(Guid playerId, Guid quizId, DateTime now)
+    {
+        return GetPlayerInTaskPhase(playerId, now).OpenTask(quizId);
+    }
+
+    // Called only by TraitorTaskSolver, which checks the range and decides whether the answer is correct.
+    // The traitor's answers are recorded the same way, since nothing here reads TraitorId.
+    public void AnswerTask(Guid playerId, Guid quizId, int optionIndex, bool isCorrect, DateTime now)
+    {
+        GetPlayerInTaskPhase(playerId, now).AnswerTask(quizId, new TraitorTaskAnswer(optionIndex, isCorrect));
+        LastTaskAnsweredAt = now;
+    }
+
     // Only a player of the offer may check it, whatever their answer.
     public void EnsureIsInOffer(Guid playerId)
     {
@@ -187,6 +211,19 @@ public sealed class TraitorGame : AggregateRoot
         {
             throw new DomainException("This Traitor game offer is closed.");
         }
+    }
+
+    private TraitorGamePlayer GetPlayerInTaskPhase(Guid playerId, DateTime now)
+    {
+        if (!IsInTaskPhase(now))
+        {
+            throw new DomainException("This Traitor game is not in its task phase.");
+        }
+        if (!HasAccepted(playerId))
+        {
+            throw new DomainException("You are not playing this Traitor game.");
+        }
+        return GetPlayer(playerId);
     }
 
     private TraitorGamePlayer GetPlayer(Guid playerId)

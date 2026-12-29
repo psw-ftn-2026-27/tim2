@@ -44,7 +44,8 @@ internal static class TraitorGameSeed
         SynagogueEveningOfferAwaitingExplorerAndThirdExplorer.Accept(WellKnownUsers.EighthExplorer, DateTime.UtcNow.AddMinutes(-7));
 
         // SecondExplorer is first in the order, so their tasks are on the first two points. The first point is a quiz
-        // that was published when the game started and has been retired since.
+        // that was published when the game started and has been retired since; SecondExplorer has already answered it
+        // correctly. SecondExplorer's saved position is in Belgrade, far from every task, and SixthExplorer has none.
         SynagogueEveningGameInProgressWithSecondExplorer = new(
             SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
             SocialChallengeRunSeed.SynagogueEveningSolvedForGameInProgress.Id,
@@ -65,6 +66,8 @@ internal static class TraitorGameSeed
                 new TraitorTaskPoint(QuizSeed.PublishedNameOfMaryChurch.Id, [0])
             ],
             DateTime.UtcNow.AddMinutes(-17));
+        SynagogueEveningGameInProgressWithSecondExplorer.AnswerTask(
+            WellKnownUsers.SecondExplorer, QuizSeed.RetiredSynagogueGarden.Id, 0, true, DateTime.UtcNow.AddMinutes(-10));
 
         // ThirdExplorer accepted; Explorer and SecondExplorer declined, which left only three possible confirmations.
         LibraryGatheringOfferFailedForLackOfPlayers = new(

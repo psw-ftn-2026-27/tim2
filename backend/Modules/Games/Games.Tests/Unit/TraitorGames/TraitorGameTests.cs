@@ -338,4 +338,103 @@ public class TraitorGameTests
 
         isActive.Should().BeFalse();
     }
+
+    // The first player of the order gets the points 0 and 1; point 2 belongs to the second and the third player.
+    private static readonly IReadOnlyList<Guid> TaskPlayers = CreatePlayers(4);
+    private static readonly IReadOnlyList<TraitorTaskPoint> TaskPoints = CreatePoints(4);
+    private static readonly DateTime StartedAt = Now.AddSeconds(20);
+    private static readonly DateTime DuringTasks = StartedAt.AddMinutes(1);
+
+    private static TraitorGame CreateGameInTaskPhase()
+    {
+        var game = CreateOfferAcceptedByAll(TaskPlayers.ToList());
+        game.Start(TaskPlayers, TaskPlayers[1], TaskPoints, StartedAt);
+        return game;
+    }
+
+    private static void OpenOrAnswer(TraitorGame game, bool opening, Guid playerId, Guid quizId, DateTime now)
+    {
+        if (opening)
+        {
+            game.OpenTask(playerId, quizId, now);
+        }
+        else
+        {
+            game.AnswerTask(playerId, quizId, 0, true, now);
+        }
+    }
+
+    [Fact]
+    public void Answer_is_recorded_on_the_answering_players_task()
+    {
+        var game = CreateGameInTaskPhase();
+
+        game.AnswerTask(TaskPlayers[0], TaskPoints[0].QuizId, 1, false, DuringTasks);
+
+        var task = game.Players.Single(player => player.PlayerId == TaskPlayers[0]).Tasks.Single(task => task.QuizId == TaskPoints[0].QuizId);
+        task.Answer.Should().Be(new TraitorTaskAnswer(1, false));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Answered_task_can_be_neither_opened_nor_answered_again(bool opening)
+    {
+        var game = CreateGameInTaskPhase();
+        game.AnswerTask(TaskPlayers[0], TaskPoints[0].QuizId, 1, false, DuringTasks);
+
+        var again = () => OpenOrAnswer(game, opening, TaskPlayers[0], TaskPoints[0].QuizId, DuringTasks.AddSeconds(5));
+
+        again.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void Task_of_another_player_and_a_player_who_is_not_in_the_game_are_rejected(bool opening, bool playerIsInGame)
+    {
+        var game = CreateGameInTaskPhase();
+        var playerId = playerIsInGame ? TaskPlayers[0] : Guid.NewGuid();
+
+        var solving = () => OpenOrAnswer(game, opening, playerId, TaskPoints[2].QuizId, DuringTasks);
+
+        solving.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(true, -1, false)]
+    [InlineData(true, 0, true)]
+    [InlineData(true, 1, true)]
+    [InlineData(false, -1, false)]
+    [InlineData(false, 0, true)]
+    [InlineData(false, 1, true)]
+    public void Task_is_solved_only_before_the_task_phase_ends(bool opening, int secondsAfterEnd, bool rejected)
+    {
+        var game = CreateGameInTaskPhase();
+
+        var solving = () => OpenOrAnswer(game, opening, TaskPlayers[0], TaskPoints[0].QuizId, game.TasksEndAt!.Value.AddSeconds(secondsAfterEnd));
+
+        if (rejected)
+        {
+            solving.Should().Throw<DomainException>();
+        }
+        else
+        {
+            solving.Should().NotThrow();
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Both_a_correct_and_an_incorrect_answer_change_when_the_game_was_last_answered(bool isCorrect)
+    {
+        var game = CreateGameInTaskPhase();
+
+        game.AnswerTask(TaskPlayers[0], TaskPoints[0].QuizId, 0, isCorrect, DuringTasks);
+
+        game.LastTaskAnsweredAt.Should().Be(DuringTasks);
+    }
 }

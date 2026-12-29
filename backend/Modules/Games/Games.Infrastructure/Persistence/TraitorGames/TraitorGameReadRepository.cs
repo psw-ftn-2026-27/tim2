@@ -54,10 +54,10 @@ internal sealed class TraitorGameReadRepository : ITraitorGameReadRepository
                 IsTraitor = game.TraitorId == playerId,
                 TasksEndAt = game.TasksEndAt!.Value,
                 Players = game.Players.Select(player => new TraitorGamePlayerDto(player.PlayerId, player.Response)).ToList(),
-                QuizIds = game.Players
+                Tasks = game.Players
                     .Where(player => player.PlayerId == playerId)
                     .SelectMany(player => player.Tasks)
-                    .Select(task => task.QuizId)
+                    .Select(task => new { task.QuizId, IsCorrect = task.Answer == null ? (bool?)null : task.Answer.IsCorrect })
                     .ToList()
             })
             .FirstOrDefaultAsync();
@@ -66,22 +66,34 @@ internal sealed class TraitorGameReadRepository : ITraitorGameReadRepository
             return null;
         }
 
-        var tasks = await GetTasksAsync(game.QuizIds);
+        var tasks = await GetTasksAsync(game.Tasks.Select(task => new TaskRow(task.QuizId, task.IsCorrect)).ToList());
         return new TraitorGameStateDto(game.Id, game.IsTraitor, game.TasksEndAt, game.Players, tasks);
     }
 
     // A quiz retired after the start stays a task, so the quizzes are read by ID whatever their state.
-    private async Task<List<TraitorTaskDto>> GetTasksAsync(List<Guid> quizIds)
+    // The distance stays empty here, since it depends on the player's position.
+    private async Task<List<TraitorTaskDto>> GetTasksAsync(List<TaskRow> tasks)
     {
-        var locations = await _dbContext.Quizzes
+        var quizIds = tasks.Select(task => task.QuizId).ToList();
+        var quizzes = await _dbContext.Quizzes
             .AsNoTracking()
             .Where(quiz => quizIds.Contains(quiz.Id) && quiz.Location != null)
-            .Select(quiz => new
-            {
+            .Select(quiz => new TaskQuizRow(
                 quiz.Id,
-                Location = new QuizLocationDto(quiz.Location!.Location.Latitude, quiz.Location.Location.Longitude, quiz.Location.RangeInMeters)
-            })
-            .ToDictionaryAsync(quiz => quiz.Id, quiz => quiz.Location);
-        return quizIds.Select(quizId => new TraitorTaskDto(quizId, locations.GetValueOrDefault(quizId))).ToList();
+                quiz.Name,
+                new QuizLocationDto(quiz.Location!.Location.Latitude, quiz.Location.Location.Longitude, quiz.Location.RangeInMeters)))
+            .ToDictionaryAsync(quiz => quiz.Id);
+        return tasks
+            .Select(task => new TraitorTaskDto(
+                task.QuizId,
+                quizzes.GetValueOrDefault(task.QuizId)?.Name,
+                quizzes.GetValueOrDefault(task.QuizId)?.Location,
+                task.IsCorrect,
+                null))
+            .ToList();
     }
+
+    private sealed record TaskRow(Guid QuizId, bool? IsCorrect);
+
+    private sealed record TaskQuizRow(Guid Id, string Name, QuizLocationDto Location);
 }

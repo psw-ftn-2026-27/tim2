@@ -37,6 +37,30 @@ public sealed class TraitorGamePlayer : Entity
         _tasks.Add(new TraitorTask(quizId, questionIndex));
     }
 
+    // Returns the index of the task's question. A player opens and answers only their own tasks.
+    internal int OpenTask(Guid quizId)
+    {
+        var task = GetTask(quizId);
+        task.EnsureIsNotAnswered();
+        return task.QuestionIndex;
+    }
+
+    internal void AnswerTask(Guid quizId, TraitorTaskAnswer answer)
+    {
+        GetTask(quizId).RecordAnswer(answer);
+    }
+
+    // A player's two tasks are on two different quizzes, so the quiz finds the task.
+    private TraitorTask GetTask(Guid quizId)
+    {
+        var task = _tasks.FirstOrDefault(candidate => candidate.QuizId == quizId);
+        if (task is null)
+        {
+            throw new DomainException("This is not one of your tasks.");
+        }
+        return task;
+    }
+
     private void EnsureHasNotResponded()
     {
         if (Response != TraitorGameResponse.Pending)
