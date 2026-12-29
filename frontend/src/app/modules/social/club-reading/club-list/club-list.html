@@ -1,17 +1,21 @@
 <div class="stack">
-  <app-clubs-header active="all" />
+  <app-clubs-header active="all" [loggedIn]="auth.isLoggedIn()" />
 
-  @if (clubs.isLoading()) {
-    <p>Loading clubs...</p>
-  } @else if (clubs.error()) {
-    <p class="error">Could not load clubs. Log in and try again.</p>
+  @if (auth.isLoggedIn()) {
+    @if (clubs.isLoading()) {
+      <p>Loading clubs...</p>
+    } @else if (clubs.error()) {
+      <p class="error">Could not load clubs. Log in and try again.</p>
+    } @else {
+      <div class="grid">
+        @for (club of clubs.value()?.items ?? []; track club.id) {
+          <app-club-card [club]="club" />
+        } @empty {
+          <p>No clubs yet.</p>
+        }
+      </div>
+    }
   } @else {
-    <div class="grid">
-      @for (club of clubs.value()?.items ?? []; track club.id) {
-        <app-club-card [club]="club" />
-      } @empty {
-        <p>No clubs yet.</p>
-      }
-    </div>
+    <app-login-required />
   }
 </div>

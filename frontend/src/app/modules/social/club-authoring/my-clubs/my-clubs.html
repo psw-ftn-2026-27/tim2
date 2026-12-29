@@ -1,77 +1,81 @@
 <div class="stack">
-  <app-clubs-header active="mine" />
+  <app-clubs-header active="mine" [loggedIn]="auth.isLoggedIn()" />
 
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
+  @if (auth.isLoggedIn()) {
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
 
-  @if (editingClubId(); as clubId) {
-    <div class="card stack form-page">
-      <h2>Edit club</h2>
+    @if (editingClubId(); as clubId) {
+      <div class="card stack form-page">
+        <h2>Edit club</h2>
 
-      <form class="stack" (submit)="saveEdit($event, clubId)">
-        <div class="field">
-          <label for="edit-name">Name</label>
-          <input id="edit-name" type="text" [formField]="editForm.name" />
-          @if (editForm.name().touched()) {
-            @for (message of editForm.name().errors(); track $index) {
-              <p class="error">{{ message.message }}</p>
+        <form class="stack" (submit)="saveEdit($event, clubId)">
+          <div class="field">
+            <label for="edit-name">Name</label>
+            <input id="edit-name" type="text" [formField]="editForm.name" />
+            @if (editForm.name().touched()) {
+              @for (message of editForm.name().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
             }
-          }
-        </div>
+          </div>
 
-        <div class="field">
-          <label for="edit-description">Description</label>
-          <textarea id="edit-description" rows="6" [formField]="editForm.description"></textarea>
-          @if (editForm.description().touched()) {
-            @for (message of editForm.description().errors(); track $index) {
-              <p class="error">{{ message.message }}</p>
+          <div class="field">
+            <label for="edit-description">Description</label>
+            <textarea id="edit-description" rows="6" [formField]="editForm.description"></textarea>
+            @if (editForm.description().touched()) {
+              @for (message of editForm.description().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
             }
+          </div>
+
+          <app-club-image-list
+            [images]="editForm.images().value()"
+            (addImage)="addImage($event)"
+            (removeImage)="removeImage($event)"
+          />
+
+          @if (editError()) {
+            <p class="error">{{ editError() }}</p>
           }
-        </div>
 
-        <app-club-image-list
-          [images]="editForm.images().value()"
-          (addImage)="addImage($event)"
-          (removeImage)="removeImage($event)"
-        />
-
-        @if (editError()) {
-          <p class="error">{{ editError() }}</p>
+          <div class="row">
+            <button
+              class="button button--primary"
+              type="submit"
+              [disabled]="!editForm().valid() || pending()"
+            >
+              Save
+            </button>
+            <button class="button" type="button" (click)="cancelEdit()">Cancel</button>
+          </div>
+        </form>
+      </div>
+    } @else if (clubs.isLoading()) {
+      <p>Loading your clubs...</p>
+    } @else if (clubs.error()) {
+      <p class="error">Could not load your clubs. Log in and try again.</p>
+    } @else {
+      <div class="grid">
+        @for (club of clubs.value() ?? []; track club.id) {
+          <app-club-card
+            [club]="club"
+            [editable]="true"
+            [confirmingDelete]="deletingClubId() === club.id"
+            [pending]="pending()"
+            (edit)="startEdit(club)"
+            (startDelete)="startDelete(club.id)"
+            (confirmDelete)="confirmDelete(club.id)"
+            (cancelDelete)="cancelDelete()"
+          />
+        } @empty {
+          <p>You have no clubs yet.</p>
         }
-
-        <div class="row">
-          <button
-            class="button button--primary"
-            type="submit"
-            [disabled]="!editForm().valid() || pending()"
-          >
-            Save
-          </button>
-          <button class="button" type="button" (click)="cancelEdit()">Cancel</button>
-        </div>
-      </form>
-    </div>
-  } @else if (clubs.isLoading()) {
-    <p>Loading your clubs...</p>
-  } @else if (clubs.error()) {
-    <p class="error">Could not load your clubs. Log in and try again.</p>
+      </div>
+    }
   } @else {
-    <div class="grid">
-      @for (club of clubs.value() ?? []; track club.id) {
-        <app-club-card
-          [club]="club"
-          [editable]="true"
-          [confirmingDelete]="deletingClubId() === club.id"
-          [pending]="pending()"
-          (edit)="startEdit(club)"
-          (startDelete)="startDelete(club.id)"
-          (confirmDelete)="confirmDelete(club.id)"
-          (cancelDelete)="cancelDelete()"
-        />
-      } @empty {
-        <p>You have no clubs yet.</p>
-      }
-    </div>
+    <app-login-required />
   }
 </div>

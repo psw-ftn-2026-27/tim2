@@ -11,4 +11,5 @@ export type ClubsTab = 'all' | 'joined' | 'mine';
 })
 export class ClubsHeader {
   readonly active = input.required<ClubsTab>();
+  readonly loggedIn = input.required<boolean>();
 }
