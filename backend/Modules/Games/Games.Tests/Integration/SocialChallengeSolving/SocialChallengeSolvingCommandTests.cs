@@ -1,6 +1,7 @@
 using System.Net;
 using FluentAssertions;
 using Games.Domain.SocialChallengeRuns;
+using Games.Domain.TraitorGames;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
 using Shared.Tests;
@@ -170,6 +171,48 @@ public class SocialChallengeSolvingCommandTests : BaseIntegrationTest
         (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer))
             .Where(notification => checkingPlayerBefore.All(old => old.Id != notification.Id))
             .Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Check_that_solves_a_run_of_a_challenge_offering_a_traitor_game_writes_the_xp_and_an_offer_for_every_participant()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var seeded = SocialChallengeRunSeed.SynagogueMeetupWithFourPlayersAwaitingCheck;
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var gameCountBefore = arrangeContext.TraitorGames.Count();
+
+        var response = await client.PostAsync($"/api/games/challenges/{seeded.ChallengeId}/checks", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var storedRun = assertContext.SocialChallengeRuns.Single(run => run.Id == seeded.Id);
+        storedRun.Status.Should().Be(SocialChallengeRunStatus.Solved);
+        storedRun.EarnedXp.Should().Be(SocialChallengeSeed.PublishedSynagogueMeetupOffersTraitor.Xp);
+        assertContext.TraitorGames.Count().Should().Be(gameCountBefore + 1);
+        var offer = assertContext.TraitorGames.Single(game => game.RunId == seeded.Id);
+        offer.Status.Should().Be(TraitorGameStatus.Offered);
+        offer.ChallengeId.Should().Be(seeded.ChallengeId);
+        offer.Players.Select(player => player.PlayerId).Should().BeEquivalentTo(storedRun.Participants.Select(participant => participant.PlayerId));
+        offer.Players.Should().OnlyContain(player => player.Response == TraitorGameResponse.Pending);
+    }
+
+    [Fact]
+    public async Task Check_that_solves_a_run_without_enough_quizzes_around_writes_the_xp_and_no_offer()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var seeded = SocialChallengeRunSeed.QuayMeetupWithFourPlayersAwaitingCheck;
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var gameCountBefore = arrangeContext.TraitorGames.Count();
+
+        var response = await client.PostAsync($"/api/games/challenges/{seeded.ChallengeId}/checks", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var storedRun = assertContext.SocialChallengeRuns.Single(run => run.Id == seeded.Id);
+        storedRun.Status.Should().Be(SocialChallengeRunStatus.Solved);
+        storedRun.EarnedXp.Should().Be(SocialChallengeSeed.PublishedQuayMeetupOffersTraitorWithoutQuizzesAround.Xp);
+        assertContext.TraitorGames.Count().Should().Be(gameCountBefore);
+        assertContext.TraitorGames.Should().NotContain(game => game.RunId == seeded.Id);
     }
 
     [Fact]

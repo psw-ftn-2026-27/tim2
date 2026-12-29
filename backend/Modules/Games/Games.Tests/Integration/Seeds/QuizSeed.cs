@@ -43,6 +43,9 @@ internal static class QuizSeed
     public static readonly Quiz PublishedDanubePark;
     public static readonly Quiz RepeatedFishermansIslandWithMoreXp;
     public static readonly Quiz RetiredSynagogueGarden;
+    public static readonly Quiz PublishedFreedomSquare;
+    public static readonly Quiz PublishedNameOfMaryChurch;
+    public static readonly Quiz PublishedMileticMonument;
 
     static QuizSeed()
     {
@@ -121,7 +124,40 @@ internal static class QuizSeed
             new QuizLocation(new Location(45.2559, 19.8413), 40));
         RetiredSynagogueGarden.Publish();
         RetiredSynagogueGarden.Retire();
+
+        // The next three stand within 500 m of the Synagogue, but out of the range of a player standing there,
+        // so with PublishedSynagogue there are four published quizzes around the social challenges at the Synagogue.
+        PublishedFreedomSquare = new(
+            "Trg slobode",
+            "Stanite na sredinu Trga slobode.",
+            30,
+            [
+                new Question("Čiji spomenik stoji na trgu?", [new AnswerOption("Svetozara Miletića", true), new AnswerOption("Đure Jakšića", false)]),
+                new Question("Koja zgrada gleda na trg?", [new AnswerOption("Gradska kuća", true), new AnswerOption("Pozorište", false)])
+            ],
+            new QuizLocation(new Location(45.2551, 19.8451), 30));
+        PublishedFreedomSquare.Publish();
+
+        PublishedNameOfMaryChurch = new(
+            "Crkva imena Marijinog",
+            "Pogledajte toranj crkve.",
+            30,
+            [
+                new Question("Koliko je visok toranj?", [new AnswerOption("72 metra", true), new AnswerOption("40 metara", false)])
+            ],
+            new QuizLocation(new Location(45.2553, 19.8446), 30));
+        PublishedNameOfMaryChurch.Publish();
+
+        PublishedMileticMonument = new(
+            "Spomenik Miletiću",
+            "Pročitajte natpis na postolju spomenika.",
+            30,
+            [
+                new Question("Ko je izvajao spomenik?", [new AnswerOption("Ivan Meštrović", true), new AnswerOption("Đorđe Jovanović", false)])
+            ],
+            new QuizLocation(new Location(45.2556, 19.8447), 20));
+        PublishedMileticMonument.Publish();
     }
 
-    public static Quiz[] All => [DraftFortressArchitecture, DraftCityHall, DraftMuseum, PublishedSynagogue, RetiredBishopsPalace, ArchivedZmajJovinaStreet, PublishedDanubePark, RepeatedFishermansIslandWithMoreXp, RetiredSynagogueGarden];
+    public static Quiz[] All => [DraftFortressArchitecture, DraftCityHall, DraftMuseum, PublishedSynagogue, RetiredBishopsPalace, ArchivedZmajJovinaStreet, PublishedDanubePark, RepeatedFishermansIslandWithMoreXp, RetiredSynagogueGarden, PublishedFreedomSquare, PublishedNameOfMaryChurch, PublishedMileticMonument];
 }

@@ -1,0 +1,232 @@
+using Shared.Domain;
+using Shared.Domain.Exceptions;
+
+namespace Games.Domain.TraitorGames;
+
+// The offer of a Traitor game and the game itself: the players, their answers and the deadlines stay the same
+// from the offer to the end of the game.
+public sealed class TraitorGame : AggregateRoot
+{
+    public const int MinimumPlayers = 4;
+    public const int MinimumPoints = 4;
+    private static readonly TimeSpan LateRequestLimit = TimeSpan.FromMinutes(1);
+
+    private readonly List<TraitorGamePlayer> _players = [];
+
+    public Guid ChallengeId { get; private set; }
+    public Guid RunId { get; private set; }
+    public TraitorGameStatus Status { get; private set; }
+    public TraitorGameFailureReason? FailureReason { get; private set; }
+    public DateTime OfferEndsAt { get; private set; }
+    public DateTime? StartedAt { get; private set; }
+    public DateTime? TasksEndAt { get; private set; }
+    public Guid? TraitorId { get; private set; }
+    // Every answer changes the game's own row, so the concurrency token of that row makes the second of two
+    // simultaneous answers fail, and the next answer sees the first one.
+    public DateTime? LastAnsweredAt { get; private set; }
+    public TraitorGameSettings Settings { get; private set; }
+    public IReadOnlyList<TraitorGamePlayer> Players => _players;
+
+    private TraitorGame()
+    {
+        Settings = null!;
+    }
+
+    // The offer goes to exactly the players who were in the run when it was solved; nobody can join later.
+    public TraitorGame(Guid challengeId, Guid runId, IReadOnlyList<Guid> playerIds, TraitorGameSettings settings, DateTime now)
+        : base(Guid.NewGuid())
+    {
+        if (settings is null)
+        {
+            throw new DomainException("A Traitor game requires its settings.");
+        }
+        if (playerIds is null || playerIds.Distinct().Count() != playerIds.Count)
+        {
+            throw new DomainException("Each player can be in a Traitor game offer only once.");
+        }
+        if (playerIds.Count < MinimumPlayers)
+        {
+            throw new DomainException($"A Traitor game offer needs at least {MinimumPlayers} players.");
+        }
+
+        ChallengeId = challengeId;
+        RunId = runId;
+        // A copy, because EF Core stores a value object as part of one owner and the same settings may be passed to many games.
+        Settings = settings with { };
+        Status = TraitorGameStatus.Offered;
+        OfferEndsAt = now + settings.OfferDuration;
+        _players.AddRange(playerIds.Select(playerId => new TraitorGamePlayer(playerId)));
+    }
+
+    public void Accept(Guid playerId, DateTime now)
+    {
+        EnsureOfferIsOpenAt(now);
+
+        GetPlayer(playerId).Accept();
+        LastAnsweredAt = now;
+    }
+
+    // The offer fails as soon as the declines leave fewer possible confirmations than a game needs.
+    public void Decline(Guid playerId, DateTime now)
+    {
+        EnsureOfferIsOpenAt(now);
+
+        GetPlayer(playerId).Decline();
+        LastAnsweredAt = now;
+        if (CountPlayers(TraitorGameResponse.Accepted) + CountPlayers(TraitorGameResponse.Pending) < MinimumPlayers)
+        {
+            Fail(TraitorGameFailureReason.NotEnoughPlayers);
+        }
+    }
+
+    public bool IsReadyToStart(DateTime now)
+    {
+        var everyoneAnswered = CountPlayers(TraitorGameResponse.Pending) == 0;
+        return Status == TraitorGameStatus.Offered
+            && (everyoneAnswered || now >= OfferEndsAt)
+            && CountPlayers(TraitorGameResponse.Accepted) >= MinimumPlayers;
+    }
+
+    // An offer that ended without enough confirmations fails for lack of players. One with enough confirmations
+    // fails only when its first request after the end comes more than a minute late. Any other state stays as it is.
+    public void FailIfCannotStart(DateTime now)
+    {
+        if (Status != TraitorGameStatus.Offered || now < OfferEndsAt)
+        {
+            return;
+        }
+
+        if (CountPlayers(TraitorGameResponse.Accepted) < MinimumPlayers)
+        {
+            Fail(TraitorGameFailureReason.NotEnoughPlayers);
+        }
+        else if (now > OfferEndsAt + LateRequestLimit)
+        {
+            Fail(TraitorGameFailureReason.StartedTooLate);
+        }
+    }
+
+    // The player at place i of the order gets the points i mod T and (i + 1) mod T, where T = min(N, K).
+    // Players on the same point take the next question of the point's shuffled list, round and round.
+    // Returns true only for the call that started the game; a game already in progress stays as it is.
+    public bool Start(IReadOnlyList<Guid> playerOrder, Guid traitorId, IReadOnlyList<TraitorTaskPoint> points, DateTime now)
+    {
+        if (Status == TraitorGameStatus.InProgress)
+        {
+            return false;
+        }
+        EnsureCanStart(playerOrder, traitorId, points, now);
+        if (points.Count < MinimumPoints)
+        {
+            Fail(TraitorGameFailureReason.NotEnoughQuizzes);
+            return false;
+        }
+
+        AssignTasks(playerOrder, points);
+        TraitorId = traitorId;
+        StartedAt = now;
+        TasksEndAt = now + Settings.TaskPhaseDuration;
+        Status = TraitorGameStatus.InProgress;
+        return true;
+    }
+
+    // An offer is active for a player who accepted it until a minute after its end, a game in progress until
+    // its voting ends, and a failed game not at all.
+    public bool IsActiveAt(DateTime now)
+    {
+        return Status switch
+        {
+            TraitorGameStatus.Offered => now <= OfferEndsAt + LateRequestLimit,
+            TraitorGameStatus.InProgress => now <= TasksEndAt!.Value + Settings.VotingDuration,
+            _ => false
+        };
+    }
+
+    // Only a player of the offer may check it, whatever their answer.
+    public void EnsureIsInOffer(Guid playerId)
+    {
+        GetPlayer(playerId);
+    }
+
+    public bool HasAccepted(Guid playerId)
+    {
+        return _players.Any(player => player.PlayerId == playerId && player.Response == TraitorGameResponse.Accepted);
+    }
+
+    private void AssignTasks(IReadOnlyList<Guid> playerOrder, IReadOnlyList<TraitorTaskPoint> points)
+    {
+        var pointCount = Math.Min(playerOrder.Count, points.Count);
+        var handedOutQuestions = new int[pointCount];
+        for (var place = 0; place < playerOrder.Count; place++)
+        {
+            var player = GetPlayer(playerOrder[place]);
+            AddTask(player, points, place % pointCount, handedOutQuestions);
+            AddTask(player, points, (place + 1) % pointCount, handedOutQuestions);
+        }
+    }
+
+    private static void AddTask(TraitorGamePlayer player, IReadOnlyList<TraitorTaskPoint> points, int pointIndex, int[] handedOutQuestions)
+    {
+        var point = points[pointIndex];
+        var questionIndex = point.QuestionIndexes[handedOutQuestions[pointIndex] % point.QuestionIndexes.Count];
+        handedOutQuestions[pointIndex]++;
+        player.AddTask(point.QuizId, questionIndex);
+    }
+
+    private void EnsureCanStart(IReadOnlyList<Guid> playerOrder, Guid traitorId, IReadOnlyList<TraitorTaskPoint> points, DateTime now)
+    {
+        if (!IsReadyToStart(now))
+        {
+            throw new DomainException("This Traitor game cannot start now.");
+        }
+        EnsureOrderHoldsExactlyTheAcceptedPlayers(playerOrder);
+        if (!HasAccepted(traitorId))
+        {
+            throw new DomainException("The traitor must be one of the players who accepted the offer.");
+        }
+        if (points.Select(point => point.QuizId).Distinct().Count() != points.Count)
+        {
+            throw new DomainException("A quiz can be only one point of a Traitor game.");
+        }
+    }
+
+    private void EnsureOrderHoldsExactlyTheAcceptedPlayers(IReadOnlyList<Guid> playerOrder)
+    {
+        var holdsEachOnce = playerOrder.Distinct().Count() == playerOrder.Count;
+        if (!holdsEachOnce
+            || playerOrder.Count != CountPlayers(TraitorGameResponse.Accepted)
+            || !playerOrder.All(HasAccepted))
+        {
+            throw new DomainException("The order of a Traitor game must hold exactly the players who accepted the offer.");
+        }
+    }
+
+    private void EnsureOfferIsOpenAt(DateTime now)
+    {
+        if (Status != TraitorGameStatus.Offered || now >= OfferEndsAt)
+        {
+            throw new DomainException("This Traitor game offer is closed.");
+        }
+    }
+
+    private TraitorGamePlayer GetPlayer(Guid playerId)
+    {
+        var player = _players.FirstOrDefault(candidate => candidate.PlayerId == playerId);
+        if (player is null)
+        {
+            throw new DomainException("You are not in this Traitor game offer.");
+        }
+        return player;
+    }
+
+    private int CountPlayers(TraitorGameResponse response)
+    {
+        return _players.Count(player => player.Response == response);
+    }
+
+    private void Fail(TraitorGameFailureReason reason)
+    {
+        Status = TraitorGameStatus.Failed;
+        FailureReason = reason;
+    }
+}

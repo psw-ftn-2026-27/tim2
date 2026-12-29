@@ -20,6 +20,7 @@ import { XpHistoryList } from './xp-history/xp-history-list/xp-history-list';
 import { PersonalGoalList } from './personal-goals/personal-goal-list/personal-goal-list';
 import { PersonalGoalHistory } from './personal-goals/personal-goal-history/personal-goal-history';
 import { BadgeList } from './treasure-hunt-badges/badge-list/badge-list';
+import { TraitorGame } from './traitor-game-playing/traitor-game/traitor-game';
 
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome },
@@ -39,6 +40,7 @@ export const gamesRoutes: Routes = [
   { path: 'play/location/:id', component: SolveLocationChallenge },
   { path: 'play/social/:id', component: SolveSocialChallenge },
   { path: 'play/treasure-hunts/:id', component: SolveTreasureHunt },
+  { path: 'play/traitor/:id', component: TraitorGame },
   { path: 'xp-history', component: XpHistoryList },
   { path: 'goals', component: PersonalGoalList },
   { path: 'goals/history', component: PersonalGoalHistory },

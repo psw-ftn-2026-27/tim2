@@ -1,0 +1,58 @@
+using Games.Domain.TraitorGames;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Games.Infrastructure.Persistence.TraitorGames;
+
+internal static class TraitorGameConfiguration
+{
+    public static void ConfigureTraitorGames(this ModelBuilder modelBuilder)
+    {
+        ConfigureTraitorGame(modelBuilder.Entity<TraitorGame>());
+        ConfigureTraitorGamePlayer(modelBuilder.Entity<TraitorGamePlayer>());
+        ConfigureTraitorTask(modelBuilder.Entity<TraitorTask>());
+    }
+
+    private static void ConfigureTraitorGame(EntityTypeBuilder<TraitorGame> builder)
+    {
+        builder.Property(game => game.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(game => game.FailureReason).HasConversion<string>().HasMaxLength(20);
+
+        builder.OwnsOne(game => game.Settings);
+        builder.Navigation(game => game.Settings).IsRequired();
+
+        builder.HasMany(game => game.Players)
+            .WithOne()
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(game => game.Players).AutoInclude();
+
+        // PostgreSQL's xmin changes with every update of the row. As a concurrency token it makes the second of two
+        // requests that both answer, start or close the game fail when it saves.
+        builder.Property<uint>("xmin").IsRowVersion();
+    }
+
+    private static void ConfigureTraitorGamePlayer(EntityTypeBuilder<TraitorGamePlayer> builder)
+    {
+        builder.ToTable("TraitorGamePlayers");
+        builder.Property(player => player.Id).ValueGeneratedNever();
+        builder.Property(player => player.Response).HasConversion<string>().HasMaxLength(20);
+
+        // The game's key is a shadow property, so it is named here.
+        builder.HasIndex("TraitorGameId", nameof(TraitorGamePlayer.PlayerId)).IsUnique();
+
+        builder.HasMany(player => player.Tasks)
+            .WithOne()
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(player => player.Tasks).AutoInclude();
+    }
+
+    private static void ConfigureTraitorTask(EntityTypeBuilder<TraitorTask> builder)
+    {
+        builder.ToTable("TraitorTasks");
+        builder.Property(task => task.Id).ValueGeneratedNever();
+    }
+}
