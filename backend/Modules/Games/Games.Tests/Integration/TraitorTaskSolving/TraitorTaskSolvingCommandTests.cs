@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Games.Application.TraitorTaskSolving;
+using Games.Domain.TraitorGames;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
 using Microsoft.EntityFrameworkCore;
@@ -41,7 +42,7 @@ public class TraitorTaskSolvingCommandTests : BaseIntegrationTest
         using var lateContext = Factory.CreateContext<GamesDbContext>();
         var game = lateContext.TraitorGames.Single(game => game.Id == GameId);
         await client.PostAsJsonAsync($"/api/games/traitor-games/{GameId}/tasks/{QuizSeed.PublishedSynagogue.Id}/answers", new AnswerTraitorTaskDto(0));
-        game.AnswerTask(WellKnownUsers.FourthExplorer, QuizSeed.PublishedSynagogue.Id, 1, false, DateTime.UtcNow);
+        game.AnswerTask(WellKnownUsers.FourthExplorer, QuizSeed.PublishedSynagogue.Id, new TraitorTaskAnswer(1, false), DateTime.UtcNow);
 
         var save = () => lateContext.SaveChangesAsync();
 

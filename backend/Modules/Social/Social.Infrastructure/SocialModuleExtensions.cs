@@ -10,15 +10,18 @@ using Social.Application.ClubAuthoring;
 using Social.Application.ClubMembership;
 using Social.Application.ClubReading;
 using Social.Application.Clubs;
-using Social.Application.FollowerManaging;
+using Social.Application.Connections;
 using Social.Application.FollowRequestResponding;
 using Social.Application.FollowRequestSending;
 using Social.Application.FollowRequests;
+using Social.Application.FollowerManaging;
+using Social.Application.PeopleDiscovery;
 using Social.Contracts;
 using Social.Domain.FollowRequests;
 using Social.Infrastructure.Persistence;
 using Social.Infrastructure.Persistence.Blogs;
 using Social.Infrastructure.Persistence.Clubs;
+using Social.Infrastructure.Persistence.Connections;
 using Social.Infrastructure.Persistence.FollowRequests;
 
 namespace Social.Infrastructure;
@@ -38,6 +41,7 @@ public static class SocialModuleExtensions
         services.AddScoped<IClubReadRepository, ClubReadRepository>();
         services.AddScoped<IFollowRequestRepository, FollowRequestRepository>();
         services.AddScoped<IFollowRequestReadRepository, FollowRequestReadRepository>();
+        services.AddScoped<IConnectionReadRepository, ConnectionReadRepository>();
 
         services.AddScoped<FollowRequestService>();
 
@@ -55,6 +59,7 @@ public static class SocialModuleExtensions
         services.AddScoped<FollowRequestRespondingQueries>();
         services.AddScoped<FollowerManagingService>();
         services.AddScoped<FollowerManagingQueries>();
+        services.AddScoped<PeopleDiscoveryQueries>();
 
         services.AddScoped<ISocialApi, SocialApi>();
 

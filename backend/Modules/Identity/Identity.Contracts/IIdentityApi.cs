@@ -9,4 +9,9 @@ public interface IIdentityApi
     Task<ExplorerSummary?> GetExplorerByEmailAsync(string email);
 
     Task<List<ExplorerSummary>> GetExplorersByIdsAsync(IReadOnlyList<Guid> userIds);
+
+    /// <summary>
+    /// Every explorer whose email contains the given text, regardless of letter case.
+    /// </summary>
+    Task<List<ExplorerSummary>> SearchExplorersByEmailAsync(string emailPart);
 }

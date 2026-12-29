@@ -37,7 +37,8 @@ optional way to run the whole application (see README).
 ```
 backend/          .NET solution (Explorer.slnx), see backend/AGENTS.md
 frontend/         Angular workspace, see frontend/AGENTS.md
-docs/             knowledge base (course material, in Serbian), see below
+docs/             knowledge base (course material, in Serbian), see below;
+                  docs/probe/ holds the records of skill probes
 .github/          CI workflow: backend restore, build, test (Postgres service container);
                   frontend install, lint, build
 .config/          dotnet tool manifest (dotnet-ef)

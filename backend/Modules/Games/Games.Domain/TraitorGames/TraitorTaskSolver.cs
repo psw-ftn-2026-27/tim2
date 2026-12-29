@@ -29,7 +29,7 @@ public sealed class TraitorTaskSolver
         var questionIndex = game.OpenTask(playerId, quiz.Id, now);
         var isCorrect = quiz.IsCorrect(questionIndex, optionIndex);
 
-        game.AnswerTask(playerId, quiz.Id, optionIndex, isCorrect, now);
+        game.AnswerTask(playerId, quiz.Id, new TraitorTaskAnswer(optionIndex, isCorrect), now);
     }
 
     private static void EnsureIsWithinRange(Quiz quiz, Location position)

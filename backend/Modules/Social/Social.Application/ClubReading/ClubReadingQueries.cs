@@ -65,12 +65,11 @@ public sealed class ClubReadingQueries
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var memberIds = await _clubReadRepository.GetMemberIdsAsync(clubId, page, pageSize);
-        // Identity offers one explorer per call, so each member of the page costs one call.
-        var members = new List<ClubMemberDto>();
-        foreach (var memberId in memberIds.Items)
-        {
-            members.Add(new ClubMemberDto(memberId, await GetEmailAsync(memberId)));
-        }
+        var explorers = await _identityApi.GetExplorersByIdsAsync(memberIds.Items);
+        var emails = explorers.ToDictionary(explorer => explorer.UserId, explorer => explorer.Email);
+        var members = memberIds.Items
+            .Select(memberId => new ClubMemberDto(memberId, emails.GetValueOrDefault(memberId, UnknownUser)))
+            .ToList();
 
         return new PageResult<ClubMemberDto>(members, memberIds.TotalCount);
     }
