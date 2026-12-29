@@ -93,4 +93,79 @@ public sealed class IdentityApiTests : BaseIntegrationTest
 
         explorer.Should().BeNull();
     }
+
+    [Fact]
+    public async Task Each_requested_explorer_is_found_once_with_their_email()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var identityApi = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
+
+        var explorers = await identityApi.GetExplorersByIdsAsync([UserSeed.Explorer.Id, UserSeed.SecondExplorer.Id]);
+
+        explorers.Should().ContainSingle(explorer => explorer.UserId == UserSeed.Explorer.Id)
+            .Which.Should().Be(new ExplorerSummary(UserSeed.Explorer.Id, UserSeed.Explorer.Email!));
+        explorers.Should().ContainSingle(explorer => explorer.UserId == UserSeed.SecondExplorer.Id)
+            .Which.Should().Be(new ExplorerSummary(UserSeed.SecondExplorer.Id, UserSeed.SecondExplorer.Email!));
+    }
+
+    [Fact]
+    public async Task Administrator_and_unknown_user_are_skipped_among_requested_explorers()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var identityApi = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
+
+        var explorers = await identityApi.GetExplorersByIdsAsync(
+            [UserSeed.Explorer.Id, UserSeed.Administrator.Id, Guid.NewGuid()]);
+
+        explorers.Should().ContainSingle().Which.Should().Be(
+            new ExplorerSummary(UserSeed.Explorer.Id, UserSeed.Explorer.Email!));
+    }
+
+    [Fact]
+    public async Task Explorer_requested_twice_is_found_once()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var identityApi = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
+
+        var explorers = await identityApi.GetExplorersByIdsAsync([UserSeed.Explorer.Id, UserSeed.Explorer.Id]);
+
+        explorers.Should().ContainSingle().Which.Should().Be(
+            new ExplorerSummary(UserSeed.Explorer.Id, UserSeed.Explorer.Email!));
+    }
+
+    [Fact]
+    public async Task Empty_list_of_users_finds_no_explorers()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var identityApi = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
+
+        var explorers = await identityApi.GetExplorersByIdsAsync([]);
+
+        explorers.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task One_hundred_distinct_users_with_a_repeated_one_can_be_requested_at_once()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var identityApi = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
+        List<Guid> userIds = [UserSeed.Explorer.Id, .. Enumerable.Range(0, 99).Select(_ => Guid.NewGuid()), UserSeed.Explorer.Id];
+
+        var explorers = await identityApi.GetExplorersByIdsAsync(userIds);
+
+        explorers.Should().ContainSingle().Which.Should().Be(
+            new ExplorerSummary(UserSeed.Explorer.Id, UserSeed.Explorer.Email!));
+    }
+
+    [Fact]
+    public async Task More_than_one_hundred_distinct_users_cannot_be_requested_at_once()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var identityApi = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
+        var userIds = Enumerable.Range(0, 101).Select(_ => Guid.NewGuid()).ToList();
+
+        var request = () => identityApi.GetExplorersByIdsAsync(userIds);
+
+        await request.Should().ThrowAsync<ArgumentException>();
+    }
 }
