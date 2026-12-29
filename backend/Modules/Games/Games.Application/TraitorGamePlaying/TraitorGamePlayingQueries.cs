@@ -81,7 +81,9 @@ public sealed class TraitorGamePlayingQueries
         var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(tasks.Select(task => task.QuizId).ToList());
         var position = await _positionsApi.GetPositionAsync(playerId);
         var playerLocation = position is null ? null : new Location(position.Latitude, position.Longitude);
+        // The database returns the tasks in no particular order, and the page numbers them, so they are ordered here.
         return tasks
+            .OrderBy(task => task.Id)
             .Select(task =>
             {
                 var quiz = quizzes.FirstOrDefault(quiz => quiz.QuizId == task.QuizId);
