@@ -106,28 +106,28 @@ public sealed class TraitorGame : AggregateRoot
         }
     }
 
-    // The player at place i of the order gets the points i mod T and (i + 1) mod T, where T = min(N, K).
-    // Players on the same point take the next question of the point's shuffled list, round and round.
-    // Returns true only for the call that started the game; a game already in progress stays as it is.
-    public bool Start(IReadOnlyList<Guid> playerOrder, Guid traitorId, IReadOnlyList<TraitorTaskPoint> points, DateTime now)
+    // The tasks come from TraitorTaskAssignment; a game already in progress stays as it is.
+    public void Start(IReadOnlyList<Guid> playerOrder, Guid traitorId, IReadOnlyList<TraitorTaskPoint> points, DateTime now)
     {
         if (Status == TraitorGameStatus.InProgress)
         {
-            return false;
+            return;
         }
         EnsureCanStart(playerOrder, traitorId, points, now);
         if (points.Count < MinimumPoints)
         {
             Fail(TraitorGameFailureReason.NotEnoughQuizzes);
-            return false;
+            return;
         }
 
-        AssignTasks(playerOrder, points);
+        foreach (var task in new TraitorTaskAssignment(playerOrder, points).Assign())
+        {
+            GetPlayer(task.PlayerId).AddTask(task.QuizId, task.QuestionIndex);
+        }
         TraitorId = traitorId;
         StartedAt = now;
         TasksEndAt = now + Settings.TaskPhaseDuration;
         Status = TraitorGameStatus.InProgress;
-        return true;
     }
 
     // An offer is active for a player who accepted it until a minute after its end, a game in progress until
@@ -151,26 +151,6 @@ public sealed class TraitorGame : AggregateRoot
     public bool HasAccepted(Guid playerId)
     {
         return _players.Any(player => player.PlayerId == playerId && player.Response == TraitorGameResponse.Accepted);
-    }
-
-    private void AssignTasks(IReadOnlyList<Guid> playerOrder, IReadOnlyList<TraitorTaskPoint> points)
-    {
-        var pointCount = Math.Min(playerOrder.Count, points.Count);
-        var handedOutQuestions = new int[pointCount];
-        for (var place = 0; place < playerOrder.Count; place++)
-        {
-            var player = GetPlayer(playerOrder[place]);
-            AddTask(player, points, place % pointCount, handedOutQuestions);
-            AddTask(player, points, (place + 1) % pointCount, handedOutQuestions);
-        }
-    }
-
-    private static void AddTask(TraitorGamePlayer player, IReadOnlyList<TraitorTaskPoint> points, int pointIndex, int[] handedOutQuestions)
-    {
-        var point = points[pointIndex];
-        var questionIndex = point.QuestionIndexes[handedOutQuestions[pointIndex] % point.QuestionIndexes.Count];
-        handedOutQuestions[pointIndex]++;
-        player.AddTask(point.QuizId, questionIndex);
     }
 
     private void EnsureCanStart(IReadOnlyList<Guid> playerOrder, Guid traitorId, IReadOnlyList<TraitorTaskPoint> points, DateTime now)

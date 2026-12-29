@@ -10,8 +10,8 @@ using Shared.Domain.Exceptions;
 
 namespace Games.Application.TraitorGamePlaying;
 
-// Every command may be the one that starts the game, so each one records the answer or the check, loads the published
-// quizzes and draws the players, the quizzes and their questions; the organizer decides whether the draw is used.
+// Every command may be the one that starts the game, so each one records the answer or the check and then, only if
+// the game can start, loads the published quizzes and draws the players, the quizzes and their questions.
 public sealed class TraitorGamePlayingService
 {
     private readonly ITraitorGameRepository _gameRepository;
@@ -47,11 +47,10 @@ public sealed class TraitorGamePlayingService
         var game = await GetGameAsync(gameId);
         var challenge = await GetChallengeAsync(game.ChallengeId);
         var otherGames = await _gameRepository.GetUnfinishedAcceptedByPlayerAsync(playerId, gameId);
-        var quizzes = await _quizRepository.GetPublishedWithLocationAsync();
         var now = DateTime.UtcNow;
 
         _organizer.Accept(game, challenge, otherGames, playerId, new Location(position.Latitude, position.Longitude), now);
-        _organizer.StartIfReady(game, challenge, quizzes, Draw(game, quizzes), now);
+        await StartIfReadyAsync(game, challenge, now);
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -59,11 +58,10 @@ public sealed class TraitorGamePlayingService
     {
         var game = await GetGameAsync(gameId);
         var challenge = await GetChallengeAsync(game.ChallengeId);
-        var quizzes = await _quizRepository.GetPublishedWithLocationAsync();
         var now = DateTime.UtcNow;
 
         game.Decline(playerId, now);
-        _organizer.StartIfReady(game, challenge, quizzes, Draw(game, quizzes), now);
+        await StartIfReadyAsync(game, challenge, now);
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -71,37 +69,23 @@ public sealed class TraitorGamePlayingService
     {
         var game = await GetGameAsync(gameId);
         var challenge = await GetChallengeAsync(game.ChallengeId);
-        var quizzes = await _quizRepository.GetPublishedWithLocationAsync();
 
         game.EnsureIsInOffer(playerId);
-        _organizer.StartIfReady(game, challenge, quizzes, Draw(game, quizzes), DateTime.UtcNow);
+        await StartIfReadyAsync(game, challenge, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 
-    private static TraitorGameDraw Draw(TraitorGame game, List<Quiz> quizzes)
+    // Most checks come while nothing can start, so the published quizzes are loaded only when the game can start.
+    private async Task StartIfReadyAsync(TraitorGame game, SocialChallenge challenge, DateTime now)
     {
-        return new TraitorGameDraw(ShufflePlayers(game), ShufflePlayers(game), ShufflePoints(quizzes));
-    }
+        game.FailIfCannotStart(now);
+        if (!game.IsReadyToStart(now))
+        {
+            return;
+        }
 
-    private static Guid[] ShufflePlayers(TraitorGame game)
-    {
-        var playerIds = game.Players.Select(player => player.PlayerId).ToArray();
-        Random.Shared.Shuffle(playerIds);
-        return playerIds;
-    }
-
-    private static List<TraitorTaskPoint> ShufflePoints(List<Quiz> quizzes)
-    {
-        var shuffledQuizzes = quizzes.ToArray();
-        Random.Shared.Shuffle(shuffledQuizzes);
-        return shuffledQuizzes
-            .Select(quiz =>
-            {
-                var questionIndexes = Enumerable.Range(0, quiz.Questions.Count).ToArray();
-                Random.Shared.Shuffle(questionIndexes);
-                return new TraitorTaskPoint(quiz.Id, questionIndexes);
-            })
-            .ToList();
+        var quizzes = await _quizRepository.GetPublishedWithLocationAsync();
+        _organizer.StartIfReady(game, challenge, quizzes, TraitorGameDrawer.Draw(game, quizzes), now);
     }
 
     private async Task<TraitorGame> GetGameAsync(Guid gameId)

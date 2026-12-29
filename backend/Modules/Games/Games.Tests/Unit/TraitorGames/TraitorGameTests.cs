@@ -266,24 +266,22 @@ public class TraitorGameTests
         var players = CreatePlayers(4);
         var game = CreateOfferAcceptedByAll(players);
 
-        var started = game.Start(players, players[0], CreatePoints(3), Now.AddSeconds(20));
+        game.Start(players, players[0], CreatePoints(3), Now.AddSeconds(20));
 
-        started.Should().BeFalse();
         game.Status.Should().Be(TraitorGameStatus.Failed);
         game.FailureReason.Should().Be(TraitorGameFailureReason.NotEnoughQuizzes);
     }
 
     [Fact]
-    public void Second_start_of_the_same_game_returns_false_and_changes_nothing()
+    public void Second_start_of_the_same_game_changes_nothing()
     {
         var players = CreatePlayers(4);
         var game = CreateOfferAcceptedByAll(players);
         game.Start(players, players[0], CreatePoints(4), Now.AddSeconds(20));
         var tasksBefore = game.Players.SelectMany(player => player.Tasks).Select(task => task.Id).ToList();
 
-        var started = game.Start(players, players[1], CreatePoints(4), Now.AddSeconds(30));
+        game.Start(players, players[1], CreatePoints(4), Now.AddSeconds(30));
 
-        started.Should().BeFalse();
         game.TraitorId.Should().Be(players[0]);
         game.StartedAt.Should().Be(Now.AddSeconds(20));
         game.Players.SelectMany(player => player.Tasks).Select(task => task.Id).Should().Equal(tasksBefore);
