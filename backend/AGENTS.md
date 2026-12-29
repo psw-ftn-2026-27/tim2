@@ -191,6 +191,12 @@ migration adds no column, since `xmin` is a system column. The request that save
 then fails as a whole and the middleware answers 409. Aggregates whose commands cannot
 race that way get no token.
 
+When a command changes only the aggregate's child entities, stored in their own table, the
+aggregate's row stays the same and `xmin` misses the race. Such an aggregate keeps the
+time of its last change (`LastAnsweredAt`, `LastChangedAt`), and every method that changes
+the children sets it, so its row changes too. A short comment says why the property
+exists.
+
 **Read side.** `I<Aggregate>ReadRepository` is implemented in `Infrastructure` by
 projecting directly to DTOs. Aggregates may also expose side-effect-free
 query methods that return values derived from their own state; commands use them as guards,
