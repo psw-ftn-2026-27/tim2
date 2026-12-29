@@ -199,6 +199,14 @@ the children sets it, so its row changes too. A short comment says why the prope
 exists. Where simultaneous changes of different children may both stand, as with the
 participants of a `SocialChallengeRun`, leave the property out.
 
+`xmin` catches only requests that overlap, not a page loaded before someone else's change.
+A command that cannot be undone, and that the user decides on from what the page shows
+(publishing a `PeakConquest`), therefore also carries the `LastChangedAt` from that page,
+and the aggregate rejects the command when it differs from its own. This goes along with
+`xmin`, never instead of it. The client sends the value exactly as it arrived, because a
+`Date` keeps only milliseconds. Every other command does without it, and the last save
+wins.
+
 **Read side.** `I<Aggregate>ReadRepository` is implemented in `Infrastructure` by
 projecting directly to DTOs. Aggregates may also expose side-effect-free
 query methods that return values derived from their own state; commands use them as guards,
