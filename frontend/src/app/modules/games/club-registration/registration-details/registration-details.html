@@ -1,0 +1,52 @@
+<div class="stack">
+  <p><a routerLink="/games/play/peak-conquest-registrations">Back to my club registrations</a></p>
+
+  @if (auth.isLoggedIn()) {
+    @if (registration.isLoading()) {
+      <p>Loading the registration...</p>
+    } @else if (notFound()) {
+      <p class="error">Registration not found.</p>
+      <p><a routerLink="/games/play/peak-conquest-registrations">See my club registrations</a></p>
+    } @else if (registration.error()) {
+      <p class="error">Could not load the registration. Log in as an explorer and try again.</p>
+    } @else {
+      @if (registration.value(); as current) {
+        <header class="page-header">
+          <h1>{{ current.conquestName }}</h1>
+          <span class="badge" [class.badge--muted]="!current.isActive">
+            {{ current.isActive ? 'Active' : 'Inactive' }}
+          </span>
+        </header>
+
+        <p>Club: {{ current.clubName }}</p>
+
+        <section class="card stack">
+          <h2>Participants ({{ current.participants.length }})</h2>
+
+          @if (current.hasTooFewMembers) {
+            <p class="error">
+              {{ memberCount(current) }} of the required {{ current.minimumTeamSize }} participants are
+              members of the club. That is not enough for the most demanding challenge.
+            </p>
+          }
+
+          <ul>
+            @for (participant of current.participants; track participant.userId) {
+              <li>
+                {{ participant.email }}
+                @if (!participant.isMember) {
+                  <span class="badge badge--muted">No longer a member</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  } @else {
+    <header class="page-header">
+      <h1>Club registration</h1>
+    </header>
+    <app-login-required />
+  }
+</div>

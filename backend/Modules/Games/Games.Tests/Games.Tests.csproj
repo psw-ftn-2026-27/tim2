@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Games.Infrastructure\Games.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Identity\Identity.Tests\Identity.Tests.csproj" />
     <ProjectReference Include="..\..\Positions\Positions.Tests\Positions.Tests.csproj" />
+    <ProjectReference Include="..\..\Social\Social.Tests\Social.Tests.csproj" />
   </ItemGroup>
 
 </Project>

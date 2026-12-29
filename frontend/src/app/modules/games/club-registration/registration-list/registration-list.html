@@ -1,0 +1,68 @@
+<div class="stack">
+  <p><a routerLink="/games/play/peak-conquests">Back to peak conquests</a></p>
+
+  <header class="page-header">
+    <h1>My club registrations</h1>
+  </header>
+
+  @if (auth.isLoggedIn()) {
+    @if (registrations.isLoading()) {
+      <p>Loading your club registrations...</p>
+    } @else if (registrations.error()) {
+      <p class="error">Could not load your club registrations. Log in as an explorer and try again.</p>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Peak conquest</th>
+            <th scope="col">Club</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (registration of registrations.value()?.items ?? []; track registration.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/games/play/peak-conquest-registrations', registration.id]">
+                  {{ registration.conquestName }}
+                </a>
+              </td>
+              <td>{{ registration.clubName }}</td>
+              <td>
+                <span class="badge" [class.badge--muted]="!registration.isActive">
+                  {{ registration.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3" class="meta">You have not registered any club yet.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <p class="paging">
+      <button
+        class="button"
+        type="button"
+        [disabled]="page() === 1 || registrations.isLoading()"
+        (click)="previousPage()"
+      >
+        Previous
+      </button>
+      <span class="meta">Page {{ page() }}</span>
+      <button
+        class="button"
+        type="button"
+        [disabled]="!hasNextPage() || registrations.isLoading()"
+        (click)="nextPage()"
+      >
+        Next
+      </button>
+    </p>
+  } @else {
+    <app-login-required />
+  }
+</div>

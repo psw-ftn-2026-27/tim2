@@ -329,6 +329,85 @@ export interface PeakChallengeContentDto {
   location: LocationDto | null;
 }
 
+export interface PublishedPeakConquestSummaryDto {
+  id: string;
+  name: string;
+  difficulty: PeakConquestDifficulty;
+  challengeCount: number;
+}
+
+export interface PublishedPeakChallengeDto {
+  id: string;
+  number: number;
+  name: string;
+  start: string;
+  duration: string;
+  end: string;
+  requiredParticipants: number;
+  rangeInMeters: number;
+  xp: number;
+  location: LocationDto;
+}
+
+export interface PublishedPeakConquestDto {
+  id: string;
+  name: string;
+  description: string;
+  difficulty: PeakConquestDifficulty;
+  minimumTeamSize: number;
+  challenges: PublishedPeakChallengeDto[];
+}
+
+export interface OwnedClubDto {
+  id: string;
+  name: string;
+}
+
+export interface ClubMemberDto {
+  userId: string;
+  email: string;
+}
+
+export interface MissingBadgesDto {
+  count: number;
+  difficulty: PeakConquestDifficulty;
+}
+
+export interface ClubForRegistrationDto {
+  members: ClubMemberDto[];
+  activeRegistrationId: string | null;
+  missingBadges: MissingBadgesDto | null;
+}
+
+export interface RegisterClubDto {
+  conquestId: string;
+  clubId: string;
+  participantIds: string[];
+}
+
+export interface RegistrationSummaryDto {
+  id: string;
+  conquestName: string;
+  clubName: string;
+  isActive: boolean;
+}
+
+export interface RegistrationParticipantDto {
+  userId: string;
+  email: string;
+  isMember: boolean;
+}
+
+export interface RegistrationDto {
+  id: string;
+  conquestName: string;
+  clubName: string;
+  isActive: boolean;
+  minimumTeamSize: number;
+  hasTooFewMembers: boolean;
+  participants: RegistrationParticipantDto[];
+}
+
 export type TreasureHuntProgressPhase = 'NotStarted' | 'InProgress' | 'Completed' | 'Expired';
 
 export type TreasureHuntStepState = 'Solved' | 'Active' | 'Locked';

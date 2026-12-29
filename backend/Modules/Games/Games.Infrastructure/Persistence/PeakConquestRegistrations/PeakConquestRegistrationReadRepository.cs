@@ -1,0 +1,46 @@
+using Games.Application.ClubRegistration;
+using Games.Application.PeakConquestRegistrations;
+using Games.Domain.PeakConquestRegistrations;
+using Microsoft.EntityFrameworkCore;
+using Shared.Domain;
+
+namespace Games.Infrastructure.Persistence.PeakConquestRegistrations;
+
+internal sealed class PeakConquestRegistrationReadRepository : IPeakConquestRegistrationReadRepository
+{
+    private readonly GamesDbContext _dbContext;
+
+    public PeakConquestRegistrationReadRepository(GamesDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task<PageResult<StoredRegistrationDto>> GetByClubsAsync(List<Guid> clubIds, int page, int pageSize)
+    {
+        var registrations = _dbContext.PeakConquestRegistrations.Where(registration => clubIds.Contains(registration.ClubId));
+
+        var totalCount = await registrations.CountAsync();
+        var pageOfRegistrations = registrations
+            .OrderByDescending(registration => registration.RegisteredAt)
+            .ThenBy(registration => registration.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize);
+        var items = await ProjectToDtos(pageOfRegistrations).ToListAsync();
+
+        return new PageResult<StoredRegistrationDto>(items, totalCount);
+    }
+
+    public Task<StoredRegistrationDto?> GetByIdAsync(Guid id)
+    {
+        return ProjectToDtos(_dbContext.PeakConquestRegistrations.Where(registration => registration.Id == id)).FirstOrDefaultAsync();
+    }
+
+    // Sorted here once more, because a join does not have to keep the order of the page.
+    private IQueryable<StoredRegistrationDto> ProjectToDtos(IQueryable<PeakConquestRegistration> registrations)
+    {
+        return from registration in registrations
+               join conquest in _dbContext.PeakConquests on registration.ConquestId equals conquest.Id
+               orderby registration.RegisteredAt descending, registration.Id
+               select new StoredRegistrationDto(registration.Id, registration.ClubId, conquest.Id, conquest.Name, conquest.Status);
+    }
+}

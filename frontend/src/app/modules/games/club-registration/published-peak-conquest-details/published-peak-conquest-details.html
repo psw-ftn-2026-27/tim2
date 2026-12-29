@@ -1,0 +1,147 @@
+<div class="stack">
+  <p><a routerLink="/games/play/peak-conquests">Back to peak conquests</a></p>
+
+  @if (auth.isLoggedIn()) {
+    <!-- Asked first, so the details and the form stay on screen while they reload after a rejection. -->
+    @if (conquest.hasValue()) {
+      @if (conquest.value(); as current) {
+        <header class="page-header">
+          <h1>{{ current.name }}</h1>
+        </header>
+
+        <p class="text">{{ current.description }}</p>
+        <p>Difficulty: {{ current.difficulty }}</p>
+        <p>Minimum number of participants: {{ current.minimumTeamSize }}</p>
+
+        <section class="stack">
+          <h2>Social challenges ({{ current.challenges.length }})</h2>
+
+          <app-map [locations]="challengeLocations()" />
+
+          <ol class="challenges stack">
+            @for (challenge of current.challenges; track challenge.id) {
+              <li class="card stack">
+                <h3>{{ challenge.number }}. {{ challenge.name }}</h3>
+                <p><span class="amount">{{ challenge.xp }} XP</span></p>
+                <p>
+                  Every day from {{ challenge.start.slice(0, 5) }} to {{ challenge.end.slice(0, 5) }}
+                  ({{ challenge.duration.slice(0, 5) }})
+                </p>
+                <p>{{ challenge.requiredParticipants }} people within {{ challenge.rangeInMeters }} m</p>
+              </li>
+            }
+          </ol>
+        </section>
+
+        <section class="card stack">
+          <h2>Register your club</h2>
+
+          @if (registerError()) {
+            <p class="error">{{ registerError() }}</p>
+          }
+
+          @if (ownedClubs.isLoading()) {
+            <p>Loading your clubs...</p>
+          } @else if (ownedClubs.error()) {
+            <p class="error">Could not load your clubs.</p>
+          } @else if (ownedClubs.value()?.length === 0) {
+            <p>
+              Only the owner of a club can register it, and you do not own a club.
+              <a routerLink="/social/clubs/mine">Go to my clubs</a>
+            </p>
+          } @else {
+            <form class="stack" (submit)="register($event)">
+              <!-- Locked while the request runs, so its answer always belongs to the chosen club. -->
+              <fieldset class="field club-choice" [disabled]="pending()">
+                <label for="clubId">Club</label>
+                <select id="clubId" [formField]="clubForm.clubId" (change)="startClubChoice()">
+                  <option value="">Choose a club</option>
+                  @for (ownedClub of ownedClubs.value() ?? []; track ownedClub.id) {
+                    <option [value]="ownedClub.id">{{ ownedClub.name }}</option>
+                  }
+                </select>
+              </fieldset>
+
+              @if (club.hasValue()) {
+                @if (club.value(); as chosen) {
+                  @if (chosen.activeRegistrationId; as registrationId) {
+                    <p>
+                      This club is already registered for this peak conquest.
+                      <a [routerLink]="['/games/play/peak-conquest-registrations', registrationId]">
+                        See the registration
+                      </a>
+                    </p>
+                  } @else if (chosen.missingBadges; as missing) {
+                    <p>
+                      This club cannot register yet. Badges it still needs from different
+                      {{ missing.difficulty.toLowerCase() }} peak conquests: {{ missing.count }}.
+                    </p>
+                  } @else {
+                    <p>
+                      Choose at least {{ current.minimumTeamSize }} participants. You can choose more.
+                      Selected: {{ participantIds().length }}.
+                    </p>
+                    @if (chosen.members.length < current.minimumTeamSize) {
+                      <p class="error">
+                        This club does not have enough members. Members: {{ chosen.members.length }},
+                        required: {{ current.minimumTeamSize }}.
+                      </p>
+                    }
+
+                    <fieldset class="field checkbox-group">
+                      <legend>Participants</legend>
+                      @for (member of chosen.members; track member.userId) {
+                        <label>
+                          <input
+                            type="checkbox"
+                            [checked]="participantIds().includes(member.userId)"
+                            [disabled]="pending()"
+                            (change)="toggleParticipant(member.userId)"
+                          />
+                          {{ member.email }}
+                        </label>
+                      }
+                    </fieldset>
+
+                    <div class="row">
+                      <button
+                        class="button button--primary"
+                        type="submit"
+                        [disabled]="participantIds().length < current.minimumTeamSize || busy()"
+                      >
+                        Register club
+                      </button>
+                    </div>
+                  }
+                }
+              } @else if (club.error()) {
+                <p class="error">Could not load the club. It may not exist, or you no longer own it.</p>
+              } @else if (club.isLoading()) {
+                <p>Loading the club...</p>
+              }
+            </form>
+          }
+        </section>
+      }
+    } @else {
+      <!-- Left by a registration rejected because the peak conquest is no longer published. -->
+      @if (registerError()) {
+        <p class="error">{{ registerError() }}</p>
+      }
+
+      @if (notAvailable()) {
+        <p class="error">This peak conquest is not available.</p>
+        <p><a routerLink="/games/play/peak-conquests">See the available peak conquests</a></p>
+      } @else if (conquest.error()) {
+        <p class="error">Could not load the peak conquest. Log in as an explorer and try again.</p>
+      } @else {
+        <p>Loading the peak conquest...</p>
+      }
+    }
+  } @else {
+    <header class="page-header">
+      <h1>Peak conquest</h1>
+    </header>
+    <app-login-required />
+  }
+</div>
