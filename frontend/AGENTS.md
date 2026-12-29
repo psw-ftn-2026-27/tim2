@@ -346,6 +346,27 @@ assigned to the platform team, and misalignment is an accepted learning experien
   ```html
   <app-map [locations]="keyPoints()" (locationClicked)="selectedId.set($event.id ?? null)" />
   ```
+
+  To show parts of the map as squares, such as areas with the number of searches made in
+  them, pass `zones` (`MapZone[]`: `id`, `south`, `west`, `north` and `east`, a required
+  `label`, and optional `name` and `tone`). The map draws each zone as one see-through
+  square, in the colour of its `tone` like a pin, or in the accent colour without one, and
+  writes its `label`, a short mark such as a number, in the middle as plain text. The
+  `name` shows when the mouse is over the zone and says what the colour and the label
+  mean. When the map is zoomed out so far that a square on screen is smaller than its
+  label, the label hides, so the labels of neighbouring zones never cover each other; the
+  square stays and can still be clicked, and the label comes back on zooming in. A click
+  on a zone emits `zoneClicked` with the same `MapZone` object the page passed, `id`
+  included, and never picks a new location; with `pickLocation` on, a click beside the
+  zones still emits `locationPicked`. Pins and the circle work together with zones: the
+  view fits every pin, the circle and every zone, and pins lie above the zones and their
+  labels, so a pin inside a zone can still be clicked. Without `zones` the map looks as
+  before. Pass them from a field or a `computed()`, like `locations`. `/map-demo` shows
+  this too:
+
+  ```html
+  <app-map [locations]="locations" [zones]="zones" (zoneClicked)="clickedZone.set($event)" />
+  ```
 - The explorer's position is simulated: until there is a mobile app, the explorer clicks
   on a map to say where they are. The server keeps exactly one position per explorer, so
   it does not matter on which page it was set. `/my-position` is the temporary place to

@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { MapCircle, MapLocation, MapView } from '../../shared/map/map';
+import { MapCircle, MapLocation, MapView, MapZone } from '../../shared/map/map';
 
 @Component({
   imports: [MapView],
@@ -25,6 +25,14 @@ export class MapDemo {
 
   // Reaches south past Štrand, so the view must take in the pins and the circle together.
   protected readonly searchArea: MapCircle = { latitude: 45.244, longitude: 19.8462, radiusMeters: 800 };
+
+  // Neighbouring squares coloured by how many searches were made in them; zoom out to see the labels hide.
+  protected readonly zones: MapZone[] = [
+    { id: 'centre', south: 45.252, west: 19.84, north: 45.257, east: 19.847, label: '42', name: 'Centar: 42 searches', tone: 'high' },
+    { id: 'park', south: 45.252, west: 19.847, north: 45.257, east: 19.854, label: '17', name: 'Dunavski park: 17 searches', tone: 'medium' },
+    { id: 'beach', south: 45.241, west: 19.84, north: 45.252, east: 19.854, label: '3', name: 'Štrand: 3 searches', tone: 'low' },
+  ];
+  protected readonly clickedZone = signal<MapZone | null>(null);
 
   protected readonly showPath = signal(false);
   protected readonly pathLength = signal<number | null>(null);

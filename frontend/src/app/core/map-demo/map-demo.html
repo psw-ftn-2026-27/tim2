@@ -38,3 +38,15 @@
     <p class="meta">Click a pin.</p>
   }
 </section>
+
+<section class="stack">
+  <h2>Zones</h2>
+
+  <app-map [locations]="locations" [zones]="zones" (zoneClicked)="clickedZone.set($event)" />
+
+  @if (clickedZone(); as zone) {
+    <p>Clicked: {{ zone.id }} ({{ zone.name }})</p>
+  } @else {
+    <p class="meta">Click a zone.</p>
+  }
+</section>
