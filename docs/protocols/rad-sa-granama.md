@@ -112,7 +112,7 @@ Revizija ima dva cilja. Kratkoročno, da kod koji ulazi u `development` ispunjav
 
 ## Alati veštačke inteligencije
 
-Opis PR-a, tekst revizije i komentare pišete sami. Veštinu `/psw-pitaj` možete da koristite da biste razumeli kod koji pregledate, ali ne i da napiše opis, komentar ili popuni šablon revizije.
+Opis PR-a, tekst revizije i komentare pišete sami. Veštinu `/psw-pitaj` možete da koristite da biste razumeli kod koji pregledate, ali ne i da napiše opis, komentar ili popuni šablon revizije. Isto važi za veštinu `/psw-performanse`, koja u pull request-u koji pregledate traži probleme sa performansama: njene primedbe proverite u kodu, pa one koje prihvatate prenesite svojim rečima.
 
 ## Kada CI padne
 
