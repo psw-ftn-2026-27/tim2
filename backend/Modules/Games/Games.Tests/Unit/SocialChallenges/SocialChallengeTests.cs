@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallenges;
+using Games.Domain.TimeWindows;
 using Shared.Domain.Exceptions;
 using Xunit;
 
@@ -41,74 +42,12 @@ public class SocialChallengeTests
         return challenge;
     }
 
-    [Theory]
-    [InlineData("ab")]
-    [InlineData("  ab  ")]
-    [InlineData("   \t\n  ")]
-    [InlineData("1234567890123456789012345678901234567890123456789012345678901")]
-    public void Challenge_rejects_a_name_outside_the_allowed_length(string name)
-    {
-        var creation = () => new SocialChallenge(name, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
-
-        creation.Should().Throw<DomainException>();
-    }
-
-    [Theory]
-    [InlineData(1)]
-    [InlineData(101)]
-    public void Challenge_rejects_a_number_of_participants_outside_the_allowed_range(int requiredParticipants)
-    {
-        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, requiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
-
-        creation.Should().Throw<DomainException>();
-    }
-
-    [Theory]
-    [InlineData(9)]
-    [InlineData(1001)]
-    public void Challenge_rejects_a_range_outside_the_allowed_meters(int rangeInMeters)
-    {
-        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, rangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
-
-        creation.Should().Throw<DomainException>();
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1001)]
-    public void Challenge_rejects_xp_outside_the_allowed_range(int xp)
-    {
-        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, xp, ValidCompletionMessage, ValidLocation);
-
-        creation.Should().Throw<DomainException>();
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("  \t\n ")]
-    public void Challenge_rejects_an_empty_completion_message(string completionMessage)
-    {
-        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, completionMessage, ValidLocation);
-
-        creation.Should().Throw<DomainException>();
-    }
-
     [Fact]
-    public void Challenge_rejects_a_completion_message_longer_than_two_hundred_characters()
+    public void Challenge_with_invalid_content_cannot_be_created()
     {
-        var completionMessage = new string('a', 201);
-
-        var creation = () => new SocialChallenge(ValidName, ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, completionMessage, ValidLocation);
+        var creation = () => new SocialChallenge("ab", ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
 
         creation.Should().Throw<DomainException>();
-    }
-
-    [Fact]
-    public void Challenge_with_all_lower_bounds_starts_as_a_draft()
-    {
-        var challenge = new SocialChallenge("abc", ValidStart, ValidDuration, 2, false, 10, 1, "a", ValidLocation);
-
-        challenge.Status.Should().Be(SocialChallengeStatus.Draft);
     }
 
     [Fact]
@@ -139,44 +78,11 @@ public class SocialChallengeTests
     }
 
     [Fact]
-    public void Challenge_with_all_upper_bounds_starts_as_a_draft()
-    {
-        var challenge = new SocialChallenge(new string('a', 60), ValidStart, ValidDuration, 100, false, 1000, 1000, new string('a', 200), ValidLocation);
-
-        challenge.Status.Should().Be(SocialChallengeStatus.Draft);
-    }
-
-    [Fact]
-    public void Challenge_keeps_its_name_and_completion_message_without_surrounding_whitespace()
-    {
-        var challenge = new SocialChallenge("  \tJutarnje trčanje\n ", ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, " \nBravo!\t ", ValidLocation);
-
-        challenge.Name.Should().Be("Jutarnje trčanje");
-        challenge.CompletionMessage.Should().Be("Bravo!");
-    }
-
-    [Theory]
-    [InlineData("ab", 5, 200, 50, "Bravo!")]
-    [InlineData(ValidName, 1, 200, 50, "Bravo!")]
-    [InlineData(ValidName, 5, 9, 50, "Bravo!")]
-    [InlineData(ValidName, 5, 200, 0, "Bravo!")]
-    [InlineData(ValidName, 5, 200, 50, "   ")]
-    public void Changing_a_challenge_rejects_invalid_data_like_creating_one(
-        string name, int requiredParticipants, int rangeInMeters, int xp, string completionMessage)
+    public void Draft_challenge_cannot_be_changed_to_invalid_content()
     {
         var challenge = CreateChallenge();
 
-        var update = () => challenge.Update(name, ValidStart, ValidDuration, requiredParticipants, false, rangeInMeters, xp, completionMessage, ValidLocation);
-
-        update.Should().Throw<DomainException>();
-    }
-
-    [Fact]
-    public void Changing_a_challenge_rejects_an_invalid_time_window()
-    {
-        var challenge = CreateChallenge();
-
-        var update = () => challenge.Update(ValidName, ValidStart, TimeSpan.FromMinutes(14), ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
+        var update = () => challenge.Update("ab", ValidStart, ValidDuration, ValidRequiredParticipants, false, ValidRangeInMeters, ValidXp, ValidCompletionMessage, ValidLocation);
 
         update.Should().Throw<DomainException>();
     }

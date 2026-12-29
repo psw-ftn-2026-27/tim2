@@ -1,0 +1,131 @@
+using Games.Application.Locations;
+using Games.Application.PeakConquestManagement;
+using Games.Application.PeakConquests;
+using Games.Domain.PeakConquests;
+using Games.Domain.TimeWindows;
+using Microsoft.EntityFrameworkCore;
+using Shared.Domain;
+
+namespace Games.Infrastructure.Persistence.PeakConquests;
+
+internal sealed class PeakConquestReadRepository : IPeakConquestReadRepository
+{
+    private readonly GamesDbContext _dbContext;
+
+    public PeakConquestReadRepository(GamesDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task<PageResult<PeakConquestSummaryDto>> GetAllAsync(int page, int pageSize)
+    {
+        var conquests = _dbContext.PeakConquests
+            .OrderBy(conquest => conquest.Name)
+            .ThenBy(conquest => conquest.Id);
+
+        var totalCount = await conquests.CountAsync();
+        var items = await conquests
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(conquest => new PeakConquestSummaryDto(
+                conquest.Id,
+                conquest.Name,
+                conquest.Difficulty,
+                conquest.Status,
+                conquest.Challenges.Count,
+                conquest.Challenges.Count(challenge => challenge.Content.Location == null)))
+            .ToListAsync();
+
+        return new PageResult<PeakConquestSummaryDto>(items, totalCount);
+    }
+
+    // The end of a window is computed in memory by TimeWindow, so the rows are loaded first and turned into the DTO after.
+    public async Task<PeakConquestDto?> GetByIdAsync(Guid id)
+    {
+        var row = await _dbContext.PeakConquests
+            .Where(conquest => conquest.Id == id)
+            .Select(conquest => new PeakConquestRow
+            {
+                Id = conquest.Id,
+                Name = conquest.Name,
+                Description = conquest.Description,
+                Difficulty = conquest.Difficulty,
+                Status = conquest.Status,
+                LastChangedAt = conquest.LastChangedAt,
+                Challenges = conquest.Challenges
+                    .OrderBy(challenge => challenge.Number)
+                    .Select(challenge => new PeakChallengeRow
+                    {
+                        Id = challenge.Id,
+                        Number = challenge.Number,
+                        Name = challenge.Content.Name,
+                        Start = challenge.Content.Window.Start,
+                        Duration = challenge.Content.Window.Duration,
+                        RequiredParticipants = challenge.Content.RequiredParticipants,
+                        RangeInMeters = challenge.Content.RangeInMeters,
+                        Xp = challenge.Content.Xp,
+                        CompletionMessage = challenge.Content.CompletionMessage,
+                        Location = challenge.Content.Location == null
+                            ? null
+                            : new LocationDto(challenge.Content.Location.Latitude, challenge.Content.Location.Longitude)
+                    })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync();
+
+        return row is null ? null : ToDto(row);
+    }
+
+    private static PeakConquestDto ToDto(PeakConquestRow row)
+    {
+        return new PeakConquestDto(
+            row.Id,
+            row.Name,
+            row.Description,
+            row.Difficulty,
+            row.Status,
+            row.LastChangedAt,
+            row.Challenges.Select(ToDto).ToList());
+    }
+
+    private static PeakChallengeDto ToDto(PeakChallengeRow row)
+    {
+        return new PeakChallengeDto(
+            row.Id,
+            row.Number,
+            row.Name,
+            row.Start,
+            row.Duration,
+            new TimeWindow(row.Start, row.Duration).End(),
+            row.RequiredParticipants,
+            row.RangeInMeters,
+            row.Xp,
+            row.CompletionMessage,
+            row.Location);
+    }
+
+    private sealed class PeakConquestRow
+    {
+        public Guid Id { get; init; }
+        public string Name { get; init; } = null!;
+        public string Description { get; init; } = null!;
+        public PeakConquestDifficulty Difficulty { get; init; }
+        public PeakConquestStatus Status { get; init; }
+        public DateTime LastChangedAt { get; init; }
+        public List<PeakChallengeRow> Challenges { get; init; } = null!;
+    }
+
+    private sealed class PeakChallengeRow
+    {
+        public Guid Id { get; init; }
+        public int Number { get; init; }
+        public string Name { get; init; } = null!;
+        public TimeOnly Start { get; init; }
+        public TimeSpan Duration { get; init; }
+        public int RequiredParticipants { get; init; }
+        public int RangeInMeters { get; init; }
+        public int Xp { get; init; }
+        public string CompletionMessage { get; init; } = null!;
+        public LocationDto? Location { get; init; }
+    }
+}
