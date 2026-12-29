@@ -7,4 +7,6 @@ public interface IIdentityApi
     Task<ExplorerSummary?> GetExplorerAsync(Guid userId);
 
     Task<ExplorerSummary?> GetExplorerByEmailAsync(string email);
+
+    Task<List<ExplorerSummary>> GetExplorersByIdsAsync(IReadOnlyList<Guid> userIds);
 }

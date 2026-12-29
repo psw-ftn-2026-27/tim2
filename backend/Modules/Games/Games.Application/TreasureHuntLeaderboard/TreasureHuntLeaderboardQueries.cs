@@ -51,21 +51,18 @@ public sealed class TreasureHuntLeaderboardQueries
             new PageResult<LeaderboardEntryDto>(entries, completedAttempts.TotalCount));
     }
 
-    // Identity offers one explorer per call, so each distinct player of the page costs one call (at most one per row).
-    // A call returning several explorers by their IDs would be a new member of Identity.Contracts, which is a request
-    // to the platform team.
+    // All players of the page come from Identity in one call. A page has at most 100 rows, so it never asks for more
+    // than the 100 IDs one call allows. Identity returns them in no particular order and leaves out a player who is
+    // no longer an explorer, so they are matched by ID.
     private async Task<List<LeaderboardEntryDto>> ToEntriesAsync(List<CompletedAttemptDto> attempts, int firstPlace, Guid userId)
     {
-        var players = new Dictionary<Guid, string>();
-        foreach (var playerId in attempts.Select(attempt => attempt.PlayerId).Distinct())
-        {
-            var player = await _identityApi.GetExplorerAsync(playerId);
-            players[playerId] = MaskEmail(player?.Email);
-        }
+        var playerIds = attempts.Select(attempt => attempt.PlayerId).Distinct().ToList();
+        var explorers = await _identityApi.GetExplorersByIdsAsync(playerIds);
+        var emails = explorers.ToDictionary(explorer => explorer.UserId, explorer => explorer.Email);
         return attempts
             .Select((attempt, index) => new LeaderboardEntryDto(
                 firstPlace + index,
-                players[attempt.PlayerId],
+                MaskEmail(emails.GetValueOrDefault(attempt.PlayerId)),
                 attempt.DurationInSeconds,
                 attempt.CompletedAt,
                 attempt.PlayerId == userId))

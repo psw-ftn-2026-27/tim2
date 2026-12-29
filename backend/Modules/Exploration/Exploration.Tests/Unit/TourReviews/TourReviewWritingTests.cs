@@ -30,7 +30,7 @@ public class TourReviewWritingTests
     private static TourSession CreateRecentlyActiveSession(Tour tour, int completedKeyPointCount)
     {
         var session = new TourSession(Tourist, tour.Id, Position);
-        session.RecordActivity();
+        session.RecordActivity(Position);
         foreach (var keyPoint in tour.KeyPoints.Take(completedKeyPointCount))
         {
             session.CompleteKeyPoint(keyPoint.Id, false);

@@ -22,6 +22,10 @@ internal static class SocialChallengeSeed
     public static readonly SocialChallenge PublishedEveningConcertClosedNow;
     public static readonly SocialChallenge RepublishedRiverbankWithMoreXp;
     public static readonly SocialChallenge PublishedFortressGatheringOffersTraitor;
+    public static readonly SocialChallenge PublishedSynagogueMeetupOffersTraitor;
+    public static readonly SocialChallenge PublishedQuayMeetupOffersTraitorWithoutQuizzesAround;
+    public static readonly SocialChallenge PublishedSynagogueEveningOffersTraitor;
+    public static readonly SocialChallenge PublishedLibraryGatheringOffersTraitor;
 
     static SocialChallengeSeed()
     {
@@ -69,7 +73,22 @@ internal static class SocialChallengeSeed
 
         PublishedFortressGatheringOffersTraitor = new("Okupljanje ispod Sahat kule", new TimeOnly(17, 0), TimeSpan.FromHours(2), 6, true, 150, 60, "Okupili ste se ispod Sahat kule.", new Location(45.2530, 19.8625));
         PublishedFortressGatheringOffersTraitor.Publish();
+
+        // Stands where ThirdExplorer's seeded position is (the Synagogue), with four published quizzes within 500 m.
+        PublishedSynagogueMeetupOffersTraitor = new("Druženje ispred Sinagoge", new TimeOnly(9, 0), TimeSpan.FromHours(2), 4, true, 50, 30, "Družili ste se ispred Sinagoge.", new Location(45.2559, 19.8413));
+        PublishedSynagogueMeetupOffersTraitor.Publish();
+
+        // Stands where Explorer's seeded position is, far from every quiz.
+        PublishedQuayMeetupOffersTraitorWithoutQuizzesAround = new("Susret na keju", new TimeOnly(9, 0), TimeSpan.FromHours(2), 4, true, 50, 30, "Sreli ste se na keju.", new Location(45.2671, 19.8335));
+        PublishedQuayMeetupOffersTraitorWithoutQuizzesAround.Publish();
+
+        // The challenge of the seeded Traitor game offers that ThirdExplorer can accept from the Synagogue.
+        PublishedSynagogueEveningOffersTraitor = new("Veče kod Sinagoge", new TimeOnly(19, 0), TimeSpan.FromHours(2), 4, true, 50, 30, "Proveli ste veče kod Sinagoge.", new Location(45.2559, 19.8413));
+        PublishedSynagogueEveningOffersTraitor.Publish();
+
+        PublishedLibraryGatheringOffersTraitor = new("Okupljanje kod biblioteke", new TimeOnly(15, 0), TimeSpan.FromHours(2), 4, true, 50, 30, "Okupili ste se kod biblioteke.", new Location(45.2500, 19.8450));
+        PublishedLibraryGatheringOffersTraitor.Publish();
     }
 
-    public static SocialChallenge[] All => [DraftMorningRun, DraftNightGathering, DraftSquareMeetup, PublishedParkPicnic, RetiredBridgeWalk, ArchivedMarketVisit, PublishedSquareGatheringOpenNow, PublishedCathedralMeetupOpenNow, PublishedPromenadeWalkOpenNow, PublishedEveningConcertClosedNow, RepublishedRiverbankWithMoreXp, PublishedFortressGatheringOffersTraitor];
+    public static SocialChallenge[] All => [DraftMorningRun, DraftNightGathering, DraftSquareMeetup, PublishedParkPicnic, RetiredBridgeWalk, ArchivedMarketVisit, PublishedSquareGatheringOpenNow, PublishedCathedralMeetupOpenNow, PublishedPromenadeWalkOpenNow, PublishedEveningConcertClosedNow, RepublishedRiverbankWithMoreXp, PublishedFortressGatheringOffersTraitor, PublishedSynagogueMeetupOffersTraitor, PublishedQuayMeetupOffersTraitorWithoutQuizzesAround, PublishedSynagogueEveningOffersTraitor, PublishedLibraryGatheringOffersTraitor];
 }

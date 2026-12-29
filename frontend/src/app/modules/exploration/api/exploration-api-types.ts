@@ -246,6 +246,44 @@ export interface TourStatisticsDto {
   monthlyRatings: TourStatisticsMonthlyRatingDto[];
 }
 
+export interface TourSessionSummaryDto {
+  id: string;
+  tourName: string;
+  status: TourSessionStatus;
+  startedAt: string;
+  durationSeconds: number;
+  completedPercentage: number;
+}
+
+export type TourSessionKeyPointState = 'Reached' | 'Missed' | 'NotReached';
+
+export interface TourSessionKeyPointDto {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  state: TourSessionKeyPointState;
+  reachedAt: string | null;
+}
+
+export interface RecordedPositionDto {
+  latitude: number;
+  longitude: number;
+  recordedAt: string;
+}
+
+export interface TourSessionDetailsDto {
+  id: string;
+  tourName: string;
+  status: TourSessionStatus;
+  startedAt: string;
+  durationSeconds: number;
+  completedPercentage: number;
+  traveledMeters: number;
+  keyPoints: TourSessionKeyPointDto[];
+  recordedPositions: RecordedPositionDto[];
+}
+
 export type SurveyStatus = 'Draft' | 'Published' | 'Closed';
 
 export interface SurveyDto {

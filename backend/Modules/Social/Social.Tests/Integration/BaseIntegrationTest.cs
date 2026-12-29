@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Identity.Tests.Integration.Seeds;
 using Shared.Tests;
 using Social.Infrastructure.Persistence;
 using Social.Tests.Integration.Seeds;
@@ -25,6 +26,7 @@ public abstract class BaseIntegrationTest
     protected BaseIntegrationTest(SocialApiFactory factory)
     {
         Factory = factory;
+        IdentityReseed.Apply(Factory);
         Factory.Reseed<SocialDbContext>(SocialSeed.All);
     }
 }

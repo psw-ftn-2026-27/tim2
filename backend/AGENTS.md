@@ -105,9 +105,10 @@ that students use but never modify or reference. It holds ASP.NET Core Identity 
 (`administrator`, `explorer`); the details live in the project itself.
 
 `Identity.Contracts` is its only surface toward other modules: `IIdentityApi`, read-only
-and minimal, with a page of explorers and one explorer by ID or by email (`null` when
-there is none), each carrying only the user ID and email. It references nothing, like every
-`Contracts` project, and is implemented in `Identity/Infrastructure`. Accounts,
+and minimal, with a page of explorers, one explorer by ID or by email (`null` when
+there is none), and the explorers found among a list of IDs (at most 100 distinct, more
+throws `ArgumentException`), each carrying only the user ID and email. It references
+nothing, like every `Contracts` project, and is implemented in `Identity/Infrastructure`. Accounts,
 passwords and `UserManager` stay behind it. Adding a member is a request to the
 platform team.
 
@@ -190,6 +191,13 @@ aggregate's configuration adds PostgreSQL's `xmin` as a shadow row version,
 migration adds no column, since `xmin` is a system column. The request that saves second
 then fails as a whole and the middleware answers 409. Aggregates whose commands cannot
 race that way get no token.
+
+When a command changes only the aggregate's child entities, stored in their own table, the
+aggregate's row stays the same and `xmin` misses the race. Such an aggregate keeps the
+time of its last change (`LastAnsweredAt`, `LastChangedAt`), and every method that changes
+the children sets it, so its row changes too. A short comment says why the property
+exists. Where simultaneous changes of different children may both stand, as with the
+participants of a `SocialChallengeRun`, leave the property out.
 
 **Read side.** `I<Aggregate>ReadRepository` is implemented in `Infrastructure` by
 projecting directly to DTOs. Aggregates may also expose side-effect-free

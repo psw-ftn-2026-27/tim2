@@ -47,6 +47,21 @@ export interface ClubDto {
   images: string[];
 }
 
+export interface ClubDetailsDto {
+  id: string;
+  ownerId: string;
+  ownerEmail: string;
+  name: string;
+  description: string;
+  images: string[];
+  isMember: boolean;
+}
+
+export interface ClubMemberDto {
+  userId: string;
+  email: string;
+}
+
 export interface CreateClubDto {
   name: string;
   description: string;

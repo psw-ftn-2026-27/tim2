@@ -26,8 +26,22 @@ public class TourSessionTests
         var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), new Location(45.2671, 19.8335));
         session.Abandon();
 
-        var checking = () => session.RecordActivity();
+        var checking = () => session.RecordActivity(new Location(45.2672, 19.8336));
 
         checking.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Second_recorded_position_of_an_active_session_adds_the_distance_from_the_previous_one_to_the_traveled_distance()
+    {
+        var firstPosition = new Location(45.2671, 19.8335);
+        var secondPosition = new Location(45.2690, 19.8360);
+        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), firstPosition);
+        session.RecordActivity(firstPosition);
+
+        session.RecordActivity(secondPosition);
+
+        session.TraveledMeters.Should().BeApproximately(firstPosition.DistanceInMetersTo(secondPosition), 0.000001);
+        session.RecordedPositions.Select(position => position.Location).Should().Equal(firstPosition, secondPosition);
     }
 }

@@ -16,6 +16,7 @@ using Exploration.Application.TourPreferences;
 using Exploration.Application.TourPublishing;
 using Exploration.Application.TourReviewing;
 using Exploration.Application.TourReviews;
+using Exploration.Application.TourSessionHistory;
 using Exploration.Application.TourSessions;
 using Exploration.Application.TourStatistics;
 using Exploration.Application.Tours;
@@ -105,5 +106,6 @@ public static class ExplorationModuleExtensions
         services.AddScoped<SurveyAnsweringQueries>();
         services.AddScoped<SurveyResultsQueries>();
         services.AddScoped<TourReviewingQueries>();
+        services.AddScoped<TourSessionHistoryQueries>();
     }
 }

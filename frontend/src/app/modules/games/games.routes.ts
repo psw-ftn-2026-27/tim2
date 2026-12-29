@@ -14,12 +14,16 @@ import { SolveSocialChallenge } from './social-challenge-solving/solve-social-ch
 import { TreasureHuntList } from './treasure-hunt-management/treasure-hunt-list/treasure-hunt-list';
 import { CreateTreasureHunt } from './treasure-hunt-management/create-treasure-hunt/create-treasure-hunt';
 import { TreasureHuntDetails } from './treasure-hunt-management/treasure-hunt-details/treasure-hunt-details';
+import { PeakConquestList } from './peak-conquest-management/peak-conquest-list/peak-conquest-list';
+import { CreatePeakConquest } from './peak-conquest-management/create-peak-conquest/create-peak-conquest';
+import { PeakConquestDetails } from './peak-conquest-management/peak-conquest-details/peak-conquest-details';
 import { SolveTreasureHunt } from './treasure-hunt-solving/solve-treasure-hunt/solve-treasure-hunt';
 import { Leaderboard } from './treasure-hunt-leaderboard/leaderboard/leaderboard';
 import { XpHistoryList } from './xp-history/xp-history-list/xp-history-list';
 import { PersonalGoalList } from './personal-goals/personal-goal-list/personal-goal-list';
 import { PersonalGoalHistory } from './personal-goals/personal-goal-history/personal-goal-history';
 import { BadgeList } from './treasure-hunt-badges/badge-list/badge-list';
+import { TraitorGame } from './traitor-game-playing/traitor-game/traitor-game';
 
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome },
@@ -34,11 +38,15 @@ export const gamesRoutes: Routes = [
   { path: 'treasure-hunts/create', component: CreateTreasureHunt },
   { path: 'treasure-hunts/:id/leaderboard', component: Leaderboard },
   { path: 'treasure-hunts/:id', component: TreasureHuntDetails },
+  { path: 'peak-conquests', component: PeakConquestList },
+  { path: 'peak-conquests/create', component: CreatePeakConquest },
+  { path: 'peak-conquests/:id', component: PeakConquestDetails },
   { path: 'play', component: NearbyChallengeList },
   { path: 'play/quiz/:id', component: SolveQuiz },
   { path: 'play/location/:id', component: SolveLocationChallenge },
   { path: 'play/social/:id', component: SolveSocialChallenge },
   { path: 'play/treasure-hunts/:id', component: SolveTreasureHunt },
+  { path: 'play/traitor/:id', component: TraitorGame },
   { path: 'xp-history', component: XpHistoryList },
   { path: 'goals', component: PersonalGoalList },
   { path: 'goals/history', component: PersonalGoalHistory },

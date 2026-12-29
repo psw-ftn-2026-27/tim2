@@ -18,6 +18,13 @@ internal sealed class QuizRepository : IQuizRepository
         return _dbContext.Quizzes.FirstOrDefaultAsync(quiz => quiz.Id == id);
     }
 
+    public Task<List<Quiz>> GetPublishedWithLocationAsync()
+    {
+        return _dbContext.Quizzes
+            .Where(quiz => quiz.Status == QuizStatus.Published && quiz.Location != null)
+            .ToListAsync();
+    }
+
     public void Add(Quiz quiz)
     {
         _dbContext.Quizzes.Add(quiz);

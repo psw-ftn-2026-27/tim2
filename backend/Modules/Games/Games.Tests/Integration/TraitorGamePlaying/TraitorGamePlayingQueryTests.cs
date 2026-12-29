@@ -1,0 +1,98 @@
+using System.Net;
+using System.Net.Http.Json;
+using FluentAssertions;
+using Games.Application.TraitorGamePlaying;
+using Games.Domain.TraitorGames;
+using Games.Tests.Integration.Seeds;
+using Shared.Tests;
+using Xunit;
+
+namespace Games.Tests.Integration.TraitorGamePlaying;
+
+public class TraitorGamePlayingQueryTests : BaseIntegrationTest
+{
+    public TraitorGamePlayingQueryTests(GamesApiFactory factory) : base(factory) { }
+
+    [Fact]
+    public async Task Failed_offer_is_shown_with_the_reason_to_a_player_who_accepted_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var seeded = TraitorGameSeed.LibraryGatheringOfferFailedForLackOfPlayers;
+
+        var offer = await client.GetFromJsonAsync<TraitorOfferDto>($"/api/games/traitor-games/offer?challengeId={seeded.ChallengeId}", JsonOptions);
+
+        offer!.GameId.Should().Be(seeded.Id);
+        offer.Status.Should().Be(TraitorGameStatus.Failed);
+        offer.FailureReason.Should().Be(TraitorGameFailureReason.NotEnoughPlayers);
+        offer.Response.Should().Be(TraitorGameResponse.Accepted);
+    }
+
+    [Fact]
+    public async Task Player_who_declined_the_offer_is_shown_nothing()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var seeded = TraitorGameSeed.LibraryGatheringOfferFailedForLackOfPlayers;
+
+        var response = await client.GetAsync($"/api/games/traitor-games/offer?challengeId={seeded.ChallengeId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Game_view_holds_only_the_players_role_and_tasks_and_neither_the_traitor_nor_full_emails()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var seeded = TraitorGameSeed.SynagogueEveningGameInProgressWithSecondExplorer;
+
+        var response = await client.GetAsync($"/api/games/traitor-games/{seeded.Id}");
+
+        var body = await response.Content.ReadAsStringAsync();
+        var game = await response.Content.ReadFromJsonAsync<TraitorGameDto>(JsonOptions);
+        game!.IsTraitor.Should().BeFalse();
+        game.Tasks.Select(task => task.QuizId).Should().BeEquivalentTo([QuizSeed.RetiredSynagogueGarden.Id, QuizSeed.PublishedSynagogue.Id]);
+        game.Players.Should().HaveSameCount(seeded.Players).And.Contain("second-explorer");
+        body.Should().NotContain("@")
+            .And.NotContain(seeded.TraitorId!.Value.ToString())
+            .And.NotContain(QuizSeed.PublishedFreedomSquare.Id.ToString())
+            .And.NotContain(QuizSeed.PublishedNameOfMaryChurch.Id.ToString());
+    }
+
+    [Fact]
+    public async Task Game_view_is_refused_to_a_player_who_is_not_in_the_game()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var response = await client.GetAsync($"/api/games/traitor-games/{TraitorGameSeed.SynagogueEveningGameInProgressWithSecondExplorer.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Game_view_holds_the_state_and_the_distance_of_each_task_and_whether_the_task_phase_lasts()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var game = await client.GetFromJsonAsync<TraitorGameDto>($"/api/games/traitor-games/{TraitorGameSeed.SynagogueEveningGameInProgressWithSecondExplorer.Id}", JsonOptions);
+
+        game!.IsInTaskPhase.Should().BeTrue();
+        var answered = game.Tasks.Single(task => task.QuizId == QuizSeed.RetiredSynagogueGarden.Id);
+        answered.IsCorrect.Should().BeTrue();
+        answered.Name.Should().Be(QuizSeed.RetiredSynagogueGarden.Name);
+        var unanswered = game.Tasks.Single(task => task.QuizId == QuizSeed.PublishedSynagogue.Id);
+        unanswered.IsCorrect.Should().BeNull();
+        unanswered.MetersToRange.Should().BePositive();
+    }
+
+    [Fact]
+    public async Task Quiz_retired_after_the_game_started_stays_a_task_with_its_location()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var retiredQuiz = QuizSeed.RetiredSynagogueGarden;
+
+        var game = await client.GetFromJsonAsync<TraitorGameDto>($"/api/games/traitor-games/{TraitorGameSeed.SynagogueEveningGameInProgressWithSecondExplorer.Id}", JsonOptions);
+
+        var task = game!.Tasks.Single(task => task.QuizId == retiredQuiz.Id);
+        task.Location!.Latitude.Should().Be(retiredQuiz.Location!.Location.Latitude);
+        task.Location.Longitude.Should().Be(retiredQuiz.Location.Location.Longitude);
+    }
+}

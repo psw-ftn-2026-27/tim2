@@ -7,6 +7,7 @@ namespace Identity.Infrastructure;
 internal sealed class IdentityApi : IIdentityApi
 {
     private const string ExplorerRole = "explorer";
+    private const int MaxExplorersByIds = 100;
 
     private readonly IdentityModuleDbContext _dbContext;
 
@@ -49,6 +50,27 @@ internal sealed class IdentityApi : IIdentityApi
             .Where(user => user.NormalizedEmail == normalizedEmail)
             .Select(user => new ExplorerSummary(user.Id, user.Email!))
             .FirstOrDefaultAsync();
+    }
+
+    public async Task<List<ExplorerSummary>> GetExplorersByIdsAsync(IReadOnlyList<Guid> userIds)
+    {
+        var distinctIds = userIds.Distinct().ToList();
+
+        if (distinctIds.Count == 0)
+        {
+            return [];
+        }
+
+        if (distinctIds.Count > MaxExplorersByIds)
+        {
+            throw new ArgumentException(
+                $"At most {MaxExplorersByIds} distinct user IDs can be requested at once.", nameof(userIds));
+        }
+
+        return await Explorers()
+            .Where(user => distinctIds.Contains(user.Id))
+            .Select(user => new ExplorerSummary(user.Id, user.Email!))
+            .ToListAsync();
     }
 
     private IQueryable<ApplicationUser> Explorers()

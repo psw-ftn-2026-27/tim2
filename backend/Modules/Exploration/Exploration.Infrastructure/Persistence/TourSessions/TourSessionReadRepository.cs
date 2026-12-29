@@ -1,4 +1,5 @@
 using Exploration.Application.TourExecution;
+using Exploration.Application.TourSessionHistory;
 using Exploration.Application.TourSessions;
 using Exploration.Application.TourStatistics;
 using Exploration.Domain.TourSessions;
@@ -40,6 +41,16 @@ internal sealed class TourSessionReadRepository : ITourSessionReadRepository
     public Task<TourStatisticsDto?> GetTourStatisticsAsync(Guid tourId, Guid authorId)
     {
         return TourStatisticsReader.ReadAsync(_dbContext, tourId, authorId);
+    }
+
+    public Task<List<TourSessionSummaryDto>> GetSessionsOfTouristAsync(Guid touristId)
+    {
+        return TourSessionHistoryReader.ReadSessionsAsync(_dbContext, touristId);
+    }
+
+    public Task<TourSessionDetailsDto?> GetSessionDetailsAsync(Guid touristId, Guid sessionId)
+    {
+        return TourSessionHistoryReader.ReadDetailsAsync(_dbContext, touristId, sessionId);
     }
 
     private static IQueryable<TourProgressDto> ProjectToProgress(IQueryable<TourSession> sessions, IQueryable<Tour> tours)

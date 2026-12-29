@@ -1,0 +1,47 @@
+<div class="stack">
+  <p><a routerLink="/exploration/my-sessions">Back to my tour history</a></p>
+
+  @if (auth.isLoggedIn()) {
+    @if (session.isLoading()) {
+      <p>Loading the tour session...</p>
+    } @else if (notFound()) {
+      <p class="error">Session not found.</p>
+    } @else if (session.error()) {
+      <p class="error">Could not load the tour session.</p>
+    } @else if (session.value(); as current) {
+      <header class="page-header">
+        <h1>{{ current.tourName }}</h1>
+        <span class="badge" [class.badge--muted]="current.status !== 'Active'">
+          {{ current.status }}
+        </span>
+      </header>
+
+      <p class="meta">
+        {{ formatDate(current.startedAt) }} · {{ formatDuration(current.durationSeconds) }} ·
+        {{ current.completedPercentage.toFixed(0) }}% completed
+      </p>
+      <p>Traveled distance: {{ (current.traveledMeters / 1000).toFixed(2) }} km</p>
+
+      <app-map [locations]="keyPointLocations()" [showPath]="true" />
+
+      <section class="stack">
+        <h2>Key points</h2>
+        <ol class="stack">
+          @for (keyPoint of current.keyPoints; track keyPoint.id) {
+            <li>
+              <strong>{{ keyPoint.name }}</strong>
+              <span class="badge" [class.badge--muted]="keyPoint.state !== 'Reached'">
+                {{ stateNames[keyPoint.state] }}
+              </span>
+              @if (keyPoint.reachedAt) {
+                <span class="meta">{{ formatTime(keyPoint.reachedAt) }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  } @else {
+    <app-login-required />
+  }
+</div>

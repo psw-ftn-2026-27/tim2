@@ -2,6 +2,7 @@ using Games.Application.Locations;
 using Games.Application.SocialChallengeManagement;
 using Games.Application.SocialChallenges;
 using Games.Domain.SocialChallenges;
+using Games.Domain.TimeWindows;
 using Microsoft.EntityFrameworkCore;
 
 namespace Games.Infrastructure.Persistence.SocialChallenges;

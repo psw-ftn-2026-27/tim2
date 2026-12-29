@@ -1,0 +1,71 @@
+using Shared.Domain;
+using Shared.Domain.Exceptions;
+
+namespace Games.Domain.TraitorGames;
+
+public sealed class TraitorGamePlayer : Entity
+{
+    private readonly List<TraitorTask> _tasks = [];
+
+    public Guid PlayerId { get; private set; }
+    public TraitorGameResponse Response { get; private set; }
+    public IReadOnlyList<TraitorTask> Tasks => _tasks;
+
+    private TraitorGamePlayer() { }
+
+    internal TraitorGamePlayer(Guid playerId)
+        : base(Guid.NewGuid())
+    {
+        PlayerId = playerId;
+        Response = TraitorGameResponse.Pending;
+    }
+
+    internal void Accept()
+    {
+        EnsureHasNotResponded();
+        Response = TraitorGameResponse.Accepted;
+    }
+
+    internal void Decline()
+    {
+        EnsureHasNotResponded();
+        Response = TraitorGameResponse.Declined;
+    }
+
+    internal void AddTask(Guid quizId, int questionIndex)
+    {
+        _tasks.Add(new TraitorTask(quizId, questionIndex));
+    }
+
+    // Returns the index of the task's question. A player opens and answers only their own tasks.
+    internal int OpenTask(Guid quizId)
+    {
+        var task = GetTask(quizId);
+        task.EnsureIsNotAnswered();
+        return task.QuestionIndex;
+    }
+
+    internal void AnswerTask(Guid quizId, TraitorTaskAnswer answer)
+    {
+        GetTask(quizId).RecordAnswer(answer);
+    }
+
+    // A player's two tasks are on two different quizzes, so the quiz finds the task.
+    private TraitorTask GetTask(Guid quizId)
+    {
+        var task = _tasks.FirstOrDefault(candidate => candidate.QuizId == quizId);
+        if (task is null)
+        {
+            throw new DomainException("This is not one of your tasks.");
+        }
+        return task;
+    }
+
+    private void EnsureHasNotResponded()
+    {
+        if (Response != TraitorGameResponse.Pending)
+        {
+            throw new DomainException("You have already answered this offer.");
+        }
+    }
+}
