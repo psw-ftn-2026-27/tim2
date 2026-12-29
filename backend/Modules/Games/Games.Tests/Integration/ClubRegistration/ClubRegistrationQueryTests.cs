@@ -40,6 +40,16 @@ public class ClubRegistrationQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Owner_sees_which_badges_the_club_still_needs_for_a_medium_conquest()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var club = await client.GetFromJsonAsync<ClubForRegistrationDto>(ClubUrl(PeakConquestSeed.PublishedMedium), JsonOptions);
+
+        club!.MissingBadges.Should().Be(new MissingBadgesDto(3, PeakConquestDifficulty.Easy));
+    }
+
+    [Fact]
     public async Task Member_who_does_not_own_the_club_does_not_get_its_members()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

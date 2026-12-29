@@ -13,6 +13,7 @@ internal static class PeakConquestSeed
     public static readonly PeakConquest CompleteDraft;
     public static readonly PeakConquest DraftWithTwoChallengesWithoutLocation;
     public static readonly PeakConquest Published;
+    public static readonly PeakConquest PublishedMedium;
     public static readonly PeakConquest Retired;
     public static readonly PeakConquest PublishedForTeamOfThree;
     public static readonly PeakConquest PublishedWithRegisteredPhotographers;
@@ -44,6 +45,12 @@ internal static class PeakConquestSeed
         Published.AddChallenge(new SocialChallengeContent("Predah kod spomenika", new TimeOnly(11, 0), TimeSpan.FromHours(1), 4, 100, 20, "Predahnuli ste.", new Location(43.7190, 19.7060)), CreatedAt.AddMinutes(2));
         Published.AddChallenge(new SocialChallengeContent("Vrh Čigote", new TimeOnly(13, 0), TimeSpan.FromHours(1), 4, 100, 20, "Osvojili ste Čigotu.", new Location(43.6560, 19.7650)), CreatedAt.AddMinutes(3));
         Published.Publish(Published.LastChangedAt);
+
+        PublishedMedium = new("Vrhovi Suve planine", "Objavljeno osvajanje za klubove sa bedževima.", PeakConquestDifficulty.Medium, CreatedAt);
+        PublishedMedium.AddChallenge(new SocialChallengeContent("Polazak sa Bojaninih voda", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(43.2200, 22.1100)), CreatedAt.AddMinutes(1));
+        PublishedMedium.AddChallenge(new SocialChallengeContent("Predah na sedlu Devojački grob", new TimeOnly(11, 0), TimeSpan.FromHours(1), 3, 100, 20, "Predahnuli ste.", new Location(43.2000, 22.1400)), CreatedAt.AddMinutes(2));
+        PublishedMedium.AddChallenge(new SocialChallengeContent("Vrh Trem", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste Trem.", new Location(43.1800, 22.1700)), CreatedAt.AddMinutes(3));
+        PublishedMedium.Publish(PublishedMedium.LastChangedAt);
 
         Retired = new("Vrhovi Kopaonika", "Osvajanje povučeno iz ponude.", PeakConquestDifficulty.Hard, CreatedAt);
         Retired.AddChallenge(new SocialChallengeContent("Okupljanje kod žičare", new TimeOnly(9, 0), TimeSpan.FromHours(1), 4, 100, 20, "Okupili ste se.", new Location(43.2860, 20.8110)), CreatedAt.AddMinutes(1));
@@ -89,7 +96,7 @@ internal static class PeakConquestSeed
 
     public static PeakConquest[] All =>
     [
-        DraftWithoutChallenges, DraftReorderedWithOneMissingLocation, CompleteDraft, DraftWithTwoChallengesWithoutLocation, Published, Retired,
+        DraftWithoutChallenges, DraftReorderedWithOneMissingLocation, CompleteDraft, DraftWithTwoChallengesWithoutLocation, Published, PublishedMedium, Retired,
         PublishedForTeamOfThree, PublishedWithRegisteredPhotographers, RetiredWithRegisteredPhotographers, ArchivedWithRegisteredPhotographers,
         PublishedWithWithdrawnPhotographers
     ];
