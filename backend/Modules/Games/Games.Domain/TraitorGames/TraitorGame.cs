@@ -8,7 +8,7 @@ namespace Games.Domain.TraitorGames;
 public sealed class TraitorGame : AggregateRoot
 {
     public const int MinimumPlayers = 4;
-    private const int MinimumPoints = 4;
+    public const int MinimumPoints = 4;
     private static readonly TimeSpan LateRequestLimit = TimeSpan.FromMinutes(1);
 
     private readonly List<TraitorGamePlayer> _players = [];
@@ -112,19 +112,7 @@ public sealed class TraitorGame : AggregateRoot
         {
             return false;
         }
-        if (!IsReadyToStart(now))
-        {
-            throw new DomainException("This Traitor game cannot start now.");
-        }
-        EnsureOrderHoldsExactlyTheAcceptedPlayers(playerOrder);
-        if (!HasAccepted(traitorId))
-        {
-            throw new DomainException("The traitor must be one of the players who accepted the offer.");
-        }
-        if (points.Select(point => point.QuizId).Distinct().Count() != points.Count)
-        {
-            throw new DomainException("A quiz can be only one point of a Traitor game.");
-        }
+        EnsureCanStart(playerOrder, traitorId, points, now);
         if (points.Count < MinimumPoints)
         {
             Fail(TraitorGameFailureReason.NotEnoughQuizzes);
@@ -151,9 +139,10 @@ public sealed class TraitorGame : AggregateRoot
         };
     }
 
-    public bool HasPlayer(Guid playerId)
+    // Only a player of the offer may check it, whatever their answer.
+    public void EnsureIsInOffer(Guid playerId)
     {
-        return _players.Any(player => player.PlayerId == playerId);
+        GetPlayer(playerId);
     }
 
     public bool HasAccepted(Guid playerId)
@@ -179,6 +168,23 @@ public sealed class TraitorGame : AggregateRoot
         var questionIndex = point.QuestionIndexes[handedOutQuestions[pointIndex] % point.QuestionIndexes.Count];
         handedOutQuestions[pointIndex]++;
         player.AddTask(point.QuizId, questionIndex);
+    }
+
+    private void EnsureCanStart(IReadOnlyList<Guid> playerOrder, Guid traitorId, IReadOnlyList<TraitorTaskPoint> points, DateTime now)
+    {
+        if (!IsReadyToStart(now))
+        {
+            throw new DomainException("This Traitor game cannot start now.");
+        }
+        EnsureOrderHoldsExactlyTheAcceptedPlayers(playerOrder);
+        if (!HasAccepted(traitorId))
+        {
+            throw new DomainException("The traitor must be one of the players who accepted the offer.");
+        }
+        if (points.Select(point => point.QuizId).Distinct().Count() != points.Count)
+        {
+            throw new DomainException("A quiz can be only one point of a Traitor game.");
+        }
     }
 
     private void EnsureOrderHoldsExactlyTheAcceptedPlayers(IReadOnlyList<Guid> playerOrder)

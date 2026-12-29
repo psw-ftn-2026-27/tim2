@@ -10,8 +10,8 @@ using Shared.Domain.Exceptions;
 
 namespace Games.Application.TraitorGamePlaying;
 
-// Every command may be the one that starts the game, so each one loads the published quizzes and shuffles
-// the players, the quizzes and their questions; the organizer decides whether the shuffled values are used.
+// Every command may be the one that starts the game, so each one records the answer or the check, loads the published
+// quizzes and draws the players, the quizzes and their questions; the organizer decides whether the draw is used.
 public sealed class TraitorGamePlayingService
 {
     private readonly ITraitorGameRepository _gameRepository;
@@ -48,18 +48,10 @@ public sealed class TraitorGamePlayingService
         var challenge = await GetChallengeAsync(game.ChallengeId);
         var otherGames = await _gameRepository.GetUnfinishedAcceptedByPlayerAsync(playerId, gameId);
         var quizzes = await _quizRepository.GetPublishedWithLocationAsync();
+        var now = DateTime.UtcNow;
 
-        _organizer.Accept(
-            game,
-            challenge,
-            otherGames,
-            playerId,
-            new Location(position.Latitude, position.Longitude),
-            ShufflePlayers(game),
-            ShufflePlayers(game),
-            quizzes,
-            ShufflePoints(quizzes),
-            DateTime.UtcNow);
+        _organizer.Accept(game, challenge, otherGames, playerId, new Location(position.Latitude, position.Longitude), now);
+        _organizer.StartIfReady(game, challenge, quizzes, Draw(game, quizzes), now);
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -68,8 +60,10 @@ public sealed class TraitorGamePlayingService
         var game = await GetGameAsync(gameId);
         var challenge = await GetChallengeAsync(game.ChallengeId);
         var quizzes = await _quizRepository.GetPublishedWithLocationAsync();
+        var now = DateTime.UtcNow;
 
-        _organizer.Decline(game, challenge, playerId, ShufflePlayers(game), ShufflePlayers(game), quizzes, ShufflePoints(quizzes), DateTime.UtcNow);
+        game.Decline(playerId, now);
+        _organizer.StartIfReady(game, challenge, quizzes, Draw(game, quizzes), now);
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -79,8 +73,14 @@ public sealed class TraitorGamePlayingService
         var challenge = await GetChallengeAsync(game.ChallengeId);
         var quizzes = await _quizRepository.GetPublishedWithLocationAsync();
 
-        _organizer.Check(game, challenge, playerId, ShufflePlayers(game), ShufflePlayers(game), quizzes, ShufflePoints(quizzes), DateTime.UtcNow);
+        game.EnsureIsInOffer(playerId);
+        _organizer.StartIfReady(game, challenge, quizzes, Draw(game, quizzes), DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    private static TraitorGameDraw Draw(TraitorGame game, List<Quiz> quizzes)
+    {
+        return new TraitorGameDraw(ShufflePlayers(game), ShufflePlayers(game), ShufflePoints(quizzes));
     }
 
     private static Guid[] ShufflePlayers(TraitorGame game)

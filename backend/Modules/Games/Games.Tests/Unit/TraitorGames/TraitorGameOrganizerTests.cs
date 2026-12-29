@@ -65,9 +65,10 @@ public class TraitorGameOrganizerTests
         return Enumerable.Range(1, count).Select(step => CreatePublishedQuiz(ChallengeLatitude + step * NearbyLatitudeStep)).ToList();
     }
 
-    private static List<TraitorTaskPoint> ToPoints(List<Quiz> quizzes)
+    // A draw in the given order, so a test knows who comes first in both player lists.
+    private static TraitorGameDraw CreateDraw(List<Guid> players, List<Quiz> quizzes)
     {
-        return quizzes.Select(quiz => new TraitorTaskPoint(quiz.Id, [0])).ToList();
+        return new TraitorGameDraw(players, players, quizzes.Select(quiz => new TraitorTaskPoint(quiz.Id, [0])).ToList());
     }
 
     private static List<Guid> CreatePlayers(int count)
@@ -136,9 +137,8 @@ public class TraitorGameOrganizerTests
         var challenge = CreateChallenge(true);
         var players = CreatePlayers(5);
         var game = CreateOffer(challenge, players);
-        var quizzes = CreateNearbyQuizzes(4);
 
-        var accept = () => _organizer.Accept(game, challenge, [], players[0], new Location(FarLatitude, ChallengeLongitude), players, players, quizzes, ToPoints(quizzes), Now.AddSeconds(10));
+        var accept = () => _organizer.Accept(game, challenge, [], players[0], new Location(FarLatitude, ChallengeLongitude), Now.AddSeconds(10));
 
         accept.Should().Throw<DomainException>();
     }
@@ -151,9 +151,8 @@ public class TraitorGameOrganizerTests
         var game = CreateOffer(challenge, players);
         var otherGame = CreateOffer(challenge, players);
         otherGame.Accept(players[0], Now.AddSeconds(5));
-        var quizzes = CreateNearbyQuizzes(4);
 
-        var accept = () => _organizer.Accept(game, challenge, [otherGame], players[0], ChallengePosition, players, players, quizzes, ToPoints(quizzes), Now.AddSeconds(10));
+        var accept = () => _organizer.Accept(game, challenge, [otherGame], players[0], ChallengePosition, Now.AddSeconds(10));
 
         accept.Should().Throw<DomainException>();
     }
@@ -166,9 +165,8 @@ public class TraitorGameOrganizerTests
         var otherGame = new TraitorGame(challenge.Id, Guid.NewGuid(), players, TraitorGameSettings.Default, Now.AddHours(-2));
         otherGame.Accept(players[0], Now.AddHours(-2).AddSeconds(5));
         var game = CreateOffer(challenge, players);
-        var quizzes = CreateNearbyQuizzes(4);
 
-        _organizer.Accept(game, challenge, [otherGame], players[0], ChallengePosition, players, players, quizzes, ToPoints(quizzes), Now.AddSeconds(10));
+        _organizer.Accept(game, challenge, [otherGame], players[0], ChallengePosition, Now.AddSeconds(10));
 
         game.HasAccepted(players[0]).Should().BeTrue();
     }
@@ -180,10 +178,10 @@ public class TraitorGameOrganizerTests
         var players = CreatePlayers(5);
         var game = CreateOffer(challenge, players);
         game.Decline(players[0], Now.AddSeconds(5));
-        players.Skip(1).Take(3).ToList().ForEach(player => game.Accept(player, Now.AddSeconds(10)));
+        players.Skip(1).ToList().ForEach(player => game.Accept(player, Now.AddSeconds(10)));
         var quizzes = CreateNearbyQuizzes(4);
 
-        _organizer.Accept(game, challenge, [], players[4], ChallengePosition, players, players, quizzes, ToPoints(quizzes), Now.AddSeconds(20));
+        _organizer.StartIfReady(game, challenge, quizzes, CreateDraw(players, quizzes), Now.AddSeconds(20));
 
         game.Status.Should().Be(TraitorGameStatus.InProgress);
         game.TraitorId.Should().Be(players[1]);
@@ -200,7 +198,7 @@ public class TraitorGameOrganizerTests
         players.Take(4).ToList().ForEach(player => game.Accept(player, Now.AddSeconds(10)));
         var quizzes = CreateNearbyQuizzes(4);
 
-        _organizer.Check(game, challenge, players[0], players, players, quizzes, ToPoints(quizzes), game.OfferEndsAt.AddMinutes(1));
+        _organizer.StartIfReady(game, challenge, quizzes, CreateDraw(players, quizzes), game.OfferEndsAt.AddMinutes(1));
 
         game.Status.Should().Be(TraitorGameStatus.InProgress);
     }
@@ -214,7 +212,7 @@ public class TraitorGameOrganizerTests
         players.Take(4).ToList().ForEach(player => game.Accept(player, Now.AddSeconds(10)));
         var quizzes = CreateNearbyQuizzes(4);
 
-        _organizer.Check(game, challenge, players[0], players, players, quizzes, ToPoints(quizzes), game.OfferEndsAt.AddMinutes(1).AddSeconds(1));
+        _organizer.StartIfReady(game, challenge, quizzes, CreateDraw(players, quizzes), game.OfferEndsAt.AddMinutes(1).AddSeconds(1));
 
         game.Status.Should().Be(TraitorGameStatus.Failed);
         game.FailureReason.Should().Be(TraitorGameFailureReason.NotEnoughPlayers);

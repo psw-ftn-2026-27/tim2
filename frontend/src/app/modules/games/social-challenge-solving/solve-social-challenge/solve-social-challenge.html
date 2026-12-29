@@ -52,11 +52,14 @@
               <p><a routerLink="/games/play">Back to challenges</a></p>
             </section>
 
-            @if (shownOffer() || offerError()) {
+            @if (shownOffer() || offerError() || offerCheckError()) {
               <section class="card stack">
                 <h2>Traitor</h2>
                 @if (offerError()) {
                   <p class="error">{{ offerError() }}</p>
+                }
+                @if (offerCheckError()) {
+                  <p class="error">{{ offerCheckError() }}</p>
                 }
                 @if (shownOffer(); as traitor) {
                   @switch (traitor.status) {

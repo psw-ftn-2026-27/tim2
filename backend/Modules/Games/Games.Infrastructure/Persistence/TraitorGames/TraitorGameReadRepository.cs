@@ -41,7 +41,6 @@ internal sealed class TraitorGameReadRepository : ITraitorGameReadRepository
     }
 
     // Only a started game that the player accepted is found. The traitor and the other players' tasks are not read.
-    // A quiz retired after the start stays a task, so the quizzes are read by ID whatever their state.
     public async Task<TraitorGameStateDto?> GetGameAsync(Guid gameId, Guid playerId)
     {
         var game = await _dbContext.TraitorGames
@@ -67,19 +66,22 @@ internal sealed class TraitorGameReadRepository : ITraitorGameReadRepository
             return null;
         }
 
+        var tasks = await GetTasksAsync(game.QuizIds);
+        return new TraitorGameStateDto(game.Id, game.IsTraitor, game.TasksEndAt, game.Players, tasks);
+    }
+
+    // A quiz retired after the start stays a task, so the quizzes are read by ID whatever their state.
+    private async Task<List<TraitorTaskDto>> GetTasksAsync(List<Guid> quizIds)
+    {
         var locations = await _dbContext.Quizzes
             .AsNoTracking()
-            .Where(quiz => game.QuizIds.Contains(quiz.Id) && quiz.Location != null)
+            .Where(quiz => quizIds.Contains(quiz.Id) && quiz.Location != null)
             .Select(quiz => new
             {
                 quiz.Id,
                 Location = new QuizLocationDto(quiz.Location!.Location.Latitude, quiz.Location.Location.Longitude, quiz.Location.RangeInMeters)
             })
             .ToDictionaryAsync(quiz => quiz.Id, quiz => quiz.Location);
-        var tasks = game.QuizIds
-            .Select(quizId => new TraitorTaskDto(quizId, locations.GetValueOrDefault(quizId)))
-            .ToList();
-
-        return new TraitorGameStateDto(game.Id, game.IsTraitor, game.TasksEndAt, game.Players, tasks);
+        return quizIds.Select(quizId => new TraitorTaskDto(quizId, locations.GetValueOrDefault(quizId))).ToList();
     }
 }

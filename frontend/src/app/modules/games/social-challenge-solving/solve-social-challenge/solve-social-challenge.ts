@@ -80,6 +80,8 @@ export class SolveSocialChallenge {
   protected readonly answering = signal(false);
   protected readonly checkingOffer = signal(false);
   protected readonly offerError = signal<string | null>(null);
+  // Kept apart from offerError, so a successful check does not clear the message of a rejected answer.
+  protected readonly offerCheckError = signal<string | null>(null);
 
   constructor() {
     const timerId = setInterval(() => {
@@ -158,7 +160,7 @@ export class SolveSocialChallenge {
 
   // Called by the timer every 10 s while the offer is open; a player who declined gets no offer back, so sends nothing,
   // and a started or failed game sends nothing more. The first check after the offer ends starts the game
-  // or ends the offer. A failed check (409 included) shows nothing; the next tick simply tries again.
+  // or ends the offer. A failed check (409 included) shows a message, and the next successful check clears it.
   protected async checkOffer(): Promise<void> {
     const offer = this.offer.hasValue() ? this.offer.value() : null;
     if (this.checkingOffer() || offer === null || offer.status !== 'Offered' || !this.auth.isLoggedIn()) {
@@ -167,8 +169,9 @@ export class SolveSocialChallenge {
     this.checkingOffer.set(true);
     try {
       await this.solving.checkTraitorGame(offer.gameId);
-    } catch {
-      // Ignored on purpose: the next check runs in 10 s.
+      this.offerCheckError.set(null);
+    } catch (failure) {
+      this.offerCheckError.set(serverMessage(failure, 'Could not check the offer.'));
     } finally {
       this.offer.reload();
       this.checkingOffer.set(false);

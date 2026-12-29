@@ -7,15 +7,9 @@ using Shared.Domain.Exceptions;
 namespace Games.Domain.TraitorGames;
 
 // The rules of a Traitor game that need the social challenge, its run, the quizzes or the player's other games.
-// The random order of the players, the traitor, the points and the questions comes from the caller: playerOrder and
-// traitorCandidates are two independently shuffled lists of every player in the offer, points holds one point per
-// quiz in a shuffled order, each with its questions shuffled. Only after the answers are known, the players who
-// accepted are kept: the first list gives the order of the tasks and the first one left in the second list is the
-// traitor, so the tasks do not give the traitor away.
+// A command first records the player's answer or check, and then asks StartIfReady to start or fail the game.
 public sealed class TraitorGameOrganizer
 {
-    private const int MinimumNearbyQuizzes = 4;
-
     // Returns the offer, or null when the challenge does not offer a game or there are too few quizzes around it.
     // A missing offer is not an error, so the solved run and its XP do not depend on it.
     public TraitorGame? Offer(
@@ -30,7 +24,7 @@ public sealed class TraitorGameOrganizer
             return null;
         }
         var playerIds = run.Participants.Select(participant => participant.PlayerId).ToList();
-        if (playerIds.Count < TraitorGame.MinimumPlayers || NearbyQuizIds(challenge, quizzes, settings).Count < MinimumNearbyQuizzes)
+        if (playerIds.Count < TraitorGame.MinimumPlayers || NearbyQuizIds(challenge, quizzes, settings).Count < TraitorGame.MinimumPoints)
         {
             return null;
         }
@@ -44,10 +38,6 @@ public sealed class TraitorGameOrganizer
         IReadOnlyList<TraitorGame> otherGames,
         Guid playerId,
         Location position,
-        IReadOnlyList<Guid> playerOrder,
-        IReadOnlyList<Guid> traitorCandidates,
-        IReadOnlyList<Quiz> quizzes,
-        IReadOnlyList<TraitorTaskPoint> points,
         DateTime now)
     {
         if (!challenge.IsWithinRange(position))
@@ -60,50 +50,12 @@ public sealed class TraitorGameOrganizer
         }
 
         game.Accept(playerId, now);
-        StartOrFail(game, challenge, playerOrder, traitorCandidates, quizzes, points, now);
     }
 
-    public void Decline(
-        TraitorGame game,
-        SocialChallenge challenge,
-        Guid playerId,
-        IReadOnlyList<Guid> playerOrder,
-        IReadOnlyList<Guid> traitorCandidates,
-        IReadOnlyList<Quiz> quizzes,
-        IReadOnlyList<TraitorTaskPoint> points,
-        DateTime now)
-    {
-        game.Decline(playerId, now);
-        StartOrFail(game, challenge, playerOrder, traitorCandidates, quizzes, points, now);
-    }
-
-    public void Check(
-        TraitorGame game,
-        SocialChallenge challenge,
-        Guid playerId,
-        IReadOnlyList<Guid> playerOrder,
-        IReadOnlyList<Guid> traitorCandidates,
-        IReadOnlyList<Quiz> quizzes,
-        IReadOnlyList<TraitorTaskPoint> points,
-        DateTime now)
-    {
-        if (!game.HasPlayer(playerId))
-        {
-            throw new DomainException("You are not in this Traitor game offer.");
-        }
-
-        StartOrFail(game, challenge, playerOrder, traitorCandidates, quizzes, points, now);
-    }
-
-    // The quizzes around the challenge are counted again at the start; the game fails when fewer than four are left.
-    private static void StartOrFail(
-        TraitorGame game,
-        SocialChallenge challenge,
-        IReadOnlyList<Guid> playerOrder,
-        IReadOnlyList<Guid> traitorCandidates,
-        IReadOnlyList<Quiz> quizzes,
-        IReadOnlyList<TraitorTaskPoint> points,
-        DateTime now)
+    // Only after the answers are known, the players who accepted are kept from the draw: its player order gives the
+    // order of the tasks and the first one left among its traitor candidates is the traitor, so the tasks do not give
+    // the traitor away. The quizzes around the challenge are counted again here; the game fails when fewer than four are left.
+    public void StartIfReady(TraitorGame game, SocialChallenge challenge, IReadOnlyList<Quiz> quizzes, TraitorGameDraw draw, DateTime now)
     {
         game.FailIfCannotStart(now);
         if (!game.IsReadyToStart(now))
@@ -111,10 +63,10 @@ public sealed class TraitorGameOrganizer
             return;
         }
 
-        var order = playerOrder.Where(game.HasAccepted).ToList();
-        var traitorId = traitorCandidates.FirstOrDefault(game.HasAccepted);
+        var order = draw.PlayerOrder.Where(game.HasAccepted).ToList();
+        var traitorId = draw.TraitorCandidates.FirstOrDefault(game.HasAccepted);
         var nearbyQuizIds = NearbyQuizIds(challenge, quizzes, game.Settings);
-        var nearbyPoints = points.Where(point => nearbyQuizIds.Contains(point.QuizId)).ToList();
+        var nearbyPoints = draw.Points.Where(point => nearbyQuizIds.Contains(point.QuizId)).ToList();
         game.Start(order, traitorId, nearbyPoints, now);
     }
 
