@@ -8,6 +8,7 @@ using Exploration.Application.Surveys;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.TourExecution;
+using Exploration.Application.TourLocationSearchAnalytics;
 using Exploration.Application.TourLocationSearchRecording;
 using Exploration.Application.TourLocationSearchRecords;
 using Exploration.Application.TourPreferenceSetting;
@@ -63,6 +64,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<ITourPreferenceRepository, TourPreferenceRepository>();
         services.AddScoped<ITourPreferenceReadRepository, TourPreferenceReadRepository>();
         services.AddScoped<ITourLocationSearchRecordRepository, TourLocationSearchRecordRepository>();
+        services.AddScoped<ITourLocationSearchRecordReadRepository, TourLocationSearchRecordReadRepository>();
         services.AddScoped<ITourSessionRepository, TourSessionRepository>();
         services.AddScoped<ITourSessionReadRepository, TourSessionReadRepository>();
         services.AddScoped<ISurveyRepository, SurveyRepository>();
@@ -99,6 +101,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourPreferenceSettingQueries>();
         services.AddScoped<TourExecutionQueries>();
         services.AddScoped<TourStatisticsQueries>();
+        services.AddScoped<TourLocationSearchAnalyticsQueries>();
         services.AddScoped<SurveyManagementQueries>();
         services.AddScoped<SurveyAnsweringQueries>();
         services.AddScoped<SurveyResultsQueries>();

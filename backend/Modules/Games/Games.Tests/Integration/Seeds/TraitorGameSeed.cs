@@ -84,7 +84,7 @@ internal static class TraitorGameSeed
             ],
             DateTime.UtcNow.AddMinutes(-17));
         SynagogueEveningGameInProgressWithSecondExplorer.AnswerTask(
-            WellKnownUsers.SecondExplorer, QuizSeed.RetiredSynagogueGarden.Id, 0, true, DateTime.UtcNow.AddMinutes(-10));
+            WellKnownUsers.SecondExplorer, QuizSeed.RetiredSynagogueGarden.Id, new TraitorTaskAnswer(0, true), DateTime.UtcNow.AddMinutes(-10));
 
         // The three games below are over their task phase. Their players are already in the game in progress above, and
         // ThirdExplorer, who accepts an offer in the tests, declined all three, so no seeded offer is blocked.
@@ -162,13 +162,13 @@ internal static class TraitorGameSeed
             ],
             DateTime.UtcNow.AddMinutes(-58));
         SynagogueEveningGameFinishedWithTeamWinning.AnswerTask(
-            WellKnownUsers.SecondExplorer, QuizSeed.RetiredSynagogueGarden.Id, 0, true, DateTime.UtcNow.AddMinutes(-50));
+            WellKnownUsers.SecondExplorer, QuizSeed.RetiredSynagogueGarden.Id, new TraitorTaskAnswer(0, true), DateTime.UtcNow.AddMinutes(-50));
         SynagogueEveningGameFinishedWithTeamWinning.AnswerTask(
-            WellKnownUsers.SecondExplorer, QuizSeed.PublishedSynagogue.Id, 0, true, DateTime.UtcNow.AddMinutes(-50));
+            WellKnownUsers.SecondExplorer, QuizSeed.PublishedSynagogue.Id, new TraitorTaskAnswer(0, true), DateTime.UtcNow.AddMinutes(-50));
         SynagogueEveningGameFinishedWithTeamWinning.AnswerTask(
-            WellKnownUsers.SixthExplorer, QuizSeed.PublishedSynagogue.Id, 0, true, DateTime.UtcNow.AddMinutes(-50));
+            WellKnownUsers.SixthExplorer, QuizSeed.PublishedSynagogue.Id, new TraitorTaskAnswer(0, true), DateTime.UtcNow.AddMinutes(-50));
         SynagogueEveningGameFinishedWithTeamWinning.AnswerTask(
-            WellKnownUsers.SixthExplorer, QuizSeed.PublishedFreedomSquare.Id, 1, false, DateTime.UtcNow.AddMinutes(-50));
+            WellKnownUsers.SixthExplorer, QuizSeed.PublishedFreedomSquare.Id, new TraitorTaskAnswer(1, false), DateTime.UtcNow.AddMinutes(-50));
         SynagogueEveningGameFinishedWithTeamWinning.StartVotingIfDue(DateTime.UtcNow.AddMinutes(-37));
         SynagogueEveningGameFinishedWithTeamWinning.CastVote(WellKnownUsers.SecondExplorer, WellKnownUsers.SeventhExplorer, DateTime.UtcNow.AddMinutes(-36));
         SynagogueEveningGameFinishedWithTeamWinning.CastVote(WellKnownUsers.SeventhExplorer, WellKnownUsers.SecondExplorer, DateTime.UtcNow.AddMinutes(-36));

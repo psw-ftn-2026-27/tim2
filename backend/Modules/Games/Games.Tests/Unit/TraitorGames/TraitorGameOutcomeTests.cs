@@ -27,13 +27,13 @@ public class TraitorGameOutcomeTests
             .ToList();
         for (var index = 0; index < teamTasks.Count; index++)
         {
-            game.AnswerTask(teamTasks[index].PlayerId, teamTasks[index].QuizId, 0, index < solvedTeamTasks, Now.AddMinutes(1));
+            game.AnswerTask(teamTasks[index].PlayerId, teamTasks[index].QuizId, new TraitorTaskAnswer(0, index < solvedTeamTasks), Now.AddMinutes(1));
         }
         if (traitorSolves)
         {
             foreach (var task in game.Players.Single(player => player.PlayerId == Players[Traitor]).Tasks)
             {
-                game.AnswerTask(Players[Traitor], task.QuizId, 0, true, Now.AddMinutes(1));
+                game.AnswerTask(Players[Traitor], task.QuizId, new TraitorTaskAnswer(0, true), Now.AddMinutes(1));
             }
         }
 

@@ -27,6 +27,6 @@ public class TourLocationSearchRecordTests
     private static TourLocationSearchRecord CreateRecord(int resultCount)
     {
         return new TourLocationSearchRecord(new SearchArea(new Location(45.2551, 19.8452), 10),
-            null, null, null, null, null, null, null, null, resultCount);
+            null, null, null, null, null, null, null, null, resultCount, new DateTime(2026, 3, 2, 10, 0, 0, DateTimeKind.Utc));
     }
 }

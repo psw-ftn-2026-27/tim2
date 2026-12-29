@@ -7,6 +7,10 @@
   </header>
 
   @if (auth.isLoggedIn()) {
+    <nav class="row row--wide">
+      <a routerLink="/exploration/search-analytics">Location search analytics</a>
+    </nav>
+
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }

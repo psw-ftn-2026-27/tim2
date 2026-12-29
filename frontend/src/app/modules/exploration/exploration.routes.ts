@@ -10,6 +10,7 @@ import { MyTours } from './tour-authoring/my-tours/my-tours';
 import { MapSearch } from './tour-browsing/map-search/map-search';
 import { TourDetails } from './tour-browsing/tour-details/tour-details';
 import { TourList } from './tour-browsing/tour-list/tour-list';
+import { LocationSearchAnalytics } from './tour-location-search-analytics/location-search-analytics/location-search-analytics';
 import { ActiveTour } from './tour-execution/active-tour/active-tour';
 import { Preferences } from './tour-preference-setting/preferences/preferences';
 import { MySessions } from './tour-session-history/my-sessions/my-sessions';
@@ -25,6 +26,7 @@ export const explorationRoutes: Routes = [
   { path: 'create/from-survey/:surveyId', component: CreateTour },
   { path: 'preferences', component: Preferences },
   { path: 'map-search', component: MapSearch },
+  { path: 'search-analytics', component: LocationSearchAnalytics },
   { path: 'surveys/mine', component: MySurveys },
   { path: 'surveys/create', component: CreateSurvey },
   { path: 'surveys/published', component: PublishedSurveys },
