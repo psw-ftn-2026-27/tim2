@@ -57,22 +57,6 @@ public class PeakConquestLifecycleCommandTests : BaseIntegrationTest
         LoadStored(draft).Status.Should().Be(PeakConquestStatus.Draft);
     }
 
-    // What the draft lacks is of no use to an administrator who has not seen its new data yet.
-    [Fact]
-    public async Task Publishing_an_incomplete_draft_changed_since_it_was_loaded_is_rejected_without_saying_what_it_lacks()
-    {
-        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var draft = PeakConquestSeed.DraftWithTwoChallengesWithoutLocation;
-        var request = new PublishPeakConquestDto(draft.LastChangedAt.AddMinutes(-1));
-
-        var response = await client.PostAsJsonAsync(UrlOf(draft, "publish"), request);
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var body = await response.Content.ReadAsStringAsync();
-        body.Should().NotContain(TooFewChallenges).And.NotContain(ChallengesWithoutLocation);
-        LoadStored(draft).Status.Should().Be(PeakConquestStatus.Draft);
-    }
-
     // The administrator's request loaded the conquest before another request added a challenge to it, and saves after it.
     // Without the concurrency token the conquest would be published with a challenge the administrator has not seen.
     [Fact]

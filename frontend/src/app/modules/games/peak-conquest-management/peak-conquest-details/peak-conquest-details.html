@@ -71,6 +71,11 @@
           <p class="error">{{ actionError() }}</p>
         }
 
+        <!-- Left by a form that closed because the peak conquest is no longer a draft. -->
+        @if (formError()) {
+          <p class="error">{{ formError() }}</p>
+        }
+
         @if (confirmingAction(); as action) {
           @switch (action) {
             @case ('publish') {

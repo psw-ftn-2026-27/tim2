@@ -9,6 +9,7 @@ import {
   min,
   minLength,
   required,
+  validate,
 } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { MapLocation, MapView } from '../../../../shared/map/map';
@@ -47,6 +48,8 @@ function emptyPeakChallenge(): PeakChallengeFormModel {
   };
 }
 
+const wholeNumberError = { kind: 'wholeNumber', message: 'Value must be a whole number.' };
+
 // The same limits as for an ordinary social challenge; the server domain still enforces them.
 function peakChallengeFormSchema(path: SchemaPathTree<PeakChallengeFormModel>): void {
   required(path.name, { message: 'Name is required.' });
@@ -56,15 +59,27 @@ function peakChallengeFormSchema(path: SchemaPathTree<PeakChallengeFormModel>): 
   required(path.durationMinutes, { message: 'Duration is required.' });
   min(path.durationMinutes, 15, { message: 'Duration must be at least 15 minutes.' });
   max(path.durationMinutes, 1439, { message: 'Duration must be shorter than 24 hours.' });
+  validate(path.durationMinutes, ({ value }) =>
+    value() === null || Number.isInteger(value()) ? undefined : wholeNumberError,
+  );
   required(path.requiredParticipants, { message: 'Number of people is required.' });
   min(path.requiredParticipants, 2, { message: 'At least 2 people are required.' });
   max(path.requiredParticipants, 100, { message: 'At most 100 people can be required.' });
+  validate(path.requiredParticipants, ({ value }) =>
+    value() === null || Number.isInteger(value()) ? undefined : wholeNumberError,
+  );
   required(path.rangeInMeters, { message: 'Range is required.' });
   min(path.rangeInMeters, 10, { message: 'Range must be at least 10 meters.' });
   max(path.rangeInMeters, 1000, { message: 'Range can be at most 1000 meters.' });
+  validate(path.rangeInMeters, ({ value }) =>
+    value() === null || Number.isInteger(value()) ? undefined : wholeNumberError,
+  );
   required(path.xp, { message: 'XP is required.' });
   min(path.xp, 1, { message: 'XP must be at least 1.' });
   max(path.xp, 1000, { message: 'XP can be at most 1000.' });
+  validate(path.xp, ({ value }) =>
+    value() === null || Number.isInteger(value()) ? undefined : wholeNumberError,
+  );
   required(path.completionMessage, { message: 'Completion message is required.' });
   maxLength(path.completionMessage, 200, {
     message: 'Completion message can have at most 200 characters.',
@@ -152,7 +167,14 @@ export class PeakConquestDetails {
   protected readonly busy = computed(() => this.pending() || this.conquest.isLoading());
 
   // At most one form is open at a time.
-  protected readonly openForm = signal<'conquest' | 'newChallenge' | 'editChallenge' | null>(null);
+  private readonly startedForm = signal<'conquest' | 'newChallenge' | 'editChallenge' | null>(null);
+
+  // Only a draft can be changed, so a started form closes when a reload shows another state.
+  protected readonly openForm = computed(() =>
+    this.conquest.hasValue() && this.conquest.value().status === 'Draft'
+      ? this.startedForm()
+      : null,
+  );
   protected readonly formError = signal<string | null>(null);
 
   protected readonly conquestForm = form(signal(emptyPeakConquest()), peakConquestFormSchema);
@@ -186,14 +208,14 @@ export class PeakConquestDetails {
       description: conquest.description,
       difficulty: conquest.difficulty,
     });
-    this.openForm.set('conquest');
+    this.startedForm.set('conquest');
   }
 
   protected startChallengeAdd(): void {
     this.clearMessagesAndConfirmations();
     this.challengeForm().reset(emptyPeakChallenge());
     this.challengeLocation.set(null);
-    this.openForm.set('newChallenge');
+    this.startedForm.set('newChallenge');
   }
 
   protected startChallengeEdit(challenge: PeakChallengeDto): void {
@@ -201,11 +223,12 @@ export class PeakConquestDetails {
     this.challengeForm().reset(toPeakChallengeFormModel(challenge));
     this.challengeLocation.set(challenge.location);
     this.editedChallengeId.set(challenge.id);
-    this.openForm.set('editChallenge');
+    this.startedForm.set('editChallenge');
   }
 
   protected cancelForm(): void {
-    this.openForm.set(null);
+    this.startedForm.set(null);
+    this.formError.set(null);
   }
 
   protected async saveConquest(event: Event): Promise<void> {
@@ -214,7 +237,7 @@ export class PeakConquestDetails {
     this.formError.set(null);
     try {
       await this.management.update(this.id(), this.conquestForm().value());
-      this.openForm.set(null);
+      this.startedForm.set(null);
     } catch (failure) {
       this.formError.set(serverMessage(failure, 'Could not update the peak conquest.'));
     } finally {
@@ -234,12 +257,12 @@ export class PeakConquestDetails {
       } else {
         await this.management.addChallenge(this.id(), dto);
       }
-      this.openForm.set(null);
+      this.startedForm.set(null);
     } catch (failure) {
       const message = serverMessage(failure, 'Could not save the challenge.');
       if (isNotFound(failure)) {
         // The challenge no longer exists, so there is nowhere to save what was entered.
-        this.openForm.set(null);
+        this.startedForm.set(null);
         this.challengesError.set(message);
       } else {
         this.formError.set(message);
