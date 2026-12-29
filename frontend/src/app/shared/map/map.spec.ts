@@ -470,6 +470,68 @@ describe('MapView', () => {
       expect(view.contains(L.latLngBounds([EAST_ZONE.south, EAST_ZONE.west], [EAST_ZONE.north, EAST_ZONE.east]))).toBe(true);
     });
 
+    describe('when zones take no click', () => {
+      let picks: MapLocation[];
+
+      beforeEach(() => {
+        picks = [];
+        fixture.componentInstance.locationPicked.subscribe((location) => picks.push(location));
+        fixture.componentRef.setInput('pickLocation', true);
+      });
+
+      it('lets a click inside a zone pick a location and does not report the zone', async () => {
+        fixture.componentRef.setInput('zonesClickable', false);
+        await showZones([WEST_ZONE]);
+        zoomTo(16);
+
+        clickZone(0);
+
+        expect(picks.length).toBe(1);
+        expect(zoneClicks).toEqual([]);
+        expect(count('path.map-zone')).toBe(1);
+        expect(labels()).toEqual(['12']);
+      });
+
+      it('keeps a pin inside a zone clickable', async () => {
+        const pinClicks: MapLocation[] = [];
+        fixture.componentInstance.locationClicked.subscribe((location) => pinClicks.push(location));
+        const pin: MapLocation = { id: 'inside', latitude: 45.251, longitude: 19.8415, label: '1' };
+        fixture.componentRef.setInput('zonesClickable', false);
+        await show([pin], false);
+        await showZones([WEST_ZONE]);
+
+        fixture.nativeElement
+          .querySelector('.leaflet-marker-pane .leaflet-marker-icon')
+          .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+        expect(pinClicks).toEqual([pin]);
+        expect(picks).toEqual([]);
+      });
+
+      it('applies a change at once while the map is open, without moving the view', async () => {
+        await showZones([WEST_ZONE]);
+        zoomTo(16);
+        const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds');
+        const before = leafletMap.getCenter();
+
+        fixture.componentRef.setInput('zonesClickable', false);
+        await fixture.whenStable();
+        clickZone(0);
+        expect(picks.length).toBe(1);
+        expect(zoneClicks).toEqual([]);
+
+        fixture.componentRef.setInput('zonesClickable', true);
+        await fixture.whenStable();
+        clickZone(0);
+        expect(picks.length).toBe(1);
+        expect(zoneClicks).toEqual([WEST_ZONE]);
+
+        expect(fitBounds).not.toHaveBeenCalled();
+        expect(leafletMap.getCenter().equals(before)).toBe(true);
+        expect(leafletMap.getZoom()).toBe(16);
+      });
+    });
+
     it('hides the labels when the squares get smaller than them on zooming out, and shows them again on zooming in', async () => {
       await showZones([WEST_ZONE, EAST_ZONE]);
 

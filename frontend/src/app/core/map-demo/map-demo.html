@@ -42,11 +42,27 @@
 <section class="stack">
   <h2>Zones</h2>
 
-  <app-map [locations]="locations" [zones]="zones" (zoneClicked)="clickedZone.set($event)" />
+  <p>
+    <button class="button" type="button" (click)="toggleZonesClickable()">
+      {{ zonesClickable() ? 'Let clicks through the zones' : 'Let zones take clicks' }}
+    </button>
+  </p>
+
+  <app-map
+    [locations]="locations"
+    [zones]="zones"
+    [zonesClickable]="zonesClickable()"
+    [pickLocation]="true"
+    (zoneClicked)="clickedZone.set($event)"
+    (locationPicked)="pickedThroughZone.set($event)"
+  />
 
   @if (clickedZone(); as zone) {
     <p>Clicked: {{ zone.id }} ({{ zone.name }})</p>
   } @else {
     <p class="meta">Click a zone.</p>
+  }
+  @if (pickedThroughZone(); as place) {
+    <p>Picked: {{ place.latitude.toFixed(5) }}, {{ place.longitude.toFixed(5) }}</p>
   }
 </section>

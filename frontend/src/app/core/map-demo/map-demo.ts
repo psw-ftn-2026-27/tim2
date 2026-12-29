@@ -33,6 +33,13 @@ export class MapDemo {
     { id: 'beach', south: 45.241, west: 19.84, north: 45.252, east: 19.854, label: '3', name: 'Štrand: 3 searches', tone: 'low' },
   ];
   protected readonly clickedZone = signal<MapZone | null>(null);
+  protected readonly zonesClickable = signal(true);
+  // A click that goes through a zone picks a place, like on the rest of the map.
+  protected readonly pickedThroughZone = signal<MapLocation | null>(null);
+
+  protected toggleZonesClickable(): void {
+    this.zonesClickable.update((clickable) => !clickable);
+  }
 
   protected readonly showPath = signal(false);
   protected readonly pathLength = signal<number | null>(null);

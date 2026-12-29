@@ -367,6 +367,13 @@ assigned to the platform team, and misalignment is an accepted learning experien
   ```html
   <app-map [locations]="locations" [zones]="zones" (zoneClicked)="clickedZone.set($event)" />
   ```
+
+  Zones take clicks by default. To only show them, pass `[zonesClickable]="false"`: each
+  zone keeps its border, colour and label, but a click inside it reaches the map as if the
+  zone were not there, so with `pickLocation` on it emits `locationPicked`, and
+  `zoneClicked` is never emitted. The `name` then does not show on hover. Pins work the
+  same either way. A change of `zonesClickable` while the map is open applies at once and
+  does not move the view. `/map-demo` shows this too, with a button that switches it.
 - The explorer's position is simulated: until there is a mobile app, the explorer clicks
   on a map to say where they are. The server keeps exactly one position per explorer, so
   it does not matter on which page it was set. `/my-position` is the temporary place to

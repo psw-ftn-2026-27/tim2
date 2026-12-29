@@ -106,6 +106,8 @@ export class MapView {
   readonly selectedLocation = input<MapLocation | null>(null);
   readonly circle = input<MapCircle | null>(null);
   readonly zones = input<MapZone[]>([]);
+  // Off, a zone is only drawn: a click inside it reaches the map as if the zone were not there.
+  readonly zonesClickable = input(true);
 
   readonly pathLength = output<number | null>();
   readonly locationPicked = output<MapLocation>();
@@ -213,6 +215,8 @@ export class MapView {
 
       // Leaflet takes a colour value, not a CSS variable, so each token is read from the page.
       const style = getComputedStyle(this.mapElement().nativeElement);
+      // Only the zones are drawn again when this changes; the view is fitted elsewhere, so it stays where it is.
+      const clickable = this.zonesClickable();
       const drawn = this.zones().map((zone) => {
         const colour = style.getPropertyValue(zone.tone ? `--color-map-${zone.tone}` : '--color-accent').trim();
         const bounds = L.latLngBounds([zone.south, zone.west], [zone.north, zone.east]);
@@ -223,13 +227,18 @@ export class MapView {
           fillColor: colour,
           fillOpacity: 0.25,
           weight: 1,
+          // A zone that takes no click lets it through to the map, so picking a place works inside it.
+          interactive: clickable,
           bubblingMouseEvents: false,
         });
-        if (zone.name) {
-          square.bindTooltip(zone.name);
+        if (clickable) {
+          // A tooltip needs the mouse over the zone, which a zone that takes no click never gets.
+          if (zone.name) {
+            square.bindTooltip(zone.name);
+          }
+          // The page gets back the object it passed, id included.
+          square.on('click', () => this.zoneClicked.emit(zone));
         }
-        // The page gets back the object it passed, id included.
-        square.on('click', () => this.zoneClicked.emit(zone));
         square.addTo(map);
         const label = L.marker(bounds.getCenter(), {
           icon: zoneLabel(zone.label),
