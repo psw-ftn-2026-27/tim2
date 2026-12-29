@@ -195,7 +195,8 @@ When a command changes only the aggregate's child entities, stored in their own 
 aggregate's row stays the same and `xmin` misses the race. Such an aggregate keeps the
 time of its last change (`LastAnsweredAt`, `LastChangedAt`), and every method that changes
 the children sets it, so its row changes too. A short comment says why the property
-exists.
+exists. Where simultaneous changes of different children may both stand, as with the
+participants of a `SocialChallengeRun`, leave the property out.
 
 **Read side.** `I<Aggregate>ReadRepository` is implemented in `Infrastructure` by
 projecting directly to DTOs. Aggregates may also expose side-effect-free
