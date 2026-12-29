@@ -8,10 +8,11 @@ import { MyClubs } from './club-authoring/my-clubs/my-clubs';
 import { ClubDetail } from './club-reading/club-detail/club-detail';
 import { ClubList } from './club-reading/club-list/club-list';
 import { JoinedClubs } from './club-reading/joined-clubs/joined-clubs';
-import { FollowerList } from './follower-managing/follower-list/follower-list';
+import { SocialHome } from './follower-managing/social-home/social-home';
 
 export const socialRoutes: Routes = [
-  { path: '', component: BlogList },
+  { path: '', component: SocialHome },
+  { path: 'blogs', component: BlogList },
   { path: 'mine', component: MyBlogs },
   { path: 'create', component: CreateBlog },
   { path: 'clubs', component: ClubList },
@@ -19,6 +20,5 @@ export const socialRoutes: Routes = [
   { path: 'clubs/mine', component: MyClubs },
   { path: 'clubs/create', component: CreateClub },
   { path: 'clubs/:id', component: ClubDetail },
-  { path: 'connections', component: FollowerList },
   { path: ':id', component: BlogDetail },
 ];

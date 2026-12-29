@@ -1,5 +1,5 @@
 <div class="stack">
-  <p><a routerLink="/social">Back to blogs</a></p>
+  <p><a routerLink="/social/blogs">Back to blogs</a></p>
 
   @if (error()) {
     <p class="error">{{ error() }}</p>
@@ -19,7 +19,7 @@
         }
 
         <p class="follow">
-          <span>Author: {{ blog.authorId }}</span>
+          <span>Author: {{ relation.email }}</span>
           @switch (relation.state) {
             @case ('Follow') {
               <button class="button button--primary" type="button" (click)="follow(blog.authorId)">

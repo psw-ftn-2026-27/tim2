@@ -1,4 +1,6 @@
+using Games.Application.PeakConquestRegistrations;
 using Games.Application.PeakConquests;
+using Games.Domain.PeakConquestRegistrations;
 using Games.Domain.PeakConquests;
 using Shared.Domain.Exceptions;
 
@@ -7,11 +9,19 @@ namespace Games.Application.PeakConquestManagement;
 public sealed class PeakConquestManagementService
 {
     private readonly IPeakConquestRepository _conquestRepository;
+    private readonly IPeakConquestRegistrationRepository _registrationRepository;
+    private readonly PeakConquestRemover _conquestRemover;
     private readonly IUnitOfWork _unitOfWork;
 
-    public PeakConquestManagementService(IPeakConquestRepository conquestRepository, IUnitOfWork unitOfWork)
+    public PeakConquestManagementService(
+        IPeakConquestRepository conquestRepository,
+        IPeakConquestRegistrationRepository registrationRepository,
+        PeakConquestRemover conquestRemover,
+        IUnitOfWork unitOfWork)
     {
         _conquestRepository = conquestRepository;
+        _registrationRepository = registrationRepository;
+        _conquestRemover = conquestRemover;
         _unitOfWork = unitOfWork;
     }
 
@@ -36,8 +46,9 @@ public sealed class PeakConquestManagementService
     public async Task DeleteAsync(Guid conquestId)
     {
         var conquest = await GetConquestAsync(conquestId);
+        var hasRegistrations = await _registrationRepository.ExistsForConquestAsync(conquestId);
 
-        conquest.EnsureCanBeDeleted();
+        _conquestRemover.EnsureCanBeDeleted(conquest, hasRegistrations);
         _conquestRepository.Remove(conquest);
         await _unitOfWork.SaveChangesAsync();
     }

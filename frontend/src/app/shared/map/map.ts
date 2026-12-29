@@ -25,6 +25,21 @@ export interface MapCircle {
   radiusMeters: number;
 }
 
+// A part of the map drawn as a square, such as an area with the number of searches made in it.
+export interface MapZone {
+  // Lets the page tell which of its zones was clicked; the map only passes it back.
+  id: string;
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+  // A short mark written in the middle of the square, such as a number, so zones can be told apart.
+  label: string;
+  // Shows when the mouse is over the zone and says what its colour and label mean.
+  name?: string;
+  tone?: MapTone;
+}
+
 const NOVI_SAD: L.LatLngTuple = [45.2551, 19.8451];
 const TILES_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILES_ATTRIBUTION =
@@ -36,6 +51,12 @@ const ROUTING_TIMEOUT_MS = 10_000;
 // The marker images are copied to /leaflet by angular.json.
 const PIN = new L.Icon.Default({ imagePath: 'leaflet/' });
 const LABEL_SIZE = 28;
+const ZONE_LABEL_WIDTH = 36;
+const ZONE_LABEL_HEIGHT = 24;
+// Zone labels lie above the zones (overlayPane, 400) and below the pins (markerPane, 600),
+// so a pin is never hidden under a label and can still be clicked.
+const ZONE_LABEL_PANE = 'zoneLabels';
+const ZONE_LABEL_PANE_Z_INDEX = '450';
 
 // Leaflet draws the pin outside the component, so its look is the global class .map-label,
 // and a tone adds .map-label--<tone>.
@@ -49,6 +70,24 @@ function labeledPin(label: string, tone: MapTone | undefined): L.DivIcon {
     iconSize: [LABEL_SIZE, LABEL_SIZE],
     tooltipAnchor: [LABEL_SIZE / 2, 0],
   });
+}
+
+// Like a pin's label, the zone's label is the global class .map-zone-label and plain text.
+function zoneLabel(label: string): L.DivIcon {
+  const text = document.createElement('span');
+  text.textContent = label;
+  return L.divIcon({
+    className: 'map-zone-label',
+    html: text,
+    iconSize: [ZONE_LABEL_WIDTH, ZONE_LABEL_HEIGHT],
+  });
+}
+
+// A label fits when the square on screen is at least as wide and as tall as the label.
+function labelFits(map: L.Map, bounds: L.LatLngBounds): boolean {
+  const topLeft = map.latLngToLayerPoint(bounds.getNorthWest());
+  const bottomRight = map.latLngToLayerPoint(bounds.getSouthEast());
+  return bottomRight.x - topLeft.x >= ZONE_LABEL_WIDTH && bottomRight.y - topLeft.y >= ZONE_LABEL_HEIGHT;
 }
 
 function sameStops(first: L.LatLng[], second: L.LatLng[]): boolean {
@@ -66,10 +105,14 @@ export class MapView {
   readonly pickLocation = input(false);
   readonly selectedLocation = input<MapLocation | null>(null);
   readonly circle = input<MapCircle | null>(null);
+  readonly zones = input<MapZone[]>([]);
+  // Off, a zone is only drawn: a click inside it reaches the map as if the zone were not there.
+  readonly zonesClickable = input(true);
 
   readonly pathLength = output<number | null>();
   readonly locationPicked = output<MapLocation>();
   readonly locationClicked = output<MapLocation>();
+  readonly zoneClicked = output<MapZone>();
 
   protected readonly loadingPath = signal(false);
   protected readonly routingFailed = signal(false);
@@ -88,6 +131,10 @@ export class MapView {
     effect((onCleanup) => {
       const map = L.map(this.mapElement().nativeElement);
       L.tileLayer(TILES_URL, { attribution: TILES_ATTRIBUTION }).addTo(map);
+      const labelPane = map.createPane(ZONE_LABEL_PANE);
+      labelPane.style.zIndex = ZONE_LABEL_PANE_Z_INDEX;
+      // A click on a label goes through to its zone.
+      labelPane.style.pointerEvents = 'none';
       this.map.set(map);
       onCleanup(() => {
         // The path is drawn on the map, so it goes first.
@@ -103,6 +150,7 @@ export class MapView {
       }
 
       const circle = this.circle();
+      const zones = this.zones();
       const pins = this.locations().map((location) => {
         // The default pin is an image that cannot be coloured, so a toned pin is drawn like a labeled one.
         const icon = location.label || location.tone ? labeledPin(location.label ?? '', location.tone) : PIN;
@@ -116,12 +164,13 @@ export class MapView {
         return pin.addTo(map);
       });
 
-      // The view takes in every pin and the whole circle, so neither starts off screen.
+      // The view takes in every pin, the whole circle and every zone, so none starts off screen.
       const view = L.latLngBounds(pins.map((pin) => pin.getLatLng()));
       if (circle !== null) {
         // toBounds takes the width of the square around the circle, which is twice the radius.
         view.extend(L.latLng(circle.latitude, circle.longitude).toBounds(circle.radiusMeters * 2));
       }
+      zones.forEach((zone) => view.extend(L.latLngBounds([zone.south, zone.west], [zone.north, zone.east])));
 
       if (!view.isValid()) {
         map.setView(NOVI_SAD, 13);
@@ -156,6 +205,76 @@ export class MapView {
       }).addTo(map);
 
       onCleanup(() => area.remove());
+    });
+
+    effect((onCleanup) => {
+      const map = this.map();
+      if (map === null) {
+        return;
+      }
+
+      // Leaflet takes a colour value, not a CSS variable, so each token is read from the page.
+      const style = getComputedStyle(this.mapElement().nativeElement);
+      // Only the zones are drawn again when this changes; the view is fitted elsewhere, so it stays where it is.
+      const clickable = this.zonesClickable();
+      const drawn = this.zones().map((zone) => {
+        const colour = style.getPropertyValue(zone.tone ? `--color-map-${zone.tone}` : '--color-accent').trim();
+        const bounds = L.latLngBounds([zone.south, zone.west], [zone.north, zone.east]);
+        // Like a pin, a zone keeps its click from reaching the map, so it never picks a new location too.
+        const square = L.rectangle(bounds, {
+          className: 'map-zone',
+          color: colour,
+          fillColor: colour,
+          fillOpacity: 0.25,
+          weight: 1,
+          // A zone that takes no click lets it through to the map, so picking a place works inside it.
+          interactive: clickable,
+          bubblingMouseEvents: false,
+        });
+        if (clickable) {
+          // A tooltip needs the mouse over the zone, which a zone that takes no click never gets.
+          if (zone.name) {
+            square.bindTooltip(zone.name);
+          }
+          // The page gets back the object it passed, id included.
+          square.on('click', () => this.zoneClicked.emit(zone));
+        }
+        square.addTo(map);
+        const label = L.marker(bounds.getCenter(), {
+          icon: zoneLabel(zone.label),
+          interactive: false,
+          keyboard: false,
+          pane: ZONE_LABEL_PANE,
+        });
+        return { bounds, square, label };
+      });
+
+      // When the map zooms out, neighbouring labels would cover each other, so a label shows
+      // only while its square on screen is big enough to hold it, and comes back on zooming in.
+      // The map may get its first view only after this runs, so a late call for old zones does nothing.
+      let current = true;
+      const placeLabels = () =>
+        drawn.forEach(({ bounds, label }) => {
+          if (!current) {
+            return;
+          }
+          if (!labelFits(map, bounds)) {
+            label.remove();
+          } else if (!map.hasLayer(label)) {
+            label.addTo(map);
+          }
+        });
+      map.whenReady(placeLabels);
+      map.on('zoomend', placeLabels);
+
+      onCleanup(() => {
+        current = false;
+        map.off('zoomend', placeLabels);
+        drawn.forEach(({ square, label }) => {
+          square.remove();
+          label.remove();
+        });
+      });
     });
 
     // A click only reports the place; the page keeps it and passes it back as selectedLocation.

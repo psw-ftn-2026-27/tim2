@@ -13,7 +13,13 @@ internal static class PeakConquestSeed
     public static readonly PeakConquest CompleteDraft;
     public static readonly PeakConquest DraftWithTwoChallengesWithoutLocation;
     public static readonly PeakConquest Published;
+    public static readonly PeakConquest PublishedMedium;
     public static readonly PeakConquest Retired;
+    public static readonly PeakConquest PublishedForTeamOfThree;
+    public static readonly PeakConquest PublishedWithRegisteredPhotographers;
+    public static readonly PeakConquest RetiredWithRegisteredPhotographers;
+    public static readonly PeakConquest ArchivedWithRegisteredPhotographers;
+    public static readonly PeakConquest PublishedWithWithdrawnPhotographers;
 
     static PeakConquestSeed()
     {
@@ -40,13 +46,58 @@ internal static class PeakConquestSeed
         Published.AddChallenge(new SocialChallengeContent("Vrh Čigote", new TimeOnly(13, 0), TimeSpan.FromHours(1), 4, 100, 20, "Osvojili ste Čigotu.", new Location(43.6560, 19.7650)), CreatedAt.AddMinutes(3));
         Published.Publish(Published.LastChangedAt);
 
+        PublishedMedium = new("Vrhovi Suve planine", "Objavljeno osvajanje za klubove sa bedževima.", PeakConquestDifficulty.Medium, CreatedAt);
+        PublishedMedium.AddChallenge(new SocialChallengeContent("Polazak sa Bojaninih voda", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(43.2200, 22.1100)), CreatedAt.AddMinutes(1));
+        PublishedMedium.AddChallenge(new SocialChallengeContent("Predah na sedlu Devojački grob", new TimeOnly(11, 0), TimeSpan.FromHours(1), 3, 100, 20, "Predahnuli ste.", new Location(43.2000, 22.1400)), CreatedAt.AddMinutes(2));
+        PublishedMedium.AddChallenge(new SocialChallengeContent("Vrh Trem", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste Trem.", new Location(43.1800, 22.1700)), CreatedAt.AddMinutes(3));
+        PublishedMedium.Publish(PublishedMedium.LastChangedAt);
+
         Retired = new("Vrhovi Kopaonika", "Osvajanje povučeno iz ponude.", PeakConquestDifficulty.Hard, CreatedAt);
         Retired.AddChallenge(new SocialChallengeContent("Okupljanje kod žičare", new TimeOnly(9, 0), TimeSpan.FromHours(1), 4, 100, 20, "Okupili ste se.", new Location(43.2860, 20.8110)), CreatedAt.AddMinutes(1));
         Retired.AddChallenge(new SocialChallengeContent("Predah na grebenu", new TimeOnly(11, 0), TimeSpan.FromHours(1), 4, 100, 20, "Predahnuli ste.", new Location(43.2780, 20.8190)), CreatedAt.AddMinutes(2));
         Retired.AddChallenge(new SocialChallengeContent("Pančićev vrh", new TimeOnly(13, 0), TimeSpan.FromHours(1), 4, 100, 20, "Osvojili ste Pančićev vrh.", new Location(43.2690, 20.8270)), CreatedAt.AddMinutes(3));
         Retired.Publish(Retired.LastChangedAt);
         Retired.Retire();
+
+        // The five below are easy and need three participants, as many as the photographers' club of module Social has.
+        PublishedForTeamOfThree = new("Vrhovi Stare planine", "Osvajanje za male klubove.", PeakConquestDifficulty.Easy, CreatedAt);
+        PublishedForTeamOfThree.AddChallenge(new SocialChallengeContent("Polazak iz Toplog Dola", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(43.3400, 22.6700)), CreatedAt.AddMinutes(1));
+        PublishedForTeamOfThree.AddChallenge(new SocialChallengeContent("Predah kod vodopada", new TimeOnly(11, 0), TimeSpan.FromHours(1), 3, 100, 20, "Predahnuli ste.", new Location(43.3450, 22.6750)), CreatedAt.AddMinutes(2));
+        PublishedForTeamOfThree.AddChallenge(new SocialChallengeContent("Vrh Midžor", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(43.3500, 22.6800)), CreatedAt.AddMinutes(3));
+        PublishedForTeamOfThree.Publish(PublishedForTeamOfThree.LastChangedAt);
+
+        PublishedWithRegisteredPhotographers = new("Vrhovi Zlatara", "Osvajanje na koje je klub prijavljen.", PeakConquestDifficulty.Easy, CreatedAt);
+        PublishedWithRegisteredPhotographers.AddChallenge(new SocialChallengeContent("Polazak iz Nove Varoši", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(43.4000, 19.8200)), CreatedAt.AddMinutes(1));
+        PublishedWithRegisteredPhotographers.AddChallenge(new SocialChallengeContent("Predah kod jezera", new TimeOnly(11, 0), TimeSpan.FromHours(1), 3, 100, 20, "Predahnuli ste.", new Location(43.4050, 19.8250)), CreatedAt.AddMinutes(2));
+        PublishedWithRegisteredPhotographers.AddChallenge(new SocialChallengeContent("Golo brdo", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(43.4100, 19.8300)), CreatedAt.AddMinutes(3));
+        PublishedWithRegisteredPhotographers.Publish(PublishedWithRegisteredPhotographers.LastChangedAt);
+
+        RetiredWithRegisteredPhotographers = new("Vrhovi Golije", "Povučeno osvajanje na koje je klub prijavljen.", PeakConquestDifficulty.Easy, CreatedAt);
+        RetiredWithRegisteredPhotographers.AddChallenge(new SocialChallengeContent("Polazak iz Ivanjice", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(43.3300, 20.2700)), CreatedAt.AddMinutes(1));
+        RetiredWithRegisteredPhotographers.AddChallenge(new SocialChallengeContent("Predah na proplanku", new TimeOnly(11, 0), TimeSpan.FromHours(1), 3, 100, 20, "Predahnuli ste.", new Location(43.3350, 20.2750)), CreatedAt.AddMinutes(2));
+        RetiredWithRegisteredPhotographers.AddChallenge(new SocialChallengeContent("Jankov kamen", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(43.3400, 20.2800)), CreatedAt.AddMinutes(3));
+        RetiredWithRegisteredPhotographers.Publish(RetiredWithRegisteredPhotographers.LastChangedAt);
+        RetiredWithRegisteredPhotographers.Retire();
+
+        ArchivedWithRegisteredPhotographers = new("Vrhovi Povlena", "Arhivirano osvajanje na koje je klub bio prijavljen.", PeakConquestDifficulty.Easy, CreatedAt);
+        ArchivedWithRegisteredPhotographers.AddChallenge(new SocialChallengeContent("Polazak iz Valjeva", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(44.1400, 19.7100)), CreatedAt.AddMinutes(1));
+        ArchivedWithRegisteredPhotographers.AddChallenge(new SocialChallengeContent("Predah na sedlu", new TimeOnly(11, 0), TimeSpan.FromHours(1), 3, 100, 20, "Predahnuli ste.", new Location(44.1450, 19.7150)), CreatedAt.AddMinutes(2));
+        ArchivedWithRegisteredPhotographers.AddChallenge(new SocialChallengeContent("Mali Povlen", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(44.1500, 19.7200)), CreatedAt.AddMinutes(3));
+        ArchivedWithRegisteredPhotographers.Publish(ArchivedWithRegisteredPhotographers.LastChangedAt);
+        ArchivedWithRegisteredPhotographers.Retire();
+        ArchivedWithRegisteredPhotographers.Archive();
+
+        PublishedWithWithdrawnPhotographers = new("Vrhovi Maljena", "Objavljeno osvajanje od kog je klub odustao.", PeakConquestDifficulty.Easy, CreatedAt);
+        PublishedWithWithdrawnPhotographers.AddChallenge(new SocialChallengeContent("Polazak sa Divčibara", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Napred zajedno.", new Location(44.1000, 19.9900)), CreatedAt.AddMinutes(1));
+        PublishedWithWithdrawnPhotographers.AddChallenge(new SocialChallengeContent("Predah kod vidikovca", new TimeOnly(11, 0), TimeSpan.FromHours(1), 3, 100, 20, "Napred zajedno.", new Location(44.1050, 19.9950)), CreatedAt.AddMinutes(2));
+        PublishedWithWithdrawnPhotographers.AddChallenge(new SocialChallengeContent("Kraljev sto", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Napred zajedno.", new Location(44.1100, 20.0000)), CreatedAt.AddMinutes(3));
+        PublishedWithWithdrawnPhotographers.Publish(PublishedWithWithdrawnPhotographers.LastChangedAt);
     }
 
-    public static PeakConquest[] All => [DraftWithoutChallenges, DraftReorderedWithOneMissingLocation, CompleteDraft, DraftWithTwoChallengesWithoutLocation, Published, Retired];
+    public static PeakConquest[] All =>
+    [
+        DraftWithoutChallenges, DraftReorderedWithOneMissingLocation, CompleteDraft, DraftWithTwoChallengesWithoutLocation, Published, PublishedMedium, Retired,
+        PublishedForTeamOfThree, PublishedWithRegisteredPhotographers, RetiredWithRegisteredPhotographers, ArchivedWithRegisteredPhotographers,
+        PublishedWithWithdrawnPhotographers
+    ];
 }

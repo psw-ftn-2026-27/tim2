@@ -360,7 +360,7 @@ public class TraitorGameTests
         }
         else
         {
-            game.AnswerTask(playerId, quizId, 0, true, now);
+            game.AnswerTask(playerId, quizId, new TraitorTaskAnswer(0, true), now);
         }
     }
 
@@ -369,7 +369,7 @@ public class TraitorGameTests
     {
         var game = CreateGameInTaskPhase();
 
-        game.AnswerTask(TaskPlayers[0], TaskPoints[0].QuizId, 1, false, DuringTasks);
+        game.AnswerTask(TaskPlayers[0], TaskPoints[0].QuizId, new TraitorTaskAnswer(1, false), DuringTasks);
 
         var task = game.Players.Single(player => player.PlayerId == TaskPlayers[0]).Tasks.Single(task => task.QuizId == TaskPoints[0].QuizId);
         task.Answer.Should().Be(new TraitorTaskAnswer(1, false));
@@ -381,7 +381,7 @@ public class TraitorGameTests
     public void Answered_task_can_be_neither_opened_nor_answered_again(bool opening)
     {
         var game = CreateGameInTaskPhase();
-        game.AnswerTask(TaskPlayers[0], TaskPoints[0].QuizId, 1, false, DuringTasks);
+        game.AnswerTask(TaskPlayers[0], TaskPoints[0].QuizId, new TraitorTaskAnswer(1, false), DuringTasks);
 
         var again = () => OpenOrAnswer(game, opening, TaskPlayers[0], TaskPoints[0].QuizId, DuringTasks.AddSeconds(5));
 
@@ -404,26 +404,29 @@ public class TraitorGameTests
     }
 
     [Theory]
-    [InlineData(true, -1, false)]
-    [InlineData(true, 0, true)]
-    [InlineData(true, 1, true)]
-    [InlineData(false, -1, false)]
-    [InlineData(false, 0, true)]
-    [InlineData(false, 1, true)]
-    public void Task_is_solved_only_before_the_task_phase_ends(bool opening, int secondsAfterEnd, bool rejected)
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Task_is_solved_a_second_before_the_task_phase_ends(bool opening)
+    {
+        var game = CreateGameInTaskPhase();
+
+        var solving = () => OpenOrAnswer(game, opening, TaskPlayers[0], TaskPoints[0].QuizId, game.TasksEndAt!.Value.AddSeconds(-1));
+
+        solving.Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    public void Task_is_rejected_once_the_task_phase_has_ended(bool opening, int secondsAfterEnd)
     {
         var game = CreateGameInTaskPhase();
 
         var solving = () => OpenOrAnswer(game, opening, TaskPlayers[0], TaskPoints[0].QuizId, game.TasksEndAt!.Value.AddSeconds(secondsAfterEnd));
 
-        if (rejected)
-        {
-            solving.Should().Throw<DomainException>();
-        }
-        else
-        {
-            solving.Should().NotThrow();
-        }
+        solving.Should().Throw<DomainException>();
     }
 
     [Theory]
@@ -433,7 +436,7 @@ public class TraitorGameTests
     {
         var game = CreateGameInTaskPhase();
 
-        game.AnswerTask(TaskPlayers[0], TaskPoints[0].QuizId, 0, isCorrect, DuringTasks);
+        game.AnswerTask(TaskPlayers[0], TaskPoints[0].QuizId, new TraitorTaskAnswer(0, isCorrect), DuringTasks);
 
         game.LastTaskAnsweredAt.Should().Be(DuringTasks);
     }

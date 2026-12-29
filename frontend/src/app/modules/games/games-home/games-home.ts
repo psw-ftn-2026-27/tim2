@@ -12,6 +12,7 @@ import { LoginRequired } from '../../../core/auth/login-required/login-required'
 
       @if (isExplorer()) {
         <p><a routerLink="/games/play">Play</a></p>
+        <p><a routerLink="/games/play/peak-conquests">Peak conquests</a></p>
         <p><a routerLink="/games/xp-history">XP history</a></p>
         <p><a routerLink="/games/goals">Goals</a></p>
         <p><a routerLink="/games/badges">Badges</a></p>

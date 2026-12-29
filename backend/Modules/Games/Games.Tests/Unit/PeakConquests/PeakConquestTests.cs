@@ -404,4 +404,31 @@ public class PeakConquestTests
 
         deletion.Should().NotThrow();
     }
+
+    [Theory]
+    [InlineData(PeakConquestDifficulty.Easy, 0, 0)]
+    [InlineData(PeakConquestDifficulty.Medium, 3, 0)]
+    [InlineData(PeakConquestDifficulty.Hard, 0, 5)]
+    public void Club_with_enough_badges_for_the_difficulty_lacks_none(PeakConquestDifficulty difficulty, int easyBadges, int mediumBadges)
+    {
+        var conquest = new PeakConquest(ValidName, ValidDescription, difficulty, CreatedAt);
+
+        var missing = conquest.MissingBadges(new ClubBadges(easyBadges, mediumBadges));
+
+        missing.Should().BeNull();
+    }
+
+    // The club has plenty of badges of the difficulty that does not count.
+    [Theory]
+    [InlineData(PeakConquestDifficulty.Medium, 2, 9, PeakConquestDifficulty.Easy)]
+    [InlineData(PeakConquestDifficulty.Hard, 9, 4, PeakConquestDifficulty.Medium)]
+    public void Club_one_badge_short_lacks_one_from_the_difficulty_below(
+        PeakConquestDifficulty difficulty, int easyBadges, int mediumBadges, PeakConquestDifficulty missingFrom)
+    {
+        var conquest = new PeakConquest(ValidName, ValidDescription, difficulty, CreatedAt);
+
+        var missing = conquest.MissingBadges(new ClubBadges(easyBadges, mediumBadges));
+
+        missing.Should().Be(new BadgeShortage(1, missingFrom));
+    }
 }

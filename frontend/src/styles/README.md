@@ -34,7 +34,7 @@ need, but keep the order.
 
 ```html
 <div class="stack">
-  <p><a routerLink="/social">Back to blogs</a></p>        <!-- optional: back link -->
+  <p><a routerLink="/social">Back to Social</a></p>       <!-- optional: back link -->
 
   <header class="page-header">                             <!-- title, main action -->
     <h1>My blogs</h1>
@@ -43,7 +43,7 @@ need, but keep the order.
 
   <nav class="row row--wide">                              <!-- optional: sub-pages -->
     <a routerLink="/social/clubs">Clubs</a>
-    <a routerLink="/social/connections">Connections</a>
+    <a routerLink="/social/clubs/mine">My clubs</a>
   </nav>
 
   @if (error()) {
@@ -109,6 +109,7 @@ A page whose content is one form is a centred card instead:
 | `.error` | An error message, from the server or from a form validator. |
 | `.map-label` | Set by `app-map` on a pin whose location has a `label` or a `tone`; pages never use it. |
 | `.map-label--low`, `--medium`, `--high` | Set by `app-map` on a pin with that `tone`; pages never use them. |
+| `.map-zone-label` | Set by `app-map` on the label in the middle of a zone; pages never use it. |
 
 ## Rules
 

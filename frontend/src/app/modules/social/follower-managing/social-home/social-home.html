@@ -1,0 +1,455 @@
+<div class="stack">
+  <h1>Social</h1>
+
+  @if (auth.isLoggedIn()) {
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <section class="card stack">
+      <div class="field">
+        <label for="search-name">Find people</label>
+        <input
+          id="search-name"
+          type="search"
+          placeholder="Name"
+          autocomplete="off"
+          [formField]="searchForm.name"
+          (input)="backToFirstSearchPage()"
+        />
+      </div>
+
+      @if (searchedName() === '') {
+        @if (suggestions.error()) {
+          <p class="error">Could not load suggestions.</p>
+        } @else if (suggestions.hasValue() && suggestions.value().length > 0) {
+          <h2>Suggested for you</h2>
+          <div class="suggestions">
+            @for (user of suggestions.value(); track user.userId) {
+              <div class="card suggestion">
+                <span class="avatar" aria-hidden="true">{{ user.name.slice(0, 2) }}</span>
+                <strong>{{ user.name }}</strong>
+                @for (text of connections(user); track text) {
+                  <span class="meta">{{ text }}</span>
+                }
+                <button
+                  class="button button--primary"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="follow(user.userId)"
+                >
+                  {{ user.followsMe ? 'Follow back' : 'Follow' }}
+                </button>
+              </div>
+            }
+          </div>
+        }
+      } @else {
+        @if (foundUsers.isLoading()) {
+          <p>Searching...</p>
+        } @else if (foundUsers.error()) {
+          <p class="error">Could not search users.</p>
+        } @else if (foundUsers.value(); as found) {
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">User</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of found.items; track user.userId) {
+                <tr>
+                  <td>
+                    <strong>{{ user.name }}</strong>
+                    <p class="meta">{{ user.email }}</p>
+                    @if (connections(user).length > 0) {
+                      <p class="meta">{{ connections(user).join(' · ') }}</p>
+                    }
+                  </td>
+                  <td>
+                    <div class="row">
+                      @switch (user.state) {
+                        @case ('Follow') {
+                          <button
+                            class="button button--primary"
+                            type="button"
+                            [disabled]="pending()"
+                            (click)="follow(user.userId)"
+                          >
+                            {{ user.followsMe ? 'Follow back' : 'Follow' }}
+                          </button>
+                        }
+                        @case ('Pending') {
+                          <span class="badge badge--muted">Pending</span>
+                          @if (user.pendingRequestId; as requestId) {
+                            <button
+                              class="button"
+                              type="button"
+                              [disabled]="pending()"
+                              (click)="cancelRequest(requestId)"
+                            >
+                              Cancel request
+                            </button>
+                          }
+                        }
+                        @case ('Following') {
+                          <span class="badge">Following</span>
+                        }
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="2">No users found.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          <p class="paging">
+            <button
+              class="button"
+              type="button"
+              [disabled]="searchPage() === 1"
+              (click)="previousSearchPage()"
+            >
+              Previous
+            </button>
+            <span>Page {{ searchPage() }}</span>
+            <button
+              class="button"
+              type="button"
+              [disabled]="!hasNextSearchPage()"
+              (click)="nextSearchPage()"
+            >
+              Next
+            </button>
+          </p>
+        }
+      }
+    </section>
+
+    <section class="card stack">
+      <h2>{{ auth.user()?.email }}</h2>
+
+      <nav class="tabs">
+        <button
+          class="tab"
+          type="button"
+          [class.active]="openSection() === 'followers'"
+          (click)="toggleSection('followers')"
+        >
+          Followers ({{ followersCount() }})
+        </button>
+        <button
+          class="tab"
+          type="button"
+          [class.active]="openSection() === 'following'"
+          (click)="toggleSection('following')"
+        >
+          Following ({{ followingCount() }})
+        </button>
+        <button
+          class="tab"
+          type="button"
+          [class.active]="openSection() === 'requests'"
+          [class.waiting]="receivedCount() > 0"
+          (click)="toggleSection('requests')"
+        >
+          Requests ({{ receivedCount() }})
+        </button>
+      </nav>
+
+      @switch (openSection()) {
+        @case ('followers') {
+          @if (followers.isLoading()) {
+            <p>Loading followers...</p>
+          } @else if (followers.error()) {
+            <p class="error">Could not load followers. Log in and try again.</p>
+          } @else {
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">User</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (follower of followers.value()?.items ?? []; track follower.userId) {
+                  <tr>
+                    <td>{{ follower.email }}</td>
+                    @switch (follower.state) {
+                      @case ('Following') {
+                        <td>you follow each other</td>
+                      }
+                      @case ('Follow') {
+                        <td>follows you · you don't follow them</td>
+                      }
+                      @case ('Pending') {
+                        <td>follows you · request pending</td>
+                      }
+                    }
+                    <td>
+                      <div class="row">
+                        @switch (follower.state) {
+                          @case ('Follow') {
+                            <button
+                              class="button button--primary"
+                              type="button"
+                              [disabled]="pending()"
+                              (click)="follow(follower.userId)"
+                            >
+                              Follow back
+                            </button>
+                          }
+                          @case ('Pending') {
+                            @if (follower.pendingRequestId; as requestId) {
+                              <button
+                                class="button"
+                                type="button"
+                                [disabled]="pending()"
+                                (click)="cancelRequest(requestId)"
+                              >
+                                Cancel request
+                              </button>
+                            }
+                          }
+                        }
+                        <button
+                          class="button button--danger"
+                          type="button"
+                          [disabled]="pending()"
+                          (click)="removeFollower(follower.followRequestId)"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="3">Nobody follows you yet.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+
+            <p class="paging">
+              <button
+                class="button"
+                type="button"
+                [disabled]="followersPage() === 1"
+                (click)="previousFollowersPage()"
+              >
+                Previous
+              </button>
+              <span>Page {{ followersPage() }}</span>
+              <button
+                class="button"
+                type="button"
+                [disabled]="!hasNextFollowersPage()"
+                (click)="nextFollowersPage()"
+              >
+                Next
+              </button>
+            </p>
+          }
+      }
+
+        @case ('following') {
+          @if (following.isLoading()) {
+            <p>Loading followed users...</p>
+          } @else if (following.error()) {
+            <p class="error">Could not load followed users. Log in and try again.</p>
+          } @else {
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">User</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (user of following.value()?.items ?? []; track user.userId) {
+                  <tr>
+                    <td>{{ user.email }}</td>
+                    <td>
+                      <div class="row">
+                        <button
+                          class="button button--danger"
+                          type="button"
+                          [disabled]="pending()"
+                          (click)="unfollow(user.followRequestId)"
+                        >
+                          Unfollow
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="2">You do not follow anyone yet.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+
+            <p class="paging">
+              <button
+                class="button"
+                type="button"
+                [disabled]="followingPage() === 1"
+                (click)="previousFollowingPage()"
+              >
+                Previous
+              </button>
+              <span>Page {{ followingPage() }}</span>
+              <button
+                class="button"
+                type="button"
+                [disabled]="!hasNextFollowingPage()"
+                (click)="nextFollowingPage()"
+              >
+                Next
+              </button>
+            </p>
+          }
+        }
+
+        @case ('requests') {
+          <h2>Received requests</h2>
+
+          @if (receivedRequests.isLoading()) {
+            <p>Loading received requests...</p>
+          } @else if (receivedRequests.error()) {
+            <p class="error">Could not load received requests. Log in and try again.</p>
+          } @else {
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Sender</th>
+                  <th scope="col">Sent</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (request of receivedRequests.value() ?? []; track request.id) {
+                  <tr>
+                    <td>{{ request.senderEmail }} wants to follow you</td>
+                    <td>{{ formatDate(request.createdAt) }}</td>
+                    <td>
+                      <div class="row">
+                        <button
+                          class="button button--danger"
+                          type="button"
+                          [disabled]="pending()"
+                          (click)="decline(request.id)"
+                        >
+                          Decline
+                        </button>
+                        <button
+                          class="button button--primary"
+                          type="button"
+                          [disabled]="pending()"
+                          (click)="accept(request.id)"
+                        >
+                          Accept
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="3">You have no pending requests.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          <h2>Sent requests</h2>
+
+          @if (sentRequests.isLoading()) {
+            <p>Loading your requests...</p>
+          } @else if (sentRequests.error()) {
+            <p class="error">Could not load your requests. Log in and try again.</p>
+          } @else {
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Receiver</th>
+                  <th scope="col">Sent</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (request of sentRequests.value() ?? []; track request.id) {
+                  <tr>
+                    <td>{{ request.receiverEmail }}</td>
+                    <td>{{ formatDate(request.createdAt) }}</td>
+                    <td>
+                      @switch (request.status) {
+                        @case ('Pending') {
+                          <span class="badge badge--muted">Pending</span>
+                        }
+                        @case ('Rejected') {
+                          <span class="badge badge--muted">Declined</span>
+                        }
+                      }
+                    </td>
+                    <td>
+                      <div class="row">
+                        @if (request.status === 'Pending') {
+                          <button
+                            class="button"
+                            type="button"
+                            [disabled]="pending()"
+                            (click)="cancelRequest(request.id)"
+                          >
+                            Cancel request
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4">You have no pending or declined requests.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+      }
+    </section>
+
+    <div class="grid sections">
+      <section class="card stack">
+        <h2>Blogs</h2>
+        <p class="meta">Read and write travel stories.</p>
+        <div class="row">
+          <a class="button" routerLink="/social/blogs">Browse blogs</a>
+          <a class="button" routerLink="/social/mine">My blogs</a>
+          <a class="button" routerLink="/social/create">Create blog</a>
+        </div>
+      </section>
+
+      <section class="card stack">
+        <h2>Clubs</h2>
+        <p class="meta">Join people who like the same trips.</p>
+        <div class="row">
+          <a class="button" routerLink="/social/clubs">Browse clubs</a>
+          <a class="button" routerLink="/social/clubs/mine">My clubs</a>
+          <a class="button" routerLink="/social/clubs/create">Create club</a>
+        </div>
+      </section>
+    </div>
+  } @else {
+    <app-login-required />
+  }
+</div>

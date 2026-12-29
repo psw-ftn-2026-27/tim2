@@ -81,6 +81,18 @@ export type FollowRequestStatus = 'Pending' | 'Accepted' | 'Rejected' | 'Removed
 export interface FollowRelationshipDto {
   state: FollowRelationshipState;
   pendingRequestId: string | null;
+  email: string;
+}
+
+export interface FoundUserDto {
+  userId: string;
+  name: string;
+  email: string;
+  state: FollowRelationshipState;
+  pendingRequestId: string | null;
+  followsMe: boolean;
+  followedByCount: number;
+  commonClubCount: number;
 }
 
 export interface SendFollowRequestDto {
@@ -92,12 +104,14 @@ export interface SentFollowRequestDto {
   receiverId: string;
   status: FollowRequestStatus;
   createdAt: string;
+  receiverEmail: string;
 }
 
 export interface ReceivedFollowRequestDto {
   id: string;
   senderId: string;
   createdAt: string;
+  senderEmail: string;
 }
 
 export interface FollowerDto {
@@ -105,9 +119,11 @@ export interface FollowerDto {
   state: FollowRelationshipState;
   followRequestId: string;
   pendingRequestId: string | null;
+  email: string;
 }
 
 export interface FollowedUserDto {
   userId: string;
   followRequestId: string;
+  email: string;
 }
