@@ -30,6 +30,11 @@ const periodEndsBeforeItStartsError = {
   message: 'The end date cannot be before the start date.',
 };
 
+const periodLongerThanAYearError = {
+  kind: 'periodLongerThanAYear',
+  message: 'The period can last at most one year.',
+};
+
 function analyticsFilterSchema(path: SchemaPathTree<AnalyticsFilterModel>): void {
   validate(path.latitude, ({ value }) => (value() !== null ? undefined : noPointError));
   validate(path.radiusKm, ({ value }) => {
@@ -44,6 +49,15 @@ function analyticsFilterSchema(path: SchemaPathTree<AnalyticsFilterModel>): void
     return from === '' || value() === '' || value() >= from
       ? undefined
       : periodEndsBeforeItStartsError;
+  });
+  // The same date a year later is already outside the period; the server checks this too.
+  validate(path.to, ({ value, valueOf }) => {
+    const from = valueOf(path.from);
+    if (from === '' || value() === '') {
+      return undefined;
+    }
+    const sameDateAYearLater = `${Number(from.slice(0, 4)) + 1}${from.slice(4)}`;
+    return value() < sameDateAYearLater ? undefined : periodLongerThanAYearError;
   });
 }
 

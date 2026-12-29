@@ -27,7 +27,7 @@ internal static class LocationSearchAnalyticsCalculator
     }
 
     // The rows may reach a little beyond the zone; the zone itself decides which of them it holds (P2).
-    public static ZoneDetailsDto CalculateForZone(SearchZone zone, List<LocationSearchRow> nearby, DateOnly from, DateOnly to)
+    public static ZoneDetailsDto CalculateForZone(SearchZone zone, List<LocationSearchRow> nearby, SearchPeriod period)
     {
         var inZone = nearby.Where(search => ZoneOf(search) == zone).ToList();
 
@@ -35,7 +35,7 @@ internal static class LocationSearchAnalyticsCalculator
             inZone.Count,
             MostCommonDifficulties(inZone),
             MostCommonTags(inZone),
-            Weeks(inZone, from, to));
+            Weeks(inZone, period));
     }
 
     // Searches with no results count too (P4).
@@ -122,16 +122,10 @@ internal static class LocationSearchAnalyticsCalculator
     }
 
     // Every week of the period, in order, including weeks without searches (P8).
-    // A period that ends before it starts has no searches, and no weeks either.
-    private static List<WeeklySearchCountDto> Weeks(List<LocationSearchRow> searches, DateOnly from, DateOnly to)
+    private static List<WeeklySearchCountDto> Weeks(List<LocationSearchRow> searches, SearchPeriod period)
     {
         var weeks = new List<WeeklySearchCountDto>();
-        if (from > to)
-        {
-            return weeks;
-        }
-
-        for (var weekStart = MondayOf(from); weekStart <= to; weekStart = weekStart.AddDays(7))
+        for (var weekStart = MondayOf(period.From); weekStart <= period.To; weekStart = weekStart.AddDays(7))
         {
             var monday = weekStart;
             var searchCount = searches.Count(search => MondayOf(DateOnly.FromDateTime(search.SearchedAt)) == monday);

@@ -23,23 +23,23 @@ internal sealed class TourLocationSearchRecordReadRepository : ITourLocationSear
         _dbContext = dbContext;
     }
 
-    public async Task<LocationSearchAnalyticsDto> GetLocationSearchAnalyticsAsync(SearchArea area, DateOnly from, DateOnly to)
+    public async Task<LocationSearchAnalyticsDto> GetLocationSearchAnalyticsAsync(SearchArea area, SearchPeriod period)
     {
-        var nearby = await ProjectToRows(NearArea(InPeriod(from, to), area)).ToListAsync();
+        var nearby = await ProjectToRows(NearArea(InPeriod(period), area)).ToListAsync();
         return LocationSearchAnalyticsCalculator.CalculateForArea(area, nearby);
     }
 
-    public async Task<ZoneDetailsDto> GetZoneDetailsAsync(SearchZone zone, DateOnly from, DateOnly to)
+    public async Task<ZoneDetailsDto> GetZoneDetailsAsync(SearchZone zone, SearchPeriod period)
     {
-        var nearby = await ProjectToRows(NearZone(InPeriod(from, to), zone)).ToListAsync();
-        return LocationSearchAnalyticsCalculator.CalculateForZone(zone, nearby, from, to);
+        var nearby = await ProjectToRows(NearZone(InPeriod(period), zone)).ToListAsync();
+        return LocationSearchAnalyticsCalculator.CalculateForZone(zone, nearby, period);
     }
 
     // Whole UTC days: from midnight of the first day, included, to midnight after the last day, excluded (P3).
-    private IQueryable<TourLocationSearchRecord> InPeriod(DateOnly from, DateOnly to)
+    private IQueryable<TourLocationSearchRecord> InPeriod(SearchPeriod period)
     {
-        var start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var start = period.From.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var end = period.To.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         return _dbContext.TourLocationSearchRecords.Where(record => record.SearchedAt >= start && record.SearchedAt < end);
     }
 

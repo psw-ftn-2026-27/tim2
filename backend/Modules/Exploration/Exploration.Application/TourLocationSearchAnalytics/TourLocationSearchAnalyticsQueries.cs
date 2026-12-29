@@ -17,11 +17,11 @@ public sealed class TourLocationSearchAnalyticsQueries
         double radiusKm, DateOnly from, DateOnly to)
     {
         var area = new SearchArea(new Location(latitude, longitude), radiusKm);
-        return _recordReadRepository.GetLocationSearchAnalyticsAsync(area, from, to);
+        return _recordReadRepository.GetLocationSearchAnalyticsAsync(area, new SearchPeriod(from, to));
     }
 
     public Task<ZoneDetailsDto> GetZoneDetailsAsync(int row, int column, DateOnly from, DateOnly to)
     {
-        return _recordReadRepository.GetZoneDetailsAsync(new SearchZone(row, column), from, to);
+        return _recordReadRepository.GetZoneDetailsAsync(new SearchZone(row, column), new SearchPeriod(from, to));
     }
 }

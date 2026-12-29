@@ -1,6 +1,7 @@
 using Exploration.Domain.Locations;
 using Exploration.Domain.TourLocationSearchRecords;
 using FluentAssertions;
+using Shared.Domain.Exceptions;
 using Xunit;
 
 namespace Exploration.Tests.Unit.TourLocationSearchRecords;
@@ -49,5 +50,30 @@ public class SearchZoneTests
         var sameZone = new SearchZone(new Location(zone.SouthLatitude + 0.0001, zone.EastLongitude - 0.0001));
 
         sameZone.Should().Be(zone);
+    }
+
+    [Theory]
+    [InlineData(10000, 0)]
+    [InlineData(-10001, 0)]
+    [InlineData(4979, 25000)]
+    [InlineData(4979, -25000)]
+    public void Search_zone_outside_the_grid_is_rejected(int row, int column)
+    {
+        var creation = () => new SearchZone(row, column);
+
+        creation.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(90, 180)]
+    [InlineData(-90, -180)]
+    [InlineData(0, 180)]
+    public void Point_on_a_pole_or_on_the_180th_meridian_belongs_to_a_zone_of_the_grid(double latitude, double longitude)
+    {
+        var zone = new SearchZone(new Location(latitude, longitude));
+
+        var sameZone = () => new SearchZone(zone.Row, zone.Column);
+
+        sameZone.Should().NotThrow();
     }
 }
