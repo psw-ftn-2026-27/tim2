@@ -6,7 +6,7 @@
   </header>
 
   @if (auth.isLoggedIn()) {
-    @if (game.isLoading()) {
+    @if (game.isLoading() && !game.hasValue()) {
       <p>Loading the game...</p>
     } @else if (game.error()) {
       @if (answerSent()) {

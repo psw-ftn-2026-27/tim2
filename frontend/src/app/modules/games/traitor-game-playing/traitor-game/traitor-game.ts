@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
@@ -21,6 +21,7 @@ export class TraitorGame {
   protected readonly auth = inject(Auth);
   private readonly playing = inject(TraitorGamePlaying);
   private readonly positions = inject(Positions);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly id = input.required<string>();
 
@@ -75,6 +76,22 @@ export class TraitorGame {
   // Set when the answer was stored, so a failed reload afterwards does not look like a failed answer.
   protected readonly answerSent = signal(false);
 
+  constructor() {
+    const timerId = setInterval(() => this.reloadIfTaskPhaseEnded(), 10_000);
+    // Without this the timer keeps reloading the game after the player has left the page.
+    this.destroyRef.onDestroy(() => clearInterval(timerId));
+  }
+
+  // The server decides whether the task phase lasts, and the page learns it only when the game loads. A player who
+  // only waits would keep seeing the end time and the Open task buttons, so the game is reloaded once the end time
+  // has passed. After that isInTaskPhase is false and the timer does nothing more.
+  private reloadIfTaskPhaseEnded(): void {
+    const game = this.game.hasValue() ? this.game.value() : null;
+    if (game !== null && game.isInTaskPhase && new Date(game.tasksEndAt) <= new Date()) {
+      this.game.reload();
+    }
+  }
+
   protected async save(location: MapLocation): Promise<void> {
     // One request at a time, so a click while saving is ignored.
     if (this.saving()) {
@@ -95,9 +112,12 @@ export class TraitorGame {
     }
   }
 
+  // The game is reloaded on every click, so a task that cannot be opened because the task phase has ended also
+  // shows that the phase has ended. The server's message about the failed opening stays, since it comes from the question.
   protected open(quizId: string): void {
     this.answerError.set(null);
     this.answerSent.set(false);
+    this.game.reload();
     if (this.openedQuizId() === quizId) {
       this.question.reload();
     } else {
