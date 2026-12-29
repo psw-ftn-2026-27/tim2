@@ -44,6 +44,30 @@ public class FollowRequestSendingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Relationship_carries_the_email_of_the_other_user()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var relationship = await client.GetFromJsonAsync<FollowRelationshipDto>(
+            $"/api/social/follow-requests/relationship/{WellKnownUsers.SecondExplorer}", JsonOptions);
+
+        relationship!.Email.Should().Be("second-explorer@test.com");
+    }
+
+    [Fact]
+    public async Task Sent_requests_carry_the_email_of_the_receiver()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var sent = await client.GetFromJsonAsync<List<SentFollowRequestDto>>(
+            "/api/social/follow-requests/sent", JsonOptions);
+
+        sent.Should().Contain(followRequest =>
+            followRequest.Id == FollowRequestSeed.ExplorerToSecondExplorerPending.Id &&
+            followRequest.ReceiverEmail == "second-explorer@test.com");
+    }
+
+    [Fact]
     public async Task Accepted_request_gives_following_state_without_a_pending_request()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

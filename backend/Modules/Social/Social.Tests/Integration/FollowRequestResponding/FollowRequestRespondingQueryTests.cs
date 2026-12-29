@@ -33,4 +33,17 @@ public class FollowRequestRespondingQueryTests : BaseIntegrationTest
         received.Should().NotContain(followRequest => followRequest.Id == FollowRequestSeed.AdministratorRemovedByExplorer.Id);
         received.Should().NotContain(followRequest => followRequest.Id == FollowRequestSeed.ExplorerToSecondExplorerPending.Id);
     }
+
+    [Fact]
+    public async Task Received_requests_carry_the_email_of_the_sender()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var received = await client.GetFromJsonAsync<List<ReceivedFollowRequestDto>>(
+            "/api/social/follow-requests/received", JsonOptions);
+
+        received.Should().Contain(followRequest =>
+            followRequest.Id == FollowRequestSeed.ExplorerToSecondExplorerPending.Id &&
+            followRequest.SenderEmail == "explorer@test.com");
+    }
 }

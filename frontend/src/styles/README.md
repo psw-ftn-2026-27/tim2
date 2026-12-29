@@ -34,7 +34,7 @@ need, but keep the order.
 
 ```html
 <div class="stack">
-  <p><a routerLink="/social">Back to blogs</a></p>        <!-- optional: back link -->
+  <p><a routerLink="/social">Back to Social</a></p>       <!-- optional: back link -->
 
   <header class="page-header">                             <!-- title, main action -->
     <h1>My blogs</h1>
@@ -43,7 +43,7 @@ need, but keep the order.
 
   <nav class="row row--wide">                              <!-- optional: sub-pages -->
     <a routerLink="/social/clubs">Clubs</a>
-    <a routerLink="/social/connections">Connections</a>
+    <a routerLink="/social/clubs/mine">My clubs</a>
   </nav>
 
   @if (error()) {
