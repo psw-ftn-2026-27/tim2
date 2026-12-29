@@ -46,18 +46,22 @@ internal static class TraitorGameSeed
         // SecondExplorer is first in the order, so their tasks are on the first two points. The first point is a quiz
         // that was published when the game started and has been retired since; SecondExplorer has already answered it
         // correctly. SecondExplorer's saved position is in Belgrade, far from every task, and SixthExplorer has none.
+        // FourthExplorer is fifth in the order, so their tasks are on the same two points, and their saved position is
+        // at the synagogue, in range of the PublishedSynagogue task. FourthExplorer is left out of the solved run on
+        // purpose: the run would give them XP, which the XP history and personal goal tests count.
         SynagogueEveningGameInProgressWithSecondExplorer = new(
             SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
             SocialChallengeRunSeed.SynagogueEveningSolvedForGameInProgress.Id,
-            [WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, WellKnownUsers.SeventhExplorer, WellKnownUsers.EighthExplorer],
+            [WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, WellKnownUsers.SeventhExplorer, WellKnownUsers.EighthExplorer, WellKnownUsers.FourthExplorer],
             LongSettings,
             DateTime.UtcNow.AddMinutes(-18));
         SynagogueEveningGameInProgressWithSecondExplorer.Accept(WellKnownUsers.SecondExplorer, DateTime.UtcNow.AddMinutes(-17));
         SynagogueEveningGameInProgressWithSecondExplorer.Accept(WellKnownUsers.SixthExplorer, DateTime.UtcNow.AddMinutes(-17));
         SynagogueEveningGameInProgressWithSecondExplorer.Accept(WellKnownUsers.SeventhExplorer, DateTime.UtcNow.AddMinutes(-17));
         SynagogueEveningGameInProgressWithSecondExplorer.Accept(WellKnownUsers.EighthExplorer, DateTime.UtcNow.AddMinutes(-17));
+        SynagogueEveningGameInProgressWithSecondExplorer.Accept(WellKnownUsers.FourthExplorer, DateTime.UtcNow.AddMinutes(-17));
         SynagogueEveningGameInProgressWithSecondExplorer.Start(
-            [WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, WellKnownUsers.SeventhExplorer, WellKnownUsers.EighthExplorer],
+            [WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, WellKnownUsers.SeventhExplorer, WellKnownUsers.EighthExplorer, WellKnownUsers.FourthExplorer],
             WellKnownUsers.SeventhExplorer,
             [
                 new TraitorTaskPoint(QuizSeed.RetiredSynagogueGarden.Id, [0]),

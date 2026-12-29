@@ -16,6 +16,23 @@ public class TraitorTaskSolvingCommandTests : BaseIntegrationTest
     private static readonly Guid GameId = TraitorGameSeed.SynagogueEveningGameInProgressWithSecondExplorer.Id;
 
     [Fact]
+    public async Task Answer_within_the_range_of_the_task_is_written_to_the_players_task()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+
+        var response = await client.PostAsJsonAsync($"/api/games/traitor-games/{GameId}/tasks/{QuizSeed.PublishedSynagogue.Id}/answers", new AnswerTraitorTaskDto(0));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.TraitorGames.Single(game => game.Id == GameId);
+        var answer = stored.Players.Single(player => player.PlayerId == WellKnownUsers.FourthExplorer).Tasks
+            .Single(task => task.QuizId == QuizSeed.PublishedSynagogue.Id).Answer;
+        answer.Should().NotBeNull();
+        answer!.OptionIndex.Should().Be(0);
+        answer.IsCorrect.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Answer_without_a_saved_position_is_rejected_and_nothing_is_written()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
