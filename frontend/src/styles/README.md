@@ -109,6 +109,7 @@ A page whose content is one form is a centred card instead:
 | `.error` | An error message, from the server or from a form validator. |
 | `.map-label` | Set by `app-map` on a pin whose location has a `label` or a `tone`; pages never use it. |
 | `.map-label--low`, `--medium`, `--high` | Set by `app-map` on a pin with that `tone`; pages never use them. |
+| `.map-zone-label` | Set by `app-map` on the label in the middle of a zone; pages never use it. |
 
 ## Rules
 

@@ -190,3 +190,16 @@
 .map-label--high {
   background: var(--color-map-high);
 }
+
+// Set by app-map on the label in the middle of a zone; pages never use it.
+.map-zone-label {
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  display: flex;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  justify-content: center;
+}

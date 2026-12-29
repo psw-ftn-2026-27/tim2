@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import L from 'leaflet';
-import { MapCircle, MapLocation, MapView } from './map';
+import { MapCircle, MapLocation, MapView, MapZone } from './map';
 
 const FORTRESS: MapLocation = {
   latitude: 45.2517,
@@ -355,6 +355,195 @@ describe('MapView', () => {
       expect(picks.length).toBe(1);
       expect(picks[0].latitude).toBeCloseTo(BEACH.latitude, 6);
       expect(picks[0].longitude).toBeCloseTo(BEACH.longitude, 6);
+    });
+  });
+
+  describe('showing zones', () => {
+    // Two neighbouring squares of about 200 m in Novi Sad.
+    const WEST_ZONE: MapZone = { id: 'west', south: 45.25, west: 19.84, north: 45.252, east: 19.843, label: '12', name: '12 searches' };
+    const EAST_ZONE: MapZone = { id: 'east', south: 45.25, west: 19.843, north: 45.252, east: 19.846, label: '3', tone: 'low' };
+    let leafletMap: L.Map;
+    let zoneClicks: MapZone[];
+
+    // Keeps the Leaflet map the component creates, so a test can look at it and zoom it.
+    beforeEach(() => {
+      const createMap = L.map;
+      vi.spyOn(L, 'map').mockImplementation((element, options) => {
+        leafletMap = createMap(element, options);
+        return leafletMap;
+      });
+      zoneClicks = [];
+      fixture.componentInstance.zoneClicked.subscribe((zone) => zoneClicks.push(zone));
+    });
+
+    async function showZones(zones: MapZone[]): Promise<void> {
+      fixture.componentRef.setInput('zones', zones);
+      await fixture.whenStable();
+    }
+
+    // A real click in the page, so it goes through Leaflet the way the user's click does.
+    function clickZone(index: number): void {
+      const zones = fixture.nativeElement.querySelectorAll('path.map-zone');
+      zones[index].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+
+    function zoomTo(zoom: number): void {
+      leafletMap.setView([45.251, 19.843], zoom, { animate: false });
+    }
+
+    function labels(): string[] {
+      return Array.from(fixture.nativeElement.querySelectorAll('.map-zone-label') as NodeListOf<HTMLElement>).map(
+        (label) => label.textContent ?? '',
+      );
+    }
+
+    it('draws no zone when the page passes none, so the map looks as before', async () => {
+      await show([FORTRESS, SQUARE], false);
+
+      expect(count('.map-zone')).toBe(0);
+      expect(count('.map-zone-label')).toBe(0);
+    });
+
+    it('draws one square for each zone with its label written in it', async () => {
+      await showZones([WEST_ZONE, EAST_ZONE]);
+      zoomTo(16);
+
+      expect(count('path.map-zone')).toBe(2);
+      expect(labels().sort()).toEqual(['12', '3']);
+    });
+
+    it('shows a zone label as plain text, never as HTML', async () => {
+      await showZones([{ ...WEST_ZONE, label: '<b>1</b>' }]);
+      zoomTo(16);
+
+      const label = fixture.nativeElement.querySelector('.map-zone-label');
+      expect(label.querySelector('b')).toBeNull();
+      expect(label.textContent).toBe('<b>1</b>');
+    });
+
+    it('reports the clicked zone as the page passed it, id included', async () => {
+      await showZones([WEST_ZONE]);
+
+      clickZone(0);
+
+      expect(zoneClicks).toEqual([WEST_ZONE]);
+      expect(zoneClicks[0]).toBe(WEST_ZONE);
+    });
+
+    it('does not pick a new location when a zone is clicked, but still picks one beside it', async () => {
+      const picks: MapLocation[] = [];
+      fixture.componentInstance.locationPicked.subscribe((location) => picks.push(location));
+      fixture.componentRef.setInput('pickLocation', true);
+      await showZones([WEST_ZONE]);
+
+      clickZone(0);
+      expect(picks).toEqual([]);
+
+      leafletMap.fire('click', { latlng: L.latLng(BEACH.latitude, BEACH.longitude) });
+      expect(picks.length).toBe(1);
+      expect(zoneClicks).toEqual([WEST_ZONE]);
+    });
+
+    it('keeps a pin inside a zone clickable, without clicking the zone', async () => {
+      const pinClicks: MapLocation[] = [];
+      fixture.componentInstance.locationClicked.subscribe((location) => pinClicks.push(location));
+      const pin: MapLocation = { id: 'inside', latitude: 45.251, longitude: 19.8415, label: '1' };
+      await show([pin], false);
+      await showZones([WEST_ZONE]);
+
+      fixture.nativeElement
+        .querySelector('.leaflet-marker-pane .leaflet-marker-icon')
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(pinClicks).toEqual([pin]);
+      expect(zoneClicks).toEqual([]);
+    });
+
+    it('fits the view around every pin and every zone together', async () => {
+      const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds');
+      await show([FORTRESS], false);
+      await showZones([WEST_ZONE, EAST_ZONE]);
+
+      const view = fitBounds.mock.lastCall![0] as L.LatLngBounds;
+      expect(view.contains([FORTRESS.latitude, FORTRESS.longitude])).toBe(true);
+      expect(view.contains(L.latLngBounds([WEST_ZONE.south, WEST_ZONE.west], [WEST_ZONE.north, WEST_ZONE.east]))).toBe(true);
+      expect(view.contains(L.latLngBounds([EAST_ZONE.south, EAST_ZONE.west], [EAST_ZONE.north, EAST_ZONE.east]))).toBe(true);
+    });
+
+    describe('when zones take no click', () => {
+      let picks: MapLocation[];
+
+      beforeEach(() => {
+        picks = [];
+        fixture.componentInstance.locationPicked.subscribe((location) => picks.push(location));
+        fixture.componentRef.setInput('pickLocation', true);
+      });
+
+      it('lets a click inside a zone pick a location and does not report the zone', async () => {
+        fixture.componentRef.setInput('zonesClickable', false);
+        await showZones([WEST_ZONE]);
+        zoomTo(16);
+
+        clickZone(0);
+
+        expect(picks.length).toBe(1);
+        expect(zoneClicks).toEqual([]);
+        expect(count('path.map-zone')).toBe(1);
+        expect(labels()).toEqual(['12']);
+      });
+
+      it('keeps a pin inside a zone clickable', async () => {
+        const pinClicks: MapLocation[] = [];
+        fixture.componentInstance.locationClicked.subscribe((location) => pinClicks.push(location));
+        const pin: MapLocation = { id: 'inside', latitude: 45.251, longitude: 19.8415, label: '1' };
+        fixture.componentRef.setInput('zonesClickable', false);
+        await show([pin], false);
+        await showZones([WEST_ZONE]);
+
+        fixture.nativeElement
+          .querySelector('.leaflet-marker-pane .leaflet-marker-icon')
+          .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+        expect(pinClicks).toEqual([pin]);
+        expect(picks).toEqual([]);
+      });
+
+      it('applies a change at once while the map is open, without moving the view', async () => {
+        await showZones([WEST_ZONE]);
+        zoomTo(16);
+        const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds');
+        const before = leafletMap.getCenter();
+
+        fixture.componentRef.setInput('zonesClickable', false);
+        await fixture.whenStable();
+        clickZone(0);
+        expect(picks.length).toBe(1);
+        expect(zoneClicks).toEqual([]);
+
+        fixture.componentRef.setInput('zonesClickable', true);
+        await fixture.whenStable();
+        clickZone(0);
+        expect(picks.length).toBe(1);
+        expect(zoneClicks).toEqual([WEST_ZONE]);
+
+        expect(fitBounds).not.toHaveBeenCalled();
+        expect(leafletMap.getCenter().equals(before)).toBe(true);
+        expect(leafletMap.getZoom()).toBe(16);
+      });
+    });
+
+    it('hides the labels when the squares get smaller than them on zooming out, and shows them again on zooming in', async () => {
+      await showZones([WEST_ZONE, EAST_ZONE]);
+
+      zoomTo(16);
+      expect(labels().length).toBe(2);
+
+      zoomTo(12);
+      expect(labels()).toEqual([]);
+      expect(count('path.map-zone')).toBe(2);
+
+      zoomTo(16);
+      expect(labels().length).toBe(2);
     });
   });
 
