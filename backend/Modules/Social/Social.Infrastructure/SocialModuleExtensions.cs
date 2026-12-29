@@ -16,6 +16,7 @@ using Social.Application.FollowRequestSending;
 using Social.Application.FollowRequests;
 using Social.Application.FollowerManaging;
 using Social.Application.PeopleDiscovery;
+using Social.Contracts;
 using Social.Domain.FollowRequests;
 using Social.Infrastructure.Persistence;
 using Social.Infrastructure.Persistence.Blogs;
@@ -59,6 +60,8 @@ public static class SocialModuleExtensions
         services.AddScoped<FollowerManagingService>();
         services.AddScoped<FollowerManagingQueries>();
         services.AddScoped<PeopleDiscoveryQueries>();
+
+        services.AddScoped<ISocialApi, SocialApi>();
 
         return services;
     }

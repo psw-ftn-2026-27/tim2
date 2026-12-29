@@ -7,6 +7,7 @@ using Identity.Tests.Integration.Seeds;
 using Positions.Tests.Integration.Seeds;
 using Shared.Domain;
 using Shared.Tests;
+using Social.Tests.Integration.Seeds;
 using Xunit;
 
 namespace Games.Tests.Integration;
@@ -31,6 +32,7 @@ public abstract class BaseIntegrationTest
         Factory = factory;
         IdentityReseed.Apply(Factory);
         PositionsReseed.Apply(Factory);
+        SocialReseed.Apply(Factory);
         Factory.Reseed<GamesDbContext>(GamesSeed.All);
     }
 

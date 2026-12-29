@@ -1,6 +1,7 @@
 using Games.Application;
 using Games.Domain.LocationChallengeAttempts;
 using Games.Domain.LocationChallenges;
+using Games.Domain.PeakConquestRegistrations;
 using Games.Domain.PeakConquests;
 using Games.Domain.PersonalGoals;
 using Games.Domain.QuizAttempts;
@@ -13,6 +14,7 @@ using Games.Domain.TreasureHuntBadges;
 using Games.Domain.TreasureHunts;
 using Games.Infrastructure.Persistence.LocationChallengeAttempts;
 using Games.Infrastructure.Persistence.LocationChallenges;
+using Games.Infrastructure.Persistence.PeakConquestRegistrations;
 using Games.Infrastructure.Persistence.PeakConquests;
 using Games.Infrastructure.Persistence.PersonalGoals;
 using Games.Infrastructure.Persistence.QuizAttempts;
@@ -43,6 +45,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
     public DbSet<TreasureHuntBadge> TreasureHuntBadges => Set<TreasureHuntBadge>();
     public DbSet<TraitorGame> TraitorGames => Set<TraitorGame>();
     public DbSet<PeakConquest> PeakConquests => Set<PeakConquest>();
+    public DbSet<PeakConquestRegistration> PeakConquestRegistrations => Set<PeakConquestRegistration>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -59,5 +62,6 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
         builder.ConfigureTreasureHuntBadges();
         builder.ConfigureTraitorGames();
         builder.ConfigurePeakConquests();
+        builder.ConfigurePeakConquestRegistrations();
     }
 }

@@ -17,6 +17,10 @@ import { TreasureHuntDetails } from './treasure-hunt-management/treasure-hunt-de
 import { PeakConquestList } from './peak-conquest-management/peak-conquest-list/peak-conquest-list';
 import { CreatePeakConquest } from './peak-conquest-management/create-peak-conquest/create-peak-conquest';
 import { PeakConquestDetails } from './peak-conquest-management/peak-conquest-details/peak-conquest-details';
+import { PublishedPeakConquestList } from './club-registration/published-peak-conquest-list/published-peak-conquest-list';
+import { PublishedPeakConquestDetails } from './club-registration/published-peak-conquest-details/published-peak-conquest-details';
+import { RegistrationList } from './club-registration/registration-list/registration-list';
+import { RegistrationDetails } from './club-registration/registration-details/registration-details';
 import { SolveTreasureHunt } from './treasure-hunt-solving/solve-treasure-hunt/solve-treasure-hunt';
 import { Leaderboard } from './treasure-hunt-leaderboard/leaderboard/leaderboard';
 import { XpHistoryList } from './xp-history/xp-history-list/xp-history-list';
@@ -46,6 +50,10 @@ export const gamesRoutes: Routes = [
   { path: 'play/location/:id', component: SolveLocationChallenge },
   { path: 'play/social/:id', component: SolveSocialChallenge },
   { path: 'play/treasure-hunts/:id', component: SolveTreasureHunt },
+  { path: 'play/peak-conquests', component: PublishedPeakConquestList },
+  { path: 'play/peak-conquests/:id', component: PublishedPeakConquestDetails },
+  { path: 'play/peak-conquest-registrations', component: RegistrationList },
+  { path: 'play/peak-conquest-registrations/:id', component: RegistrationDetails },
   { path: 'play/traitor/:id', component: TraitorGame },
   { path: 'xp-history', component: XpHistoryList },
   { path: 'goals', component: PersonalGoalList },
