@@ -81,15 +81,16 @@ public sealed class TraitorGamePlayingQueries
         return (int)Math.Ceiling(Math.Max(0, distance - quizLocation.RangeInMeters));
     }
 
-    // Identity offers one explorer per call, so each player of the offer costs one call.
+    // All players of the offer come from Identity in one call, which allows at most 100 IDs. An offer holds everyone
+    // in the solved run, which may be a few more than its social challenge requires (at most 100), so an offer that
+    // large is not expected. Identity returns the players in no particular order and leaves out a player who is no
+    // longer an explorer, so they are matched by ID and such a player gets no email.
     private async Task<Dictionary<Guid, string>> GetNamesAsync(List<TraitorGamePlayerDto> players)
     {
-        var emails = new Dictionary<Guid, string?>();
-        foreach (var player in players)
-        {
-            var explorer = await _identityApi.GetExplorerAsync(player.PlayerId);
-            emails[player.PlayerId] = explorer?.Email;
-        }
+        var playerIds = players.Select(player => player.PlayerId).ToList();
+        var explorers = await _identityApi.GetExplorersByIdsAsync(playerIds);
+        var emailsById = explorers.ToDictionary(explorer => explorer.UserId, explorer => explorer.Email);
+        var emails = playerIds.ToDictionary(playerId => playerId, playerId => emailsById.GetValueOrDefault(playerId));
         return TraitorPlayerNames.FromEmails(emails);
     }
 
