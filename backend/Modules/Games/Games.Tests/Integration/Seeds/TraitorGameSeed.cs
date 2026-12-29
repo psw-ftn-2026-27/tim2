@@ -71,7 +71,7 @@ internal static class TraitorGameSeed
             ],
             DateTime.UtcNow.AddMinutes(-17));
         SynagogueEveningGameInProgressWithSecondExplorer.AnswerTask(
-            WellKnownUsers.SecondExplorer, QuizSeed.RetiredSynagogueGarden.Id, 0, true, DateTime.UtcNow.AddMinutes(-10));
+            WellKnownUsers.SecondExplorer, QuizSeed.RetiredSynagogueGarden.Id, new TraitorTaskAnswer(0, true), DateTime.UtcNow.AddMinutes(-10));
 
         // ThirdExplorer accepted; Explorer and SecondExplorer declined, which left only three possible confirmations.
         LibraryGatheringOfferFailedForLackOfPlayers = new(

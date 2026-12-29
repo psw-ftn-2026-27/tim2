@@ -160,9 +160,9 @@ public sealed class TraitorGame : AggregateRoot
 
     // Called only by TraitorTaskSolver, which checks the range and decides whether the answer is correct.
     // The traitor's answers are recorded the same way, since nothing here reads TraitorId.
-    public void AnswerTask(Guid playerId, Guid quizId, int optionIndex, bool isCorrect, DateTime now)
+    public void AnswerTask(Guid playerId, Guid quizId, TraitorTaskAnswer answer, DateTime now)
     {
-        GetPlayerInTaskPhase(playerId, now).AnswerTask(quizId, new TraitorTaskAnswer(optionIndex, isCorrect));
+        GetPlayerInTaskPhase(playerId, now).AnswerTask(quizId, answer);
         LastTaskAnsweredAt = now;
     }
 
