@@ -1,0 +1,50 @@
+<section class="card stack">
+  <h3>Task {{ number() }}: {{ task().name ?? 'The quiz of this task no longer exists' }}</h3>
+
+  @switch (task().isCorrect) {
+    @case (true) {
+      <p><span class="badge">Correct</span></p>
+    }
+    @case (false) {
+      <p><span class="badge">Incorrect</span></p>
+    }
+    @default {
+      <p class="meta">Not answered yet</p>
+    }
+  }
+
+  @if (canBeSolved()) {
+    @if (task().metersToRange === null) {
+      <p>Set your position on the map to see how far you are.</p>
+    } @else if (task().metersToRange! > 0) {
+      <p>Get {{ task().metersToRange }} m closer.</p>
+    } @else {
+      <p>You are within range.</p>
+    }
+
+    @if (question(); as current) {
+      <p>{{ current.text }}</p>
+      <p class="meta">You have only one attempt.</p>
+      <div class="row">
+        @for (option of current.options; track $index) {
+          <button class="button" type="button" [disabled]="busy()" (click)="answer.emit($index)">{{ option }}</button>
+        }
+      </div>
+    } @else {
+      <div class="row">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="busy() || task().metersToRange !== 0"
+          (click)="open.emit()"
+        >
+          Open task
+        </button>
+      </div>
+    }
+  }
+
+  @if (message()) {
+    <p class="error">{{ message() }}</p>
+  }
+</section>

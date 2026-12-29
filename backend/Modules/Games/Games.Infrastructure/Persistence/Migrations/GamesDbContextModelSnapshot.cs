@@ -359,6 +359,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("LastAnsweredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("LastTaskAnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("OfferEndsAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -938,6 +941,27 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TraitorGamePlayerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.OwnsOne("Games.Domain.TraitorGames.TraitorTaskAnswer", "Answer", b1 =>
+                        {
+                            b1.Property<Guid>("TraitorTaskId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<bool>("IsCorrect")
+                                .HasColumnType("boolean");
+
+                            b1.Property<int>("OptionIndex")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("TraitorTaskId");
+
+                            b1.ToTable("TraitorTasks", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TraitorTaskId");
+                        });
+
+                    b.Navigation("Answer");
                 });
 
             modelBuilder.Entity("Games.Domain.TreasureHuntAttempts.TreasureHuntAttempt", b =>

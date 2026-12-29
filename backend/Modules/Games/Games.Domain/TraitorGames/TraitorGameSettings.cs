@@ -6,14 +6,15 @@ namespace Games.Domain.TraitorGames;
 // a game takes them when it is created and keeps them to the end, so a test can pass short values.
 public sealed record TraitorGameSettings
 {
+    // Named, because four TimeSpan values in a row are easy to swap and the compiler would not notice.
     public static readonly TraitorGameSettings Default = new(
-        TimeSpan.FromMinutes(5),
-        TimeSpan.FromMinutes(20),
-        TimeSpan.FromSeconds(60),
-        TimeSpan.FromMinutes(2),
-        2,
-        TimeSpan.FromMinutes(3),
-        500);
+        offerDuration: TimeSpan.FromMinutes(5),
+        taskPhaseDuration: TimeSpan.FromMinutes(20),
+        lockDelay: TimeSpan.FromSeconds(60),
+        lockDuration: TimeSpan.FromMinutes(2),
+        lockCount: 2,
+        votingDuration: TimeSpan.FromMinutes(3),
+        neighborhoodRadiusInMeters: 500);
 
     public TimeSpan OfferDuration { get; private init; }
     public TimeSpan TaskPhaseDuration { get; private init; }
