@@ -1,0 +1,42 @@
+<article class="card stack">
+  <h3>{{ challenge().number }}. {{ challenge().name }}</h3>
+
+  <p><span class="amount">{{ challenge().xp }} XP</span></p>
+  <p>
+    Every day from {{ challenge().start.slice(0, 5) }} to {{ challenge().end.slice(0, 5) }}
+    ({{ challenge().duration.slice(0, 5) }})
+  </p>
+  <p>{{ challenge().requiredParticipants }} people within {{ challenge().rangeInMeters }} m</p>
+  @if (challenge().location; as location) {
+    <p>Location: {{ location.latitude.toFixed(5) }}, {{ location.longitude.toFixed(5) }}</p>
+  } @else {
+    <p><span class="badge badge--muted">Location missing</span></p>
+  }
+  <p class="text">Completion message: {{ challenge().completionMessage }}</p>
+
+  @if (canChange()) {
+    <div class="row">
+      @if (confirmingRemove()) {
+        <button class="button button--danger" type="button" [disabled]="busy()" (click)="confirmRemove.emit()">
+          Confirm remove
+        </button>
+        <button class="button" type="button" [disabled]="busy()" (click)="cancelRemove.emit()">Cancel</button>
+      } @else {
+        @if (!isFirst()) {
+          <button class="button" type="button" aria-label="Move up" [disabled]="busy()" (click)="moveUp.emit()">
+            &uarr;
+          </button>
+        }
+        @if (!isLast()) {
+          <button class="button" type="button" aria-label="Move down" [disabled]="busy()" (click)="moveDown.emit()">
+            &darr;
+          </button>
+        }
+        <button class="button" type="button" [disabled]="busy()" (click)="edit.emit()">Edit</button>
+        <button class="button button--danger" type="button" [disabled]="busy()" (click)="askToRemove.emit()">
+          Remove
+        </button>
+      }
+    </div>
+  }
+</article>

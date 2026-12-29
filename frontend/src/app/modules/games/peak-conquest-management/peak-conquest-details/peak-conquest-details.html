@@ -1,0 +1,258 @@
+<div class="stack">
+  <p><a routerLink="/games/peak-conquests">Back to peak conquests</a></p>
+
+  @if (conquest.hasValue()) {
+    @if (conquest.value(); as current) {
+      <h1>{{ current.name }}</h1>
+
+      <p class="row">
+        <span class="badge" [class.badge--muted]="current.status !== 'Published'">{{ current.status }}</span>
+      </p>
+
+      @if (openForm() === 'conquest') {
+        <form class="card stack" (submit)="saveConquest($event)">
+          <div class="field">
+            <label for="name">Name</label>
+            <input id="name" type="text" [formField]="conquestForm.name" />
+            @if (conquestForm.name().touched()) {
+              @for (message of conquestForm.name().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="field">
+            <label for="description">Description</label>
+            <textarea id="description" rows="6" [formField]="conquestForm.description"></textarea>
+            @if (conquestForm.description().touched()) {
+              @for (message of conquestForm.description().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="field">
+            <label for="difficulty">Difficulty</label>
+            <select id="difficulty" [formField]="conquestForm.difficulty">
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+            @if (conquestForm.difficulty().touched()) {
+              @for (message of conquestForm.difficulty().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          @if (formError()) {
+            <p class="error">{{ formError() }}</p>
+          }
+
+          <div class="row">
+            <button
+              class="button button--primary"
+              type="submit"
+              [disabled]="!conquestForm().valid() || busy()"
+            >
+              Save
+            </button>
+            <button class="button" type="button" [disabled]="busy()" (click)="cancelForm()">Cancel</button>
+          </div>
+        </form>
+      } @else {
+        <p class="text">{{ current.description }}</p>
+        <p>Difficulty: {{ current.difficulty }}</p>
+        <p class="meta">Last changed: {{ formatDate(current.lastChangedAt) }}</p>
+      }
+
+      @if (openForm() === null) {
+        @if (deleteError()) {
+          <p class="error">{{ deleteError() }}</p>
+        }
+
+        <div class="row">
+          @if (confirmingDelete()) {
+            <button class="button button--danger" type="button" [disabled]="busy()" (click)="deleteConquest()">
+              Confirm delete
+            </button>
+            <button class="button" type="button" [disabled]="busy()" (click)="cancelDelete()">
+              Cancel
+            </button>
+          } @else {
+            @if (current.status === 'Draft') {
+              <button class="button" type="button" [disabled]="busy()" (click)="startConquestEdit(current)">
+                Edit
+              </button>
+            }
+            @if (current.status === 'Draft' || current.status === 'Archived') {
+              <button class="button button--danger" type="button" [disabled]="busy()" (click)="askToDelete()">
+                Delete
+              </button>
+            }
+          }
+        </div>
+      }
+
+      <section class="stack">
+        <h2>Social challenges ({{ current.challenges.length }})</h2>
+
+        @if (openForm() === null) {
+          @if (current.status === 'Draft') {
+            <p>
+              <button class="button" type="button" [disabled]="busy()" (click)="startChallengeAdd()">
+                + Add challenge
+              </button>
+            </p>
+          }
+
+          @if (challengeLocations().length > 0) {
+            <app-map [locations]="challengeLocations()" />
+          }
+        }
+
+        @if (openForm() === 'newChallenge' || openForm() === 'editChallenge') {
+          <form class="card stack" (submit)="saveChallenge($event)">
+            @if (openForm() === 'newChallenge') {
+              <h3>New challenge</h3>
+            } @else if (editedChallenge(); as edited) {
+              <h3>Edit challenge {{ edited.number }}. {{ edited.name }}</h3>
+            } @else {
+              <h3>Edit challenge</h3>
+            }
+
+            <div class="field">
+              <label for="name">Name</label>
+              <input id="name" type="text" [formField]="challengeForm.name" />
+              @if (challengeForm.name().touched()) {
+                @for (message of challengeForm.name().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            <div class="field">
+              <label for="start">Start time</label>
+              <input id="start" type="time" [formField]="challengeForm.start" />
+              @if (challengeForm.start().touched()) {
+                @for (message of challengeForm.start().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            <div class="field">
+              <label for="durationMinutes">Duration in minutes</label>
+              <input id="durationMinutes" type="number" step="1" [formField]="challengeForm.durationMinutes" />
+              @if (challengeForm.durationMinutes().touched()) {
+                @for (message of challengeForm.durationMinutes().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            <div class="field">
+              <label for="requiredParticipants">Number of people</label>
+              <input id="requiredParticipants" type="number" step="1" [formField]="challengeForm.requiredParticipants" />
+              @if (challengeForm.requiredParticipants().touched()) {
+                @for (message of challengeForm.requiredParticipants().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            <div class="field">
+              <label for="rangeInMeters">Range in meters</label>
+              <input id="rangeInMeters" type="number" step="1" [formField]="challengeForm.rangeInMeters" />
+              @if (challengeForm.rangeInMeters().touched()) {
+                @for (message of challengeForm.rangeInMeters().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            <section class="stack">
+              <h4>Location</h4>
+
+              <app-quiz-location-fields
+                [location]="challengeLocation()"
+                (locationPicked)="challengeLocation.set($event)"
+                (locationRemoved)="challengeLocation.set(null)"
+              />
+            </section>
+
+            <div class="field">
+              <label for="xp">XP</label>
+              <input id="xp" type="number" step="1" [formField]="challengeForm.xp" />
+              @if (challengeForm.xp().touched()) {
+                @for (message of challengeForm.xp().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            <div class="field">
+              <label for="completionMessage">Completion message</label>
+              <textarea id="completionMessage" rows="3" [formField]="challengeForm.completionMessage"></textarea>
+              @if (challengeForm.completionMessage().touched()) {
+                @for (message of challengeForm.completionMessage().errors(); track $index) {
+                  <p class="error">{{ message.message }}</p>
+                }
+              }
+            </div>
+
+            @if (formError()) {
+              <p class="error">{{ formError() }}</p>
+            }
+
+            <div class="row">
+              <button
+                class="button button--primary"
+                type="submit"
+                [disabled]="!challengeForm().valid() || busy()"
+              >
+                Save
+              </button>
+              <button class="button" type="button" [disabled]="busy()" (click)="cancelForm()">Cancel</button>
+            </div>
+          </form>
+        } @else {
+          @if (challengesError()) {
+            <p class="error">{{ challengesError() }}</p>
+          }
+
+          @if (current.challenges.length === 0) {
+            <p>This peak conquest has no social challenges yet.</p>
+          } @else {
+            <ol class="challenges stack">
+              @for (challenge of current.challenges; track challenge.id) {
+                <li>
+                  <app-peak-challenge-card
+                    [challenge]="challenge"
+                    [canChange]="current.status === 'Draft' && openForm() === null"
+                    [isFirst]="$first"
+                    [isLast]="$last"
+                    [confirmingRemove]="removingChallengeId() === challenge.id"
+                    [busy]="busy()"
+                    (moveUp)="moveChallengeUp(challenge.id)"
+                    (moveDown)="moveChallengeDown(challenge.id)"
+                    (edit)="startChallengeEdit(challenge)"
+                    (askToRemove)="askToRemoveChallenge(challenge.id)"
+                    (confirmRemove)="removeChallenge(challenge.id)"
+                    (cancelRemove)="cancelRemoveChallenge()"
+                  />
+                </li>
+              }
+            </ol>
+          }
+        }
+      </section>
+    }
+  } @else if (notFound()) {
+    <p class="error">Peak conquest not found.</p>
+  } @else if (conquest.error()) {
+    <p class="error">Could not load the peak conquest. Log in as an administrator and try again.</p>
+  } @else {
+    <p>Loading the peak conquest...</p>
+  }
+</div>

@@ -1,4 +1,6 @@
 using Games.Domain.Locations;
+using Games.Domain.SocialChallengeContents;
+using Games.Domain.TimeWindows;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -6,17 +8,7 @@ namespace Games.Domain.SocialChallenges;
 
 public sealed class SocialChallenge : AggregateRoot
 {
-    private const int MinimumNameLength = 3;
-    private const int MaximumNameLength = 60;
-    private const int MinimumRequiredParticipants = 2;
-    private const int MaximumRequiredParticipants = 100;
     private const int MinimumRequiredParticipantsForTraitor = 4;
-    private const int MinimumRangeInMeters = 10;
-    private const int MaximumRangeInMeters = 1000;
-    private const int MinimumXp = 1;
-    private const int MaximumXp = 1000;
-    private const int MinimumCompletionMessageLength = 1;
-    private const int MaximumCompletionMessageLength = 200;
 
     public string Name { get; private set; }
     public TimeWindow Window { get; private set; }
@@ -47,17 +39,17 @@ public sealed class SocialChallenge : AggregateRoot
         Location? location)
         : base(Guid.NewGuid())
     {
-        var window = new TimeWindow(start, duration);
-        Validate(name, requiredParticipants, offersTraitor, rangeInMeters, xp, completionMessage);
+        var content = new SocialChallengeContent(name, start, duration, requiredParticipants, rangeInMeters, xp, completionMessage, location);
+        EnsureCanOfferTraitor(offersTraitor, requiredParticipants);
 
-        Name = name.Trim();
-        Window = window;
-        RequiredParticipants = requiredParticipants;
+        Name = content.Name;
+        Window = content.Window;
+        RequiredParticipants = content.RequiredParticipants;
         OffersTraitor = offersTraitor;
-        RangeInMeters = rangeInMeters;
-        Xp = xp;
-        CompletionMessage = completionMessage.Trim();
-        Location = location;
+        RangeInMeters = content.RangeInMeters;
+        Xp = content.Xp;
+        CompletionMessage = content.CompletionMessage;
+        Location = content.Location;
         Status = SocialChallengeStatus.Draft;
     }
 
@@ -77,17 +69,17 @@ public sealed class SocialChallenge : AggregateRoot
             throw new DomainException("Only a draft social challenge can be changed.");
         }
 
-        var window = new TimeWindow(start, duration);
-        Validate(name, requiredParticipants, offersTraitor, rangeInMeters, xp, completionMessage);
+        var content = new SocialChallengeContent(name, start, duration, requiredParticipants, rangeInMeters, xp, completionMessage, location);
+        EnsureCanOfferTraitor(offersTraitor, requiredParticipants);
 
-        Name = name.Trim();
-        Window = window;
-        RequiredParticipants = requiredParticipants;
+        Name = content.Name;
+        Window = content.Window;
+        RequiredParticipants = content.RequiredParticipants;
         OffersTraitor = offersTraitor;
-        RangeInMeters = rangeInMeters;
-        Xp = xp;
-        CompletionMessage = completionMessage.Trim();
-        Location = location;
+        RangeInMeters = content.RangeInMeters;
+        Xp = content.Xp;
+        CompletionMessage = content.CompletionMessage;
+        Location = content.Location;
     }
 
     public bool IsWithinRange(Location position)
@@ -149,33 +141,11 @@ public sealed class SocialChallenge : AggregateRoot
         }
     }
 
-    private static void Validate(string name, int requiredParticipants, bool offersTraitor, int rangeInMeters, int xp, string completionMessage)
+    private static void EnsureCanOfferTraitor(bool offersTraitor, int requiredParticipants)
     {
-        var trimmedName = name?.Trim() ?? string.Empty;
-        if (trimmedName.Length < MinimumNameLength || trimmedName.Length > MaximumNameLength)
-        {
-            throw new DomainException($"A social challenge name must have from {MinimumNameLength} to {MaximumNameLength} characters.");
-        }
-        if (requiredParticipants < MinimumRequiredParticipants || requiredParticipants > MaximumRequiredParticipants)
-        {
-            throw new DomainException($"A social challenge requires from {MinimumRequiredParticipants} to {MaximumRequiredParticipants} participants.");
-        }
         if (offersTraitor && requiredParticipants < MinimumRequiredParticipantsForTraitor)
         {
             throw new DomainException($"A social challenge that offers a Traitor game requires at least {MinimumRequiredParticipantsForTraitor} participants.");
-        }
-        if (rangeInMeters < MinimumRangeInMeters || rangeInMeters > MaximumRangeInMeters)
-        {
-            throw new DomainException($"A social challenge range must be from {MinimumRangeInMeters} to {MaximumRangeInMeters} meters.");
-        }
-        if (xp < MinimumXp || xp > MaximumXp)
-        {
-            throw new DomainException($"A social challenge must carry from {MinimumXp} to {MaximumXp} XP.");
-        }
-        var trimmedCompletionMessage = completionMessage?.Trim() ?? string.Empty;
-        if (trimmedCompletionMessage.Length < MinimumCompletionMessageLength || trimmedCompletionMessage.Length > MaximumCompletionMessageLength)
-        {
-            throw new DomainException($"A social challenge completion message must have from {MinimumCompletionMessageLength} to {MaximumCompletionMessageLength} characters.");
         }
     }
 }

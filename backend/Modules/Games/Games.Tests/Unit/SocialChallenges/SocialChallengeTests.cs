@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Games.Domain.Locations;
 using Games.Domain.SocialChallenges;
+using Games.Domain.TimeWindows;
 using Shared.Domain.Exceptions;
 using Xunit;
 
