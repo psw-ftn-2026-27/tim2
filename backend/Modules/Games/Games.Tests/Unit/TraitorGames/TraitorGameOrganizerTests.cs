@@ -204,7 +204,7 @@ public class TraitorGameOrganizerTests
     }
 
     [Fact]
-    public void First_check_more_than_a_minute_after_the_offer_ends_fails_the_offer()
+    public void First_check_more_than_a_minute_after_an_offer_with_four_confirmations_ends_fails_it_as_started_too_late()
     {
         var challenge = CreateChallenge(true);
         var players = CreatePlayers(5);
@@ -215,6 +215,6 @@ public class TraitorGameOrganizerTests
         _organizer.StartIfReady(game, challenge, quizzes, CreateDraw(players, quizzes), game.OfferEndsAt.AddMinutes(1).AddSeconds(1));
 
         game.Status.Should().Be(TraitorGameStatus.Failed);
-        game.FailureReason.Should().Be(TraitorGameFailureReason.NotEnoughPlayers);
+        game.FailureReason.Should().Be(TraitorGameFailureReason.StartedTooLate);
     }
 }

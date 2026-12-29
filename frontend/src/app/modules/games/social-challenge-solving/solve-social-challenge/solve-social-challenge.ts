@@ -82,6 +82,10 @@ export class SolveSocialChallenge {
   protected readonly offerError = signal<string | null>(null);
   // Kept apart from offerError, so a successful check does not clear the message of a rejected answer.
   protected readonly offerCheckError = signal<string | null>(null);
+  // Shown only while the offer is open: after another page started or ended it, no check is sent to clear the message.
+  protected readonly shownOfferCheckError = computed(() =>
+    this.shownOffer()?.status === 'Offered' ? this.offerCheckError() : null,
+  );
 
   constructor() {
     const timerId = setInterval(() => {

@@ -52,14 +52,14 @@
               <p><a routerLink="/games/play">Back to challenges</a></p>
             </section>
 
-            @if (shownOffer() || offerError() || offerCheckError()) {
+            @if (shownOffer() || offerError() || shownOfferCheckError()) {
               <section class="card stack">
                 <h2>Traitor</h2>
                 @if (offerError()) {
                   <p class="error">{{ offerError() }}</p>
                 }
-                @if (offerCheckError()) {
-                  <p class="error">{{ offerCheckError() }}</p>
+                @if (shownOfferCheckError()) {
+                  <p class="error">{{ shownOfferCheckError() }}</p>
                 }
                 @if (shownOffer(); as traitor) {
                   @switch (traitor.status) {
@@ -104,6 +104,11 @@
                     @case ('Failed') {
                       @if (traitor.failureReason === 'NotEnoughQuizzes') {
                         <p>There are no longer enough quizzes nearby. The challenge is solved and your XP stays.</p>
+                      } @else if (traitor.failureReason === 'StartedTooLate') {
+                        <p>
+                          Nobody checked the offer within a minute after it ended, so the game did not start. The
+                          challenge is solved and your XP stays.
+                        </p>
                       } @else {
                         <p>Not enough players joined. The challenge is solved and your XP stays.</p>
                       }

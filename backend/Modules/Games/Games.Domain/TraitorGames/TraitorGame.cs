@@ -87,19 +87,22 @@ public sealed class TraitorGame : AggregateRoot
             && CountPlayers(TraitorGameResponse.Accepted) >= MinimumPlayers;
     }
 
-    // An offer that ended without enough confirmations fails, and so does one whose first request after the end
-    // comes more than a minute late. Any other state stays as it is.
+    // An offer that ended without enough confirmations fails for lack of players. One with enough confirmations
+    // fails only when its first request after the end comes more than a minute late. Any other state stays as it is.
     public void FailIfCannotStart(DateTime now)
     {
-        if (Status != TraitorGameStatus.Offered)
+        if (Status != TraitorGameStatus.Offered || now < OfferEndsAt)
         {
             return;
         }
 
-        var endedWithoutEnoughPlayers = now >= OfferEndsAt && CountPlayers(TraitorGameResponse.Accepted) < MinimumPlayers;
-        if (endedWithoutEnoughPlayers || now > OfferEndsAt + LateRequestLimit)
+        if (CountPlayers(TraitorGameResponse.Accepted) < MinimumPlayers)
         {
             Fail(TraitorGameFailureReason.NotEnoughPlayers);
+        }
+        else if (now > OfferEndsAt + LateRequestLimit)
+        {
+            Fail(TraitorGameFailureReason.StartedTooLate);
         }
     }
 

@@ -416,7 +416,7 @@ export type TraitorGameStatus = 'Offered' | 'InProgress' | 'Failed';
 
 export type TraitorGameResponse = 'Pending' | 'Accepted' | 'Declined';
 
-export type TraitorGameFailureReason = 'NotEnoughPlayers' | 'NotEnoughQuizzes';
+export type TraitorGameFailureReason = 'NotEnoughPlayers' | 'NotEnoughQuizzes' | 'StartedTooLate';
 
 export interface TraitorOfferDto {
   gameId: string;
