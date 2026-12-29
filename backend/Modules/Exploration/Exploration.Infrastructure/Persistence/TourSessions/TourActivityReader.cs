@@ -13,7 +13,7 @@ internal static class TourActivityReader
             .Select(session => new TourStatisticsSessionRow(
                 session.Status,
                 session.StartedAt,
-                session.CompletedAt,
+                session.AccumulatedActiveDuration,
                 session.CompletedKeyPoints
                     .Select(completion => new TourStatisticsCompletionRow(completion.KeyPointId, completion.CompletedAt))
                     .ToList()))
