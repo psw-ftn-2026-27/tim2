@@ -19,7 +19,7 @@ public sealed class TourLocationSearchRecordingService
     {
         var area = new SearchArea(new Location(dto.Latitude, dto.Longitude), dto.RadiusKm);
         var record = new TourLocationSearchRecord(area, dto.Name, dto.Difficulties, dto.Tags, dto.TransportModes,
-            dto.MinPrice, dto.MaxPrice, dto.MinLengthKm, dto.MaxLengthKm, dto.ResultCount);
+            dto.MinPrice, dto.MaxPrice, dto.MinLengthKm, dto.MaxLengthKm, dto.ResultCount, DateTime.UtcNow);
 
         _recordRepository.Add(record);
         await _unitOfWork.SaveChangesAsync();

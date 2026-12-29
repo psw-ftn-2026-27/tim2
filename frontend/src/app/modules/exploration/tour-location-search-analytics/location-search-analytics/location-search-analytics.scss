@@ -1,0 +1,37 @@
+// The map and the form side by side. The map's height is fixed by the shared map, so the form
+// card stretches to the same height; on a narrow screen the form wraps below the map.
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.map-column {
+  flex: 2 1 24rem;
+  min-width: 0;
+}
+
+.filter-form {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+// Cards of the analytics: they share the full width equally and have the same height in a row;
+// on a narrow screen each card takes a row of its own.
+.dashboard {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.dashboard h2 {
+  margin: 0;
+}
+
+// One number per summary card, larger and bolder than the label above it.
+.figure {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  margin: var(--space-1) 0 0;
+}
