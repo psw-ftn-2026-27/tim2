@@ -136,6 +136,14 @@ they are unchanged.
      `backend/Modules/Exploration/Exploration.Application/KeyPointAuthoring/KeyPointAuthoringService.cs`.
      A list query filters by `userId` in the read repository. Follow the call down to
      check.
+   - Exception: reading something that is actually published for everyone, such as a
+     published tour or a blog post, needs no owner check, so it is no finding. The
+     exception covers only reading what is published: a tour in preparation, and every
+     change or deletion, still require the owner check. Paid content is not public
+     either: in a published tour, a key point without `IsVisibleBeforePurchase` is shown
+     only to its buyer and its author (`TourReadRepository` in
+     `backend/Modules/Exploration/Exploration.Infrastructure/Persistence/Tours/`), so a
+     read that returns it without that check is a finding.
    - On the client, a hidden button or `app-login-required` is convenience, not a check;
      only the server decides.
 2. **Validacija unosa.** Input that is not validated, an upload that bypasses the shared
@@ -172,6 +180,8 @@ they are unchanged.
        tell whether the new value is real. Its `Provera:` says: if the value is real,
        this is critical, the PR must not be merged and the value must be replaced.
    - Never print the secret's value, not even partly or masked: give only its place.
+     You cannot tell whether a key is real, so never claim it is: `Provera:` says that
+     the line holds a key rather than an empty value.
      The fix always says to replace the secret with a new one (rotate it), because
      deleting the line does not remove it from git history, and to load it from
      configuration that is not committed.
@@ -217,7 +227,9 @@ they are unchanged.
    - The project has no rate limiter. Report it only when the change adds or changes a
      login or payment endpoint (login is in
      `backend/Modules/Identity/Identity/Api/IdentityController.cs`, payment in
-     `backend/Modules/Payment/Payment.Api/`).
+     `backend/Modules/Payment/Payment.Api/`). Such a finding says in one sentence that
+     the limit is missing in the whole application, not only here, and that adding it
+     is a request to the platform team; do not argue it at length.
 
 What not to report:
 
@@ -253,7 +265,8 @@ Two cases that come up often:
 ## 6. The report
 
 In Serbian (Latin script, ekavian, addressed as "ti"), code identifiers in English,
-plain text in the console, top to bottom:
+plain text in the console, top to bottom. Write the git terms as the project does:
+„commit-uje“, „commit-ovan“, never „komituje“.
 
 1. If there is at least one critical finding:
    `PR JE BLOKIRAN` on its own line, then one sentence: the PR must not be merged until
@@ -264,10 +277,13 @@ plain text in the console, top to bottom:
 3. If the base of an open PR could not be read and the comparison fell back to
    `development`: one line saying that the review may include other people's changes
    that are not part of this PR.
-4. If the current branch has uncommitted changes: one line saying they were not reviewed
+4. If the skill was invoked with no PR number: one line saying the comparison is with
+   `development`, and that a branch made on top of another branch should be reviewed
+   with its PR number instead.
+5. If the current branch has uncommitted changes: one line saying they were not reviewed
    and the review covers only the commits.
-5. The count per level: `Kritično: <n> | Visoko: <n> | Srednje: <n>`.
-6. The findings, critical first, then high, then medium, each in exactly this shape:
+6. The count per level: `Kritično: <n> | Visoko: <n> | Srednje: <n>`.
+7. The findings, critical first, then high, then medium, each in exactly this shape:
 
    ```
    [KRITIČNO] Autorizacija: svako može da vidi tuđi novčanik
@@ -297,9 +313,9 @@ plain text in the console, top to bottom:
    not mean the code is secure, only that nothing was found in the areas below. Never
    write that the code is secure, safe or clean, in any wording, with or without
    findings.
-7. The seven areas, one line each, in the order of section 4:
+8. The seven areas, one line each, in the order of section 4:
    `<oblast>: proverena` or `<oblast>: izmena je ne dira`.
-8. The comparison with the student's answer: where they would have looked, what of it
+9. The comparison with the student's answer: where they would have looked, what of it
    matches the findings, and what they missed and why it was worth looking at. For
    "ne znam", say where you would have looked first in this change and why. A few
    sentences.
