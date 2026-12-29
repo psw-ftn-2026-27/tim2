@@ -169,6 +169,7 @@ internal sealed class TourReadRepository : ITourReadRepository
                 isPurchased,
                 isOwnTour,
                 null,
+                null,
                 null))
             .FirstOrDefaultAsync();
     }

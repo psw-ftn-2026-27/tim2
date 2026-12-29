@@ -5,6 +5,7 @@ using Exploration.Domain.TourSessions;
 using Exploration.Domain.Tours;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
+using Shared.Domain;
 using Shared.Tests;
 using Xunit;
 
@@ -24,9 +25,11 @@ public class TourSessionHistoryQueryTests : BaseIntegrationTest
         var ownSessions = TourSessionSeed.All.Where(session => session.TouristId == touristId).ToList();
         var client = Factory.CreateClientFor(touristId, "explorer");
 
-        var sessions = await client.GetFromJsonAsync<List<TourSessionSummaryDto>>("/api/exploration/tour-sessions/mine", JsonOptions);
+        var page = await client.GetFromJsonAsync<PageResult<TourSessionSummaryDto>>("/api/exploration/tour-sessions/mine?pageSize=100", JsonOptions);
 
-        sessions!.Select(session => session.Id).Should().BeEquivalentTo(ownSessions.Select(session => session.Id));
+        var sessions = page!.Items;
+        page.TotalCount.Should().Be(ownSessions.Count);
+        sessions.Select(session => session.Id).Should().BeEquivalentTo(ownSessions.Select(session => session.Id));
         sessions.Should().BeInDescendingOrder(session => session.StartedAt);
         foreach (var seeded in ownSessions)
         {
@@ -37,6 +40,29 @@ public class TourSessionHistoryQueryTests : BaseIntegrationTest
             session.DurationSeconds.Should().BeApproximately(ExpectedDurationSeconds(seeded), SecondsTolerance);
             session.CompletedPercentage.Should().BeApproximately(seeded.CompletedKeyPoints.Count * 100.0 / tour.KeyPoints.Count, 0.000001);
         }
+    }
+
+    [Fact]
+    public async Task Details_of_the_latest_recently_abandoned_session_of_a_tour_offer_resuming_it()
+    {
+        var latest = TourSessionSeed.BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions;
+        var client = Factory.CreateClientFor(latest.TouristId, "explorer");
+
+        var details = await client.GetFromJsonAsync<TourSessionDetailsDto>($"/api/exploration/tour-sessions/{latest.Id}", JsonOptions);
+
+        details!.TourId.Should().Be(latest.TourId);
+        details.CanResume.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Details_of_an_abandoned_session_that_is_not_the_latest_of_its_tour_do_not_offer_resuming_it()
+    {
+        var older = TourSessionSeed.BuyersOlderAbandonedSkadarlija;
+        var client = Factory.CreateClientFor(older.TouristId, "explorer");
+
+        var details = await client.GetFromJsonAsync<TourSessionDetailsDto>($"/api/exploration/tour-sessions/{older.Id}", JsonOptions);
+
+        details!.CanResume.Should().BeFalse();
     }
 
     [Fact]
@@ -136,16 +162,28 @@ public class TourSessionHistoryQueryTests : BaseIntegrationTest
         }
     }
 
-    // A session lasts until it was completed, abandoned or last active, whichever it has.
+    // Only the active periods count: the finished ones add up, and an active session adds the current one
+    // until its last activity.
     private static double ExpectedDurationSeconds(TourSession session)
     {
-        var end = session.CompletedAt ?? session.AbandonedAt ?? session.LastActivityAt ?? session.StartedAt;
-        return (Stored(end) - Stored(session.StartedAt)).TotalSeconds;
+        var accumulated = Stored(session.AccumulatedActiveDuration);
+        if (session.Status != TourSessionStatus.Active)
+        {
+            return accumulated.TotalSeconds;
+        }
+
+        var lastActivity = session.LastActivityAt ?? session.ActiveSince;
+        return (accumulated + (Stored(lastActivity) - Stored(session.ActiveSince))).TotalSeconds;
     }
 
     // The database keeps a time to the microsecond and drops the rest, so a seeded time is compared as stored.
     private static DateTime Stored(DateTime time)
     {
         return new DateTime(time.Ticks - time.Ticks % TimeSpan.TicksPerMicrosecond, time.Kind);
+    }
+
+    private static TimeSpan Stored(TimeSpan duration)
+    {
+        return TimeSpan.FromTicks(duration.Ticks - duration.Ticks % TimeSpan.TicksPerMicrosecond);
     }
 }

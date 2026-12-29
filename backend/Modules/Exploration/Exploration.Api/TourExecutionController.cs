@@ -26,6 +26,14 @@ public sealed class TourExecutionController : ControllerBase
         return NoContent();
     }
 
+    // The id is the id of the session, not of the tour, because the tourist chooses which session to resume.
+    [HttpPost("sessions/{id:guid}/resume")]
+    public async Task<ActionResult> Resume(Guid id)
+    {
+        await _executionService.ResumeAsync(User.GetUserId(), id);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/abandon")]
     public async Task<ActionResult> Abandon(Guid id)
     {

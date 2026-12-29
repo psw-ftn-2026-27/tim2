@@ -1,7 +1,9 @@
 using Exploration.Application.TourReviews;
+using Exploration.Application.TourSessions;
 using Exploration.Application.Tours;
 using Exploration.Domain.Locations;
 using Exploration.Domain.TourLocationSearchRecords;
+using Exploration.Domain.TourSessions;
 using Exploration.Domain.Tours;
 using Payment.Contracts;
 using Shared.Domain;
@@ -15,13 +17,15 @@ public sealed class TourBrowsingQueries
 
     private readonly ITourReadRepository _tourReadRepository;
     private readonly ITourReviewReadRepository _reviewReadRepository;
+    private readonly ITourSessionReadRepository _sessionReadRepository;
     private readonly IPaymentApi _paymentApi;
 
     public TourBrowsingQueries(ITourReadRepository tourReadRepository, ITourReviewReadRepository reviewReadRepository,
-        IPaymentApi paymentApi)
+        ITourSessionReadRepository sessionReadRepository, IPaymentApi paymentApi)
     {
         _tourReadRepository = tourReadRepository;
         _reviewReadRepository = reviewReadRepository;
+        _sessionReadRepository = sessionReadRepository;
         _paymentApi = paymentApi;
     }
 
@@ -65,6 +69,7 @@ public sealed class TourBrowsingQueries
         return _tourReadRepository.GetFeaturedAsync(FeaturedTourCount);
     }
 
+    // Only a buyer can have a session of the tour, so only a buyer is asked about a session to resume.
     public async Task<TourDetailsDto> GetTourDetailsAsync(Guid tourId, Guid userId)
     {
         var (isPurchased, isOwnTour) = await EnsureCanOpenAsync(tourId, userId);
@@ -73,6 +78,14 @@ public sealed class TourBrowsingQueries
         if (details is null)
         {
             throw new NotFoundException($"Tour {tourId} does not exist.");
+        }
+        if (isPurchased)
+        {
+            details = details with
+            {
+                ResumableSessionId = await _sessionReadRepository.GetResumableSessionIdAsync(
+                    userId, tourId, DateTime.UtcNow - TourSession.ResumeWindow)
+            };
         }
 
         var discounts = await GetDiscountsAsync([new ProductPrice(details.Id, details.Price)]);

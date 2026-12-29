@@ -34,6 +34,13 @@ internal sealed class TourSessionRepository : ITourSessionRepository
             .FirstOrDefaultAsync();
     }
 
+    // Another tourist's session is not found, the same as a session that does not exist.
+    public Task<TourSession?> GetOfTouristAsync(Guid touristId, Guid sessionId)
+    {
+        return _dbContext.TourSessions.FirstOrDefaultAsync(session =>
+            session.Id == sessionId && session.TouristId == touristId);
+    }
+
     public void Add(TourSession session)
     {
         _dbContext.TourSessions.Add(session);

@@ -2,6 +2,7 @@ using Exploration.Application.TourSessionHistory;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shared.Api;
+using Shared.Domain;
 
 namespace Exploration.Api;
 
@@ -18,9 +19,11 @@ public sealed class TourSessionHistoryController : ControllerBase
     }
 
     [HttpGet("mine")]
-    public async Task<ActionResult<List<TourSessionSummaryDto>>> GetMine()
+    public async Task<ActionResult<PageResult<TourSessionSummaryDto>>> GetMine(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
     {
-        return await _historyQueries.GetMySessionsAsync(User.GetUserId());
+        return await _historyQueries.GetMySessionsAsync(User.GetUserId(), page, pageSize);
     }
 
     [HttpGet("{id:guid}")]

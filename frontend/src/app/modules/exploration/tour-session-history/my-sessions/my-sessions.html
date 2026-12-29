@@ -22,7 +22,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (session of sessions.value() ?? []; track session.id) {
+          @for (session of sessions.value()?.items ?? []; track session.id) {
             <tr>
               <td>
                 <a [routerLink]="['/exploration/my-sessions', session.id]">{{ session.tourName }}</a>
@@ -43,6 +43,16 @@
           }
         </tbody>
       </table>
+
+      <div class="paging">
+        <button class="button" type="button" [disabled]="isFirstPage()" (click)="previousPage()">
+          Previous
+        </button>
+        <span>Page {{ page() }}</span>
+        <button class="button" type="button" [disabled]="isLastPage()" (click)="nextPage()">
+          Next
+        </button>
+      </div>
     }
   } @else {
     <app-login-required />

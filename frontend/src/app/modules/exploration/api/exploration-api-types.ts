@@ -193,6 +193,7 @@ export interface TourDetailsDto {
   isOwnTour: boolean;
   discountPercent: number | null;
   discountedPrice: number | null;
+  resumableSessionId: string | null;
 }
 
 export type TourSessionStatus = 'Active' | 'Completed' | 'Abandoned';
@@ -274,6 +275,7 @@ export interface RecordedPositionDto {
 
 export interface TourSessionDetailsDto {
   id: string;
+  tourId: string;
   tourName: string;
   status: TourSessionStatus;
   startedAt: string;
@@ -282,6 +284,7 @@ export interface TourSessionDetailsDto {
   traveledMeters: number;
   keyPoints: TourSessionKeyPointDto[];
   recordedPositions: RecordedPositionDto[];
+  canResume: boolean;
 }
 
 export type SurveyStatus = 'Draft' | 'Published' | 'Closed';

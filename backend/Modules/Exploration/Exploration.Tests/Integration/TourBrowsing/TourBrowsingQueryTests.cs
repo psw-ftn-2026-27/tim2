@@ -5,6 +5,7 @@ using Exploration.Application.TourBrowsing;
 using Exploration.Application.TourReviews;
 using Exploration.Application.Tours;
 using Exploration.Domain.TourReviews;
+using Exploration.Domain.TourSessions;
 using Exploration.Domain.Tours;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
@@ -544,6 +545,29 @@ public class TourBrowsingQueryTests : BaseIntegrationTest
         json.RootElement.GetProperty("keyPoints").EnumerateArray().Should().HaveCount(tour.KeyPoints.Count).And.AllSatisfy(keyPoint =>
             keyPoint.EnumerateObject().Select(field => field.Name).Should().NotContain("secret"));
         secrets.Should().AllSatisfy(secret => body.Should().NotContain(secret));
+    }
+
+    [Fact]
+    public async Task Tour_details_offer_resuming_only_the_latest_recently_abandoned_session_of_the_tour()
+    {
+        var latest = TourSessionSeed.BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions;
+        var client = Factory.CreateClientFor(latest.TouristId, "explorer");
+
+        var details = await client.GetFromJsonAsync<TourDetailsDto>($"/api/exploration/tours/{latest.TourId}", JsonOptions);
+
+        details!.ResumableSessionId.Should().Be(latest.Id);
+    }
+
+    [Fact]
+    public async Task Tour_details_do_not_offer_resuming_while_the_tourist_has_another_active_tour()
+    {
+        var abandoned = TourSessionSeed.FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached;
+        var client = Factory.CreateClientFor(abandoned.TouristId, "explorer");
+
+        var details = await client.GetFromJsonAsync<TourDetailsDto>($"/api/exploration/tours/{abandoned.TourId}", JsonOptions);
+
+        TourSessionSeed.All.Should().Contain(session => session.TouristId == abandoned.TouristId && session.Status == TourSessionStatus.Active);
+        details!.ResumableSessionId.Should().BeNull();
     }
 
     [Fact]

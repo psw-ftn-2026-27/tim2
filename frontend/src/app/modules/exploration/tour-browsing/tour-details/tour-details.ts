@@ -160,6 +160,8 @@ export class TourDetails {
   protected readonly uploadedUrl = signal<string | null>(null);
 
   // Starting a tour that is already active resumes it, so the same click leads to the same page.
+  // "Start new tour" runs the same command: the new session becomes the latest one, so the
+  // abandoned session can no longer be resumed.
   protected async start(): Promise<void> {
     this.startError.set(null);
     try {
@@ -167,6 +169,18 @@ export class TourDetails {
       await this.router.navigate(['/exploration/tours', this.id(), 'run']);
     } catch (failure) {
       this.startError.set(serverMessage(failure, 'Could not start the tour.'));
+    }
+  }
+
+  // The resume command checks the rules again, so a refusal shows its message where a refused
+  // start shows its own.
+  protected async resume(sessionId: string): Promise<void> {
+    this.startError.set(null);
+    try {
+      await this.tourBrowsing.resumeTour(sessionId);
+      await this.router.navigate(['/exploration/tours', this.id(), 'run']);
+    } catch (failure) {
+      this.startError.set(serverMessage(failure, 'Could not resume the tour.'));
     }
   }
 
