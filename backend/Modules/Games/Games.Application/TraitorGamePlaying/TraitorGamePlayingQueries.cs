@@ -8,7 +8,7 @@ using Shared.Domain.Exceptions;
 
 namespace Games.Application.TraitorGamePlaying;
 
-// The queries show the offer and the game as stored; an ended offer is closed only by a command.
+// The queries show the offer and the game as stored; an ended offer, task phase or voting is closed only by a command.
 public sealed class TraitorGamePlayingQueries
 {
     private readonly ITraitorGameReadRepository _gameReadRepository;
@@ -39,7 +39,7 @@ public sealed class TraitorGamePlayingQueries
         }
 
         var names = await GetNamesAsync(offer.Players);
-        var acceptedPlayers = AcceptedNames(offer.Players, names);
+        var acceptedPlayers = AcceptedPlayers(offer.Players, names).Select(player => player.Name).ToList();
         return new TraitorOfferDto(
             offer.GameId,
             offer.Status,
@@ -64,9 +64,32 @@ public sealed class TraitorGamePlayingQueries
         var position = await _positionsApi.GetPositionAsync(playerId);
         var playerLocation = position is null ? null : new Location(position.Latitude, position.Longitude);
         var tasks = game.Tasks.Select(task => task with { MetersToRange = MetersToRange(playerLocation, task.Location) }).ToList();
-        // Whether the task phase lasts is the game's own rule, so the game answers it.
-        var isInTaskPhase = (await _gameRepository.GetByIdAsync(gameId))!.IsInTaskPhase(DateTime.UtcNow);
-        return new TraitorGameDto(game.GameId, game.IsTraitor, tasks, AcceptedNames(game.Players, names), game.TasksEndAt, isInTaskPhase);
+        // Whether the task phase lasts and when the voting ends are the game's own rules, so the game answers them.
+        // The phase and the votes come from the same loaded game, so they always agree.
+        var storedGame = (await _gameRepository.GetByIdAsync(gameId))!;
+        return new TraitorGameDto(
+            game.GameId,
+            game.IsTraitor,
+            tasks,
+            AcceptedPlayers(game.Players, names),
+            game.TasksEndAt,
+            storedGame.IsInTaskPhase(DateTime.UtcNow),
+            storedGame.Status,
+            VotingFor(storedGame, playerId));
+    }
+
+    private static TraitorVotingDto? VotingFor(TraitorGame game, Guid playerId)
+    {
+        if (game.Status != TraitorGameStatus.Voting)
+        {
+            return null;
+        }
+
+        return new TraitorVotingDto(
+            game.VotingEndsAt()!.Value,
+            game.Players.Count(player => player.Vote is not null),
+            game.Players.Count(player => player.Response == TraitorGameResponse.Accepted),
+            game.Players.Single(player => player.PlayerId == playerId).Vote?.VotedForPlayerId);
     }
 
     // How much closer the player must come to the quiz of a task, rounded up so that 0 means within its range.
@@ -94,12 +117,13 @@ public sealed class TraitorGamePlayingQueries
         return TraitorPlayerNames.FromEmails(emails);
     }
 
-    private static List<string> AcceptedNames(List<TraitorGamePlayerDto> players, Dictionary<Guid, string> names)
+    // Ordered by name, so the order says nothing about the roles.
+    private static List<TraitorPlayerDto> AcceptedPlayers(List<TraitorGamePlayerDto> players, Dictionary<Guid, string> names)
     {
         return players
             .Where(player => player.Response == TraitorGameResponse.Accepted)
-            .Select(player => names[player.PlayerId])
-            .Order()
+            .Select(player => new TraitorPlayerDto(player.PlayerId, names[player.PlayerId]))
+            .OrderBy(player => player.Name)
             .ToList();
     }
 }
