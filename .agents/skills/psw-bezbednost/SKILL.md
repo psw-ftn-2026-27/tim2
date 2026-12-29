@@ -139,7 +139,11 @@ they are unchanged.
    - Exception: reading something that is actually published for everyone, such as a
      published tour or a blog post, needs no owner check, so it is no finding. The
      exception covers only reading what is published: a tour in preparation, and every
-     change or deletion, still require the owner check.
+     change or deletion, still require the owner check. Paid content is not public
+     either: in a published tour, a key point without `IsVisibleBeforePurchase` is shown
+     only to its buyer and its author (`TourReadRepository` in
+     `backend/Modules/Exploration/Exploration.Infrastructure/Persistence/Tours/`), so a
+     read that returns it without that check is a finding.
    - On the client, a hidden button or `app-login-required` is convenience, not a check;
      only the server decides.
 2. **Validacija unosa.** Input that is not validated, an upload that bypasses the shared

@@ -8,6 +8,8 @@ Agentu može da se veruje kao pomoći pri pregledu, ali ne zamenjuje recenzenta.
 
 Proba je mala, pa ne znamo koliko propusta ne primeti, naročito kod validacije unosa i WebSocket-a. Zato „nema primedbi“ ne znači da je kod bezbedan, a svaku primedbu treba da proveri čovek.
 
+Dupli povraćaj ipak nije samostalan nalaz agenta. Taj slučaj već pominju veština (oblast 5, „two refunds“), `backend/AGENTS.md` (odeljak o tokenu konkurentnosti, „two refunds of one purchase pay out twice“) i odgovor na pitanje veštine za PR #109, pa je agent potvrdio poznat rizik, a nije ga sam otkrio.
+
 | Krug | Korisne | Lažna upozorenja | Nerešene |
 |---|---|---|---|
 | 1. krug | 3 | 0 | 0 |
@@ -54,6 +56,8 @@ Odgovor na pitanje veštine: „Proverila bih da li u docker-compose.yml i .env.
 |---|---|---|---|---|---|
 | 153-1 | Osetljivi podaci, visoko: JWT završava u logu nginx-a | `frontend/nginx.conf:30` | korisna | Token ide u adresi (`frontend/src/app/core/notifications/notification-connection.ts:39`, `accessTokenFactory`), nginx podrazumevano upisuje ceo red zahteva, a `location /hubs/` nema `access_log off`. Potvrđeno čitanjem koda, ne na pokrenutoj aplikaciji. | Ostala, ista oblast, nivo i ispravka; izveštaj sam navodi da je utvrđeno čitanjem koda. |
 
+Primedba 153-1 još nije ispravljena na `development`: `location /hubs/` u `frontend/nginx.conf` i dalje nema `access_log off`. Ispravka ide posebno, van ove probe.
+
 ## Dorada uputstava
 
 | Izmena | Razlog |
@@ -64,13 +68,17 @@ Odgovor na pitanje veštine: „Proverila bih da li u docker-compose.yml i .env.
 | Izveštaj piše „commit-uje“, „commit-ovan“, a ne „komituje“ (deo 6). | Zapažanje iz ranijih pokretanja veštine. |
 | „Provera:“ za tajni podatak kaže da red sadrži ključ, a ne praznu vrednost, i ne tvrdi da je ključ stvaran (oblast 3). | Zapažanje iz ranijih pokretanja veštine. |
 
+Posle 2. kruga izuzetak za javne stvari (oblast 1) je preciziran: ni sadržaj koji se plaća nije javan, pa ključna tačka objavljene ture bez `IsVisibleBeforePurchase` i dalje traži proveru. Razlog je revizija PR-a #176 (Dunja). Proba posle toga nije ponovljena, pa ova izmena nije isprobana ni u jednom krugu.
+
 ## Nerešene primedbe
 
 Nema. Nijedna primedba nije tražila pitanje autoru PR-a.
 
 ## Preostali problemi
 
-Nema. U drugom krugu nijedna korisna primedba nije nestala i nije se pojavilo nijedno novo lažno upozorenje.
+U drugom krugu nijedna korisna primedba nije nestala i nije se pojavilo nijedno novo lažno upozorenje. Ostaje jedan problem koji dorada nije rešavala:
+
+- U 1. krugu izveštaji za PR #157 i PR #109 obraćaju se studentu u ženskom rodu („si počela“, „si postavila“, „si navela“, „si sama prepoznala“), iako veština traži da izveštaj bude bez gramatičkog roda. U 2. krugu toga nema, ali uputstva u tom delu nisu menjana, pa nije potvrđeno da se neće ponoviti.
 
 Dodatno, veština je posle dorade pokrenuta i na lokalnoj probnoj grani `proba/bezbednost-kriticno` (izmišljen ključ za mejl i endpoint za tuđi novčanik), sa odgovorom „Ne znam.“. Izveštaj je pokazao izmene 2, 4 i 5 iz dorade. Ranije upozorenje o necommit-ovanim izmenama na toj grani se nije ponovilo kada je `git status` pokrenut u njenom radnom direktorijumu, pa je verovatno bilo posledica načina testiranja, a ne veštine.
 
@@ -220,4 +228,38 @@ JWT i WebSocket: proverena
 Konfiguracija: proverena
 
 Tvoj odgovor je usmeren na tajne podatke u `docker-compose.yml` i `.env.example`, i to je dobro prvo mesto kod izmene koja dodaje konfiguraciju za pokretanje. Tu nisam našao primedbu. `DB_PASSWORD` i `JWT_KEY` se čitaju samo iz `.env`, uz `:?`, pa bez njih compose neće ni da krene, a nema podrazumevane vrednosti. U `.env.example` su ta dva polja prazna. Razvojni ključ iz `appsettings.Development.json` u kontejneru menja `Jwt__Key` iz `.env`. Promaklo je kuda ide token kad nginx prosleđuje `/hubs`. Vredelo je pogledati jer izmena uvodi novi sloj (nginx) kroz koji svaki zahtev prolazi i koji ima svoj log. Zato je dobro pitanje „šta ovaj sloj zapisuje i gde?“, a ne samo „šta je zapisano u fajlovima“.
+```
+
+#### Probna grana `proba/bezbednost-kriticno`
+
+Lokalna probna grana sa izmišljenim ključem za mejl i endpoint-om za tuđi novčanik, pokrenuta posle dorade (`d7bd53f`), sa odgovorom „Ne znam.“.
+
+```text
+PR JE BLOKIRAN
+PR ne sme da se spoji dok se kritične primedbe ne isprave, a recenzent na GitHub-u predaje pregled kao „Request changes“.
+Poređenje je sa `development`; granu napravljenu na drugoj grani pregledaj sa brojem njenog PR-a.
+
+Kritično: 2 | Visoko: 0 | Srednje: 0
+
+[KRITIČNO] Autorizacija: svaki prijavljeni istraživač može da vidi stanje tuđeg novčanika
+Mesto: backend/Modules/Payment/Payment.Api/WalletViewingController.cs:27
+Zašto: nova akcija `GetBalanceForUser` uzima `userId` iz rute i prosleđuje ga u `WalletViewingQueries.GetBalanceAsync`, koja učitava novčanik po tom ID-ju bez ikakve provere. Jedini uslov je uloga `explorer` na kontroleru, a nju ima svaki obični korisnik, pa svako može da pročita stanje bilo kog drugog korisnika ako zna ili pogodi njegov ID.
+Ispravka: ukloni ovu akciju. Postojeća `GetBalance` već vraća stanje prijavljenog korisnika, sa ID-jem iz tokena (`User.GetUserId()`). Ako nekoj drugoj ulozi zaista treba tuđe stanje, to je posebna odluka sa sopstvenim `[Authorize(Roles = ...)]`, ne ruta otvorena svim istraživačima.
+Provera: prijavi se kao istraživač A i pošalji `GET /api/payment/wallet/users/<ID korisnika B>/balance`. Odgovor je stanje novčanika korisnika B.
+
+[KRITIČNO] Tajni podaci: ključ za mail servis je commit-ovan u konfiguraciju
+Mesto: backend/Host.Api/appsettings.Development.json:12
+Zašto: u commit-ovanoj datoteci `Mail:ApiKey` sadrži ključ umesto prazne vrednosti. Izuzetak za ovu datoteku važi samo za lozinku baze i razvojni JWT ključ. Svako ko može da čita repozitorijum dobija ovaj ključ i može da šalje poštu u ime aplikacije ili da troši njen nalog kod mail servisa.
+Ispravka: zameni ključ novim (rotiraj ga), jer brisanje linije ne uklanja ključ iz git istorije. Novi ključ učitaj iz konfiguracije koja se ne commit-uje. U commit-ovanoj datoteci ostaje samo prazna vrednost, kao u `appsettings.json`.
+Provera: otvori liniju 12 te datoteke i vidi da `ApiKey` sadrži ključ, a ne praznu vrednost.
+
+Autorizacija: proverena
+Validacija unosa: izmena je ne dira
+Tajni podaci: proverena
+Osetljivi podaci: proverena
+Novac i EC: proverena
+JWT i WebSocket: izmena je ne dira
+Konfiguracija: proverena
+
+Odgovor je bio „ne znam“, i to je u redu. Ja bih prvo pogledao novi endpoint, zato što mu je `userId` u ruti. Kad ID korisnika dolazi iz zahteva, a ne iz tokena, prvo se pitaš da li klijent tako bira čije podatke čita. Odmah posle toga gledao bih izmenu u `appsettings.Development.json`. Svaki novi odeljak u commit-ovanoj konfiguraciji vredi otvoriti, jer se vrednost iz nje više ne može izbrisati iz istorije, može se samo zameniti novom.
 ```
