@@ -350,3 +350,51 @@ export interface TourReviewStatisticsDto {
   totalCount: number;
   ratingCounts: TourRatingCountDto[];
 }
+
+export interface DifficultyCountDto {
+  difficulty: TourDifficulty;
+  searchCount: number;
+}
+
+export interface TagCountDto {
+  tag: string;
+  searchCount: number;
+}
+
+export interface PriceRangeCountDto {
+  minPrice: number | null;
+  maxPrice: number | null;
+  searchCount: number;
+}
+
+export interface SearchZoneDto {
+  row: number;
+  column: number;
+  southLatitude: number;
+  northLatitude: number;
+  westLongitude: number;
+  eastLongitude: number;
+  searchCount: number;
+  averageResultCount: number;
+}
+
+export interface LocationSearchAnalyticsDto {
+  searchCount: number;
+  averageResultCount: number | null;
+  mostCommonDifficulties: DifficultyCountDto[];
+  mostCommonTags: TagCountDto[];
+  mostCommonPriceRanges: PriceRangeCountDto[];
+  highlightedZones: SearchZoneDto[];
+}
+
+export interface WeeklySearchCountDto {
+  weekStart: string;
+  searchCount: number;
+}
+
+export interface ZoneDetailsDto {
+  searchCount: number;
+  mostCommonDifficulties: DifficultyCountDto[];
+  mostCommonTags: TagCountDto[];
+  weeks: WeeklySearchCountDto[];
+}

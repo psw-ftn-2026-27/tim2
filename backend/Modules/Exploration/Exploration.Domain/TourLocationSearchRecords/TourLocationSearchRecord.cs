@@ -28,7 +28,7 @@ public sealed class TourLocationSearchRecord : AggregateRoot
 
     public TourLocationSearchRecord(SearchArea area, string? name, List<TourDifficulty>? difficulties,
         List<string>? tags, List<TransportMode>? transportModes, int? minPrice, int? maxPrice,
-        double? minLengthKm, double? maxLengthKm, int resultCount)
+        double? minLengthKm, double? maxLengthKm, int resultCount, DateTime searchedAt)
         : base(Guid.NewGuid())
     {
         if (resultCount < 0)
@@ -46,6 +46,6 @@ public sealed class TourLocationSearchRecord : AggregateRoot
         MinLengthKm = minLengthKm;
         MaxLengthKm = maxLengthKm;
         ResultCount = resultCount;
-        SearchedAt = DateTime.UtcNow;
+        SearchedAt = searchedAt;
     }
 }
