@@ -1,3 +1,28 @@
+// The card fills its grid row, so the buttons of neighbouring cards line up at the bottom.
+.club {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100%;
+}
+
+.club h3,
+.club p {
+  margin: 0;
+}
+
+// The buttons share the width of the card.
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.actions .row .button {
+  flex: 1;
+}
+
 .images {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
