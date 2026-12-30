@@ -3,6 +3,8 @@ import { TourKeyPoints } from './key-point-authoring/tour-key-points/tour-key-po
 import { CreateSurvey } from './survey-management/create-survey/create-survey';
 import { AnswerSurvey } from './survey-answering/answer-survey/answer-survey';
 import { PublishedSurveys } from './survey-answering/published-surveys/published-surveys';
+import { CreateRegion } from './preferred-region-management/create-region/create-region';
+import { MyRegions } from './preferred-region-management/my-regions/my-regions';
 import { MySurveys } from './survey-management/my-surveys/my-surveys';
 import { SurveyResults } from './survey-management/survey-results/survey-results';
 import { CreateTour } from './tour-authoring/create-tour/create-tour';
@@ -28,6 +30,8 @@ export const explorationRoutes: Routes = [
   { path: 'preferences', component: Preferences },
   { path: 'map-search', component: MapSearch },
   { path: 'search-analytics', component: LocationSearchAnalytics },
+  { path: 'regions/mine', component: MyRegions },
+  { path: 'regions/create', component: CreateRegion },
   { path: 'surveys/mine', component: MySurveys },
   { path: 'surveys/create', component: CreateSurvey },
   { path: 'surveys/published', component: PublishedSurveys },

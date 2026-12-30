@@ -1,0 +1,62 @@
+<div class="card stack form-page form-page--lg">
+  <h1>Create region</h1>
+
+  @if (auth.isLoggedIn()) {
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <form class="stack" (submit)="submit($event)">
+      <div class="field">
+        <span>Centre, click on the map to choose it</span>
+        <app-map
+          [pickLocation]="true"
+          [selectedLocation]="selectedCentre()"
+          [circle]="circle()"
+          (locationPicked)="pickCentre($event)"
+        />
+        @if (selectedCentre(); as centre) {
+          <p class="meta">
+            Picked: {{ centre.latitude.toFixed(5) }}, {{ centre.longitude.toFixed(5) }}
+          </p>
+        }
+        @for (message of form.latitude().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" type="text" [formField]="form.name" />
+        @if (form.name().touched()) {
+          @for (message of form.name().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="radius">Radius (km)</label>
+        <input id="radius" type="number" step="any" [formField]="form.radiusKm" />
+        @if (form.radiusKm().touched()) {
+          @for (message of form.radiusKm().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="row">
+        <button
+          class="button button--primary"
+          type="submit"
+          [disabled]="!form().valid() || pending()"
+        >
+          Save
+        </button>
+        <a class="button" routerLink="/exploration/regions/mine">Cancel</a>
+      </div>
+    </form>
+  } @else {
+    <app-login-required />
+  }
+</div>

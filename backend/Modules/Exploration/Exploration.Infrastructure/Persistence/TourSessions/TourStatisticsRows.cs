@@ -17,6 +17,6 @@ internal sealed record TourStatisticsSessionRow(
     TimeSpan AccumulatedActiveDuration,
     List<TourStatisticsCompletionRow> Completions);
 
-internal sealed record TourStatisticsCompletionRow(Guid KeyPointId, DateTime CompletedAt);
+internal sealed record TourStatisticsCompletionRow(Guid KeyPointId, DateTime CompletedAt, TimeSpan? ActiveDurationAtCompletion);
 
 internal sealed record TourStatisticsReviewRow(int Rating, DateTime CreatedAt);

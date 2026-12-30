@@ -5,5 +5,5 @@ namespace Games.Application.TraitorGames;
 public interface ITraitorGameReadRepository
 {
     Task<TraitorOfferStateDto?> GetLatestOfferAsync(Guid challengeId, Guid playerId);
-    Task<TraitorGameStateDto?> GetGameAsync(Guid gameId, Guid playerId);
+    Task<List<TraitorTaskQuizDto>> GetTaskQuizzesAsync(List<Guid> quizIds);
 }

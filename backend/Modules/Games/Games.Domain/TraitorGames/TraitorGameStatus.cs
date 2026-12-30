@@ -4,5 +4,7 @@ public enum TraitorGameStatus
 {
     Offered,
     InProgress,
+    Voting,
+    Finished,
     Failed
 }

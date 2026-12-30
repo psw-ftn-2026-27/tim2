@@ -31,14 +31,19 @@
               <td>{{ registration.clubName }}</td>
               <td>{{ formatDate(registration.registeredAt) }}</td>
               <td>
-                <span class="badge" [class.badge--muted]="registration.state !== 'Active'">
+                <span
+                  class="badge"
+                  [class.badge--muted]="registration.state === 'Withdrawn' || registration.state === 'Archived'"
+                >
                   {{ registration.state }}
                 </span>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="4" class="meta">You have not registered any club yet.</td>
+              <td colspan="4" class="meta">
+                There are no registrations that you made or were chosen for.
+              </td>
             </tr>
           }
         </tbody>

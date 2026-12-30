@@ -18,7 +18,13 @@ internal static class TourSessionConfiguration
         builder.OwnsOne(session => session.StartPosition);
         builder.Navigation(session => session.StartPosition).IsRequired();
 
-        builder.OwnsMany(session => session.CompletedKeyPoints, completions => completions.ToJson());
+        // Npgsql writes a TimeSpan inside JSON in a form it cannot read back (such as "00:02:00."), so the
+        // duration kept at a key point is stored as its number of ticks.
+        builder.OwnsMany(session => session.CompletedKeyPoints, completions =>
+        {
+            completions.ToJson();
+            completions.Property(completion => completion.ActiveDurationAtCompletion).HasConversion<long?>();
+        });
 
         builder.OwnsMany(session => session.RecordedPositions, positions =>
         {

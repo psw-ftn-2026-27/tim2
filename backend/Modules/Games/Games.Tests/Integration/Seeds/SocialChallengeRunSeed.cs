@@ -16,6 +16,10 @@ internal static class SocialChallengeRunSeed
     public static readonly SocialChallengeRun SynagogueEveningSolvedForOfferAwaitingThirdExplorer;
     public static readonly SocialChallengeRun SynagogueEveningSolvedForOfferAwaitingExplorer;
     public static readonly SocialChallengeRun SynagogueEveningSolvedForGameInProgress;
+    public static readonly SocialChallengeRun SynagogueEveningSolvedForGameWithEndedTaskPhase;
+    public static readonly SocialChallengeRun SynagogueEveningSolvedForGameInVoting;
+    public static readonly SocialChallengeRun SynagogueEveningSolvedForGameInVotingWithTwoVotesMissing;
+    public static readonly SocialChallengeRun SynagogueEveningSolvedForFinishedGame;
     public static readonly SocialChallengeRun LibraryGatheringSolvedForFailedOffer;
     public static readonly SocialChallengeRun LibraryGatheringSolvedYesterdayForEndedOffer;
 
@@ -137,6 +141,60 @@ internal static class SocialChallengeRunSeed
             SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.RequiredParticipants,
             DateTime.UtcNow.AddMinutes(-18));
 
+        // EighthExplorer plays the games of the next four runs, but is left out of the runs on purpose: the runs would
+        // give them XP and complete a goal of the full player in the personal goal tests.
+        SynagogueEveningSolvedForGameWithEndedTaskPhase = new(
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
+            WellKnownUsers.SecondExplorer,
+            DateTime.UtcNow.AddMinutes(-32),
+            DateTime.UtcNow.AddMinutes(60));
+        SynagogueEveningSolvedForGameWithEndedTaskPhase.Join(WellKnownUsers.SixthExplorer, DateTime.UtcNow.AddMinutes(-31));
+        SynagogueEveningSolvedForGameWithEndedTaskPhase.Join(WellKnownUsers.SeventhExplorer, DateTime.UtcNow.AddMinutes(-31));
+        SynagogueEveningSolvedForGameWithEndedTaskPhase.Join(WellKnownUsers.ThirdExplorer, DateTime.UtcNow.AddMinutes(-31));
+        SynagogueEveningSolvedForGameWithEndedTaskPhase.Solve(
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Xp,
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.RequiredParticipants,
+            DateTime.UtcNow.AddMinutes(-30));
+
+        SynagogueEveningSolvedForGameInVoting = new(
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
+            WellKnownUsers.SecondExplorer,
+            DateTime.UtcNow.AddMinutes(-32),
+            DateTime.UtcNow.AddMinutes(60));
+        SynagogueEveningSolvedForGameInVoting.Join(WellKnownUsers.SixthExplorer, DateTime.UtcNow.AddMinutes(-31));
+        SynagogueEveningSolvedForGameInVoting.Join(WellKnownUsers.SeventhExplorer, DateTime.UtcNow.AddMinutes(-31));
+        SynagogueEveningSolvedForGameInVoting.Join(WellKnownUsers.ThirdExplorer, DateTime.UtcNow.AddMinutes(-31));
+        SynagogueEveningSolvedForGameInVoting.Solve(
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Xp,
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.RequiredParticipants,
+            DateTime.UtcNow.AddMinutes(-30));
+
+        SynagogueEveningSolvedForGameInVotingWithTwoVotesMissing = new(
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
+            WellKnownUsers.SecondExplorer,
+            DateTime.UtcNow.AddMinutes(-32),
+            DateTime.UtcNow.AddMinutes(60));
+        SynagogueEveningSolvedForGameInVotingWithTwoVotesMissing.Join(WellKnownUsers.SixthExplorer, DateTime.UtcNow.AddMinutes(-31));
+        SynagogueEveningSolvedForGameInVotingWithTwoVotesMissing.Join(WellKnownUsers.SeventhExplorer, DateTime.UtcNow.AddMinutes(-31));
+        SynagogueEveningSolvedForGameInVotingWithTwoVotesMissing.Join(WellKnownUsers.ThirdExplorer, DateTime.UtcNow.AddMinutes(-31));
+        SynagogueEveningSolvedForGameInVotingWithTwoVotesMissing.Solve(
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Xp,
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.RequiredParticipants,
+            DateTime.UtcNow.AddMinutes(-30));
+
+        SynagogueEveningSolvedForFinishedGame = new(
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
+            WellKnownUsers.SecondExplorer,
+            DateTime.UtcNow.AddMinutes(-62),
+            DateTime.UtcNow.AddMinutes(30));
+        SynagogueEveningSolvedForFinishedGame.Join(WellKnownUsers.SixthExplorer, DateTime.UtcNow.AddMinutes(-61));
+        SynagogueEveningSolvedForFinishedGame.Join(WellKnownUsers.SeventhExplorer, DateTime.UtcNow.AddMinutes(-61));
+        SynagogueEveningSolvedForFinishedGame.Join(WellKnownUsers.ThirdExplorer, DateTime.UtcNow.AddMinutes(-61));
+        SynagogueEveningSolvedForFinishedGame.Solve(
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Xp,
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.RequiredParticipants,
+            DateTime.UtcNow.AddMinutes(-60));
+
         LibraryGatheringSolvedForFailedOffer = new(
             SocialChallengeSeed.PublishedLibraryGatheringOffersTraitor.Id,
             WellKnownUsers.ThirdExplorer,
@@ -170,6 +228,7 @@ internal static class SocialChallengeRunSeed
         CathedralMeetupEndedYesterdayButStillActive, PromenadeWalkWithEnoughPlayersAwaitingCheck, RiverbankSolvedWithFortyXp, RiverbankActiveRunOfAnotherPlayer,
         MarketVisitSolvedWithXpHistoryPlayer, RiverbankSolvedWithoutXpHistoryPlayer, SynagogueMeetupWithFourPlayersAwaitingCheck,
         QuayMeetupWithFourPlayersAwaitingCheck, SynagogueEveningSolvedForOfferAwaitingThirdExplorer, SynagogueEveningSolvedForOfferAwaitingExplorer,
-        SynagogueEveningSolvedForGameInProgress, LibraryGatheringSolvedForFailedOffer, LibraryGatheringSolvedYesterdayForEndedOffer
+        SynagogueEveningSolvedForGameInProgress, SynagogueEveningSolvedForGameWithEndedTaskPhase, SynagogueEveningSolvedForGameInVoting,
+        SynagogueEveningSolvedForGameInVotingWithTwoVotesMissing, SynagogueEveningSolvedForFinishedGame, LibraryGatheringSolvedForFailedOffer, LibraryGatheringSolvedYesterdayForEndedOffer
     ];
 }

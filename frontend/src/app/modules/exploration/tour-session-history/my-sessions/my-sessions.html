@@ -6,6 +6,17 @@
   </header>
 
   @if (auth.isLoggedIn()) {
+    <section class="card stack">
+      <h2>My statistics</h2>
+      @if (statistics.isLoading()) {
+        <p>Loading your statistics...</p>
+      } @else if (statistics.error()) {
+        <p class="error">Could not load your statistics.</p>
+      } @else if (statistics.value(); as current) {
+        <app-session-statistics [statistics]="current" />
+      }
+    </section>
+
     @if (sessions.isLoading()) {
       <p>Loading your tour sessions...</p>
     } @else if (sessions.error()) {

@@ -272,6 +272,15 @@ export interface TourSessionSummaryDto {
   completedPercentage: number;
 }
 
+export interface TourSessionStatisticsDto {
+  completedCount: number;
+  abandonedCount: number;
+  completionPercentage: number;
+  traveledKilometers: number;
+  averageCompletionSeconds: number | null;
+  favoriteTags: string[];
+}
+
 export type TourSessionKeyPointState = 'Reached' | 'Missed' | 'NotReached';
 
 export interface TourSessionKeyPointDto {
@@ -454,4 +463,26 @@ export interface ZoneDetailsDto {
   mostCommonDifficulties: DifficultyCountDto[];
   mostCommonTags: TagCountDto[];
   weeks: WeeklySearchCountDto[];
+}
+
+export interface PreferredRegionDto {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+}
+
+export interface PreferredRegionDataDto {
+  name: string;
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+}
+
+export interface TourInRegionDto {
+  id: string;
+  name: string;
+  firstKeyPointLatitude: number | null;
+  firstKeyPointLongitude: number | null;
 }

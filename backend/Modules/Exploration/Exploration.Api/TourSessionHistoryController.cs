@@ -26,6 +26,12 @@ public sealed class TourSessionHistoryController : ControllerBase
         return await _historyQueries.GetMySessionsAsync(User.GetUserId(), page, pageSize);
     }
 
+    [HttpGet("mine/statistics")]
+    public async Task<ActionResult<TourSessionStatisticsDto>> GetMyStatistics()
+    {
+        return await _historyQueries.GetMyStatisticsAsync(User.GetUserId());
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<TourSessionDetailsDto>> GetDetails(Guid id)
     {
