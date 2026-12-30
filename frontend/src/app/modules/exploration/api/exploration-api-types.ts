@@ -448,3 +448,25 @@ export interface ZoneDetailsDto {
   mostCommonTags: TagCountDto[];
   weeks: WeeklySearchCountDto[];
 }
+
+export interface PreferredRegionDto {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+}
+
+export interface PreferredRegionDataDto {
+  name: string;
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+}
+
+export interface TourInRegionDto {
+  id: string;
+  name: string;
+  firstKeyPointLatitude: number | null;
+  firstKeyPointLongitude: number | null;
+}

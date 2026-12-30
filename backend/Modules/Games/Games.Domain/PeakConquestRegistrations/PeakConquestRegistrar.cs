@@ -6,11 +6,12 @@ namespace Games.Domain.PeakConquestRegistrations;
 // The rules of a registration that need the conquest, the club and its registrations together.
 public sealed class PeakConquestRegistrar
 {
+    // currentRegistration is the active or completed registration of the club for this conquest, or null when it has none.
     public PeakConquestRegistration Register(
         PeakConquest conquest,
         ClubRoster roster,
         ClubBadges badges,
-        PeakConquestRegistration? activeRegistration,
+        PeakConquestRegistration? currentRegistration,
         IReadOnlyList<Guid> participantIds,
         DateTime now)
     {
@@ -18,7 +19,11 @@ public sealed class PeakConquestRegistrar
         {
             throw new DomainException("A club can register only for a published peak conquest.");
         }
-        if (activeRegistration is not null)
+        if (currentRegistration?.Status == PeakConquestRegistrationStatus.Completed)
+        {
+            throw new DomainException("This club has already completed this peak conquest.");
+        }
+        if (currentRegistration is not null)
         {
             throw new DomainException("This club is already registered for this peak conquest.");
         }
