@@ -2,6 +2,7 @@ using Games.Application.Locations;
 using Games.Application.PeakConquestBrowsing;
 using Games.Application.PeakConquestManagement;
 using Games.Application.PeakConquests;
+using Games.Domain.PeakConquestRegistrations;
 using Games.Domain.PeakConquests;
 using Games.Domain.TimeWindows;
 using Microsoft.EntityFrameworkCore;
@@ -77,25 +78,77 @@ internal sealed class PeakConquestReadRepository : IPeakConquestReadRepository
         return row is null ? null : ToDto(row);
     }
 
-    public async Task<PageResult<PublishedPeakConquestSummaryDto>> GetPublishedAsync(int page, int pageSize)
+    public async Task<PageResult<StoredPublishedPeakConquestSummaryDto>> GetPublishedAsync(
+        int page, int pageSize, PeakConquestOrder order, Guid? clubId, List<PeakConquestDifficulty>? availableDifficulties)
     {
-        var conquests = _dbContext.PeakConquests
-            .Where(conquest => conquest.Status == PeakConquestStatus.Published)
-            .OrderBy(conquest => conquest.Name)
-            .ThenBy(conquest => conquest.Id);
+        var conquests = _dbContext.PeakConquests.Where(conquest => conquest.Status == PeakConquestStatus.Published);
+        if (availableDifficulties is not null)
+        {
+            conquests = WhereAvailable(conquests, clubId, availableDifficulties);
+        }
 
+        var completedRegistrations = CompletedRegistrations();
+        var clubRegistrations = ActiveOrCompletedRegistrations(clubId);
         var totalCount = await conquests.CountAsync();
-        var items = await conquests
+        var items = await Sort(conquests, order)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(conquest => new PublishedPeakConquestSummaryDto(
+            .Select(conquest => new StoredPublishedPeakConquestSummaryDto(
                 conquest.Id,
                 conquest.Name,
                 conquest.Difficulty,
-                conquest.Challenges.Count))
+                conquest.Challenges.Count,
+                completedRegistrations.Count(registration => registration.ConquestId == conquest.Id),
+                clubRegistrations
+                    .Where(registration => registration.ConquestId == conquest.Id)
+                    .Select(registration => (PeakConquestRegistrationStatus?)registration.Status)
+                    .FirstOrDefault()))
             .ToListAsync();
 
-        return new PageResult<PublishedPeakConquestSummaryDto>(items, totalCount);
+        return new PageResult<StoredPublishedPeakConquestSummaryDto>(items, totalCount);
+    }
+
+    // Keeps the conquests whose state is Available. The same rule as PeakConquestBrowsingQueries.ToState, so change them
+    // together. It is here too, because the filter has to run before the rows are counted and split into pages.
+    private IQueryable<PeakConquest> WhereAvailable(
+        IQueryable<PeakConquest> conquests, Guid? clubId, List<PeakConquestDifficulty> availableDifficulties)
+    {
+        var clubRegistrations = ActiveOrCompletedRegistrations(clubId);
+        return conquests.Where(conquest =>
+            availableDifficulties.Contains(conquest.Difficulty)
+            && !clubRegistrations.Any(registration => registration.ConquestId == conquest.Id));
+    }
+
+    private IQueryable<PeakConquest> Sort(IQueryable<PeakConquest> conquests, PeakConquestOrder order)
+    {
+        var completedRegistrations = CompletedRegistrations();
+        var sorted = order switch
+        {
+            PeakConquestOrder.MostSolved => conquests
+                .OrderByDescending(conquest => completedRegistrations.Count(registration => registration.ConquestId == conquest.Id))
+                .ThenBy(conquest => conquest.Name),
+            PeakConquestOrder.LeastSolved => conquests
+                .OrderBy(conquest => completedRegistrations.Count(registration => registration.ConquestId == conquest.Id))
+                .ThenBy(conquest => conquest.Name),
+            _ => conquests.OrderBy(conquest => conquest.Name)
+        };
+        return sorted.ThenBy(conquest => conquest.Id);
+    }
+
+    // The unique index allows a club one completed registration for a conquest, so counting them counts the clubs.
+    private IQueryable<PeakConquestRegistration> CompletedRegistrations()
+    {
+        return _dbContext.PeakConquestRegistrations
+            .Where(registration => registration.Status == PeakConquestRegistrationStatus.Completed);
+    }
+
+    // The same index allows a club only one of these for a conquest.
+    private IQueryable<PeakConquestRegistration> ActiveOrCompletedRegistrations(Guid? clubId)
+    {
+        return _dbContext.PeakConquestRegistrations
+            .Where(registration => registration.ClubId == clubId
+                && (registration.Status == PeakConquestRegistrationStatus.Active
+                    || registration.Status == PeakConquestRegistrationStatus.Completed));
     }
 
     public async Task<StoredPublishedPeakConquestDto?> GetPublishedByIdAsync(Guid id)

@@ -6,8 +6,9 @@ using Social.Tests.Integration.Seeds;
 
 namespace Games.Tests.Integration.Seeds;
 
-// Every registration is of the photographers' club, which SecondExplorer owns, except the last two. Their club does not
-// exist in module Social, as if it had been deleted, so nobody sees them.
+// Every registration is of the photographers' club, which SecondExplorer owns, except those named after the sailors' club,
+// which ThirdExplorer owns, and after another or a deleted club. The clubs of these last two do not exist in module Social,
+// as if they had been deleted, so nobody sees them.
 internal static class PeakConquestRegistrationSeed
 {
     private static readonly DateTime RegisteredAt = new(2026, 12, 10, 10, 0, 0, DateTimeKind.Utc);
@@ -37,6 +38,10 @@ internal static class PeakConquestRegistrationSeed
     public static readonly PeakConquestRegistration PhotographersAwaitingCheck;
     public static readonly PeakConquestRegistration OtherClubAwaitingCheck;
     public static readonly PeakConquestRegistration DeletedClubWithChallengeSolvedInNovember;
+    public static readonly PeakConquestRegistration SailorsCompletedPublished;
+    public static readonly PeakConquestRegistration SailorsCompletedRetired;
+    public static readonly PeakConquestRegistration PhotographersCompletedRetired;
+    public static readonly PeakConquestRegistration SailorsCompletedArchived;
 
     static PeakConquestRegistrationSeed()
     {
@@ -110,12 +115,84 @@ internal static class PeakConquestRegistrationSeed
         solver.Join(solvedInNovember, DeletedClubWithChallengeSolvedInNovember, solvedInNovember.Challenges[0].Id, deletedClub, WellKnownUsers.FourthExplorer, startLocation, solvedAt);
         solver.Join(solvedInNovember, DeletedClubWithChallengeSolvedInNovember, solvedInNovember.Challenges[0].Id, deletedClub, WellKnownUsers.SeventhExplorer, startLocation, solvedAt);
         solver.Check(solvedInNovember, DeletedClubWithChallengeSolvedInNovember, solvedInNovember.Challenges[0].Id, deletedClub, [], WellKnownUsers.FourthExplorer, startLocation, solvedAt);
+
+        // The conquests completed below have the same time windows. The first challenge is solved at 9:30 in Belgrade, the
+        // second at 11:30 and the third at 13:30.
+        var sailors = new ClubRoster(SocialReseed.SailorsClubId, WellKnownUsers.ThirdExplorer, [WellKnownUsers.ThirdExplorer, WellKnownUsers.SecondExplorer]);
+        var firstSolvedAt = new DateTime(2026, 12, 12, 8, 30, 0, DateTimeKind.Utc);
+
+        var publishedCompleted = PeakConquestSeed.PublishedCompletedBySailors;
+        SailorsCompletedPublished = new(
+            publishedCompleted.Id,
+            SocialReseed.SailorsClubId,
+            [WellKnownUsers.ThirdExplorer, WellKnownUsers.SecondExplorer],
+            RegisteredAt);
+        solver.Join(publishedCompleted, SailorsCompletedPublished, publishedCompleted.Challenges[0].Id, sailors, WellKnownUsers.ThirdExplorer, publishedCompleted.Challenges[0].Content.Location!, firstSolvedAt);
+        solver.Join(publishedCompleted, SailorsCompletedPublished, publishedCompleted.Challenges[0].Id, sailors, WellKnownUsers.SecondExplorer, publishedCompleted.Challenges[0].Content.Location!, firstSolvedAt);
+        solver.Check(publishedCompleted, SailorsCompletedPublished, publishedCompleted.Challenges[0].Id, sailors, [], WellKnownUsers.ThirdExplorer, publishedCompleted.Challenges[0].Content.Location!, firstSolvedAt);
+        solver.Join(publishedCompleted, SailorsCompletedPublished, publishedCompleted.Challenges[1].Id, sailors, WellKnownUsers.ThirdExplorer, publishedCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddHours(2));
+        solver.Join(publishedCompleted, SailorsCompletedPublished, publishedCompleted.Challenges[1].Id, sailors, WellKnownUsers.SecondExplorer, publishedCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddHours(2));
+        solver.Check(publishedCompleted, SailorsCompletedPublished, publishedCompleted.Challenges[1].Id, sailors, [], WellKnownUsers.ThirdExplorer, publishedCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddHours(2));
+        solver.Join(publishedCompleted, SailorsCompletedPublished, publishedCompleted.Challenges[2].Id, sailors, WellKnownUsers.ThirdExplorer, publishedCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddHours(4));
+        solver.Join(publishedCompleted, SailorsCompletedPublished, publishedCompleted.Challenges[2].Id, sailors, WellKnownUsers.SecondExplorer, publishedCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddHours(4));
+        solver.Check(publishedCompleted, SailorsCompletedPublished, publishedCompleted.Challenges[2].Id, sailors, [], WellKnownUsers.ThirdExplorer, publishedCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddHours(4));
+
+        var retiredCompleted = PeakConquestSeed.RetiredCompletedBySailorsAndPhotographers;
+        SailorsCompletedRetired = new(
+            retiredCompleted.Id,
+            SocialReseed.SailorsClubId,
+            [WellKnownUsers.ThirdExplorer, WellKnownUsers.SecondExplorer],
+            RegisteredAt.AddDays(1));
+        solver.Join(retiredCompleted, SailorsCompletedRetired, retiredCompleted.Challenges[0].Id, sailors, WellKnownUsers.ThirdExplorer, retiredCompleted.Challenges[0].Content.Location!, firstSolvedAt.AddDays(1));
+        solver.Join(retiredCompleted, SailorsCompletedRetired, retiredCompleted.Challenges[0].Id, sailors, WellKnownUsers.SecondExplorer, retiredCompleted.Challenges[0].Content.Location!, firstSolvedAt.AddDays(1));
+        solver.Check(retiredCompleted, SailorsCompletedRetired, retiredCompleted.Challenges[0].Id, sailors, [], WellKnownUsers.ThirdExplorer, retiredCompleted.Challenges[0].Content.Location!, firstSolvedAt.AddDays(1));
+        solver.Join(retiredCompleted, SailorsCompletedRetired, retiredCompleted.Challenges[1].Id, sailors, WellKnownUsers.ThirdExplorer, retiredCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddDays(1).AddHours(2));
+        solver.Join(retiredCompleted, SailorsCompletedRetired, retiredCompleted.Challenges[1].Id, sailors, WellKnownUsers.SecondExplorer, retiredCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddDays(1).AddHours(2));
+        solver.Check(retiredCompleted, SailorsCompletedRetired, retiredCompleted.Challenges[1].Id, sailors, [], WellKnownUsers.ThirdExplorer, retiredCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddDays(1).AddHours(2));
+        solver.Join(retiredCompleted, SailorsCompletedRetired, retiredCompleted.Challenges[2].Id, sailors, WellKnownUsers.ThirdExplorer, retiredCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddDays(1).AddHours(4));
+        solver.Join(retiredCompleted, SailorsCompletedRetired, retiredCompleted.Challenges[2].Id, sailors, WellKnownUsers.SecondExplorer, retiredCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddDays(1).AddHours(4));
+        solver.Check(retiredCompleted, SailorsCompletedRetired, retiredCompleted.Challenges[2].Id, sailors, [], WellKnownUsers.ThirdExplorer, retiredCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddDays(1).AddHours(4));
+
+        // SecondExplorer already got the XP of these challenges with the sailors.
+        PhotographersCompletedRetired = new(
+            retiredCompleted.Id,
+            SocialReseed.PhotographersClubId,
+            [WellKnownUsers.SecondExplorer, WellKnownUsers.Explorer],
+            RegisteredAt.AddDays(2));
+        solver.Join(retiredCompleted, PhotographersCompletedRetired, retiredCompleted.Challenges[0].Id, photographers, WellKnownUsers.SecondExplorer, retiredCompleted.Challenges[0].Content.Location!, firstSolvedAt.AddDays(2));
+        solver.Join(retiredCompleted, PhotographersCompletedRetired, retiredCompleted.Challenges[0].Id, photographers, WellKnownUsers.Explorer, retiredCompleted.Challenges[0].Content.Location!, firstSolvedAt.AddDays(2));
+        solver.Check(retiredCompleted, PhotographersCompletedRetired, retiredCompleted.Challenges[0].Id, photographers, [WellKnownUsers.SecondExplorer, WellKnownUsers.ThirdExplorer], WellKnownUsers.SecondExplorer, retiredCompleted.Challenges[0].Content.Location!, firstSolvedAt.AddDays(2));
+        solver.Join(retiredCompleted, PhotographersCompletedRetired, retiredCompleted.Challenges[1].Id, photographers, WellKnownUsers.SecondExplorer, retiredCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddDays(2).AddHours(2));
+        solver.Join(retiredCompleted, PhotographersCompletedRetired, retiredCompleted.Challenges[1].Id, photographers, WellKnownUsers.Explorer, retiredCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddDays(2).AddHours(2));
+        solver.Check(retiredCompleted, PhotographersCompletedRetired, retiredCompleted.Challenges[1].Id, photographers, [WellKnownUsers.SecondExplorer, WellKnownUsers.ThirdExplorer], WellKnownUsers.SecondExplorer, retiredCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddDays(2).AddHours(2));
+        solver.Join(retiredCompleted, PhotographersCompletedRetired, retiredCompleted.Challenges[2].Id, photographers, WellKnownUsers.SecondExplorer, retiredCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddDays(2).AddHours(4));
+        solver.Join(retiredCompleted, PhotographersCompletedRetired, retiredCompleted.Challenges[2].Id, photographers, WellKnownUsers.Explorer, retiredCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddDays(2).AddHours(4));
+        solver.Check(retiredCompleted, PhotographersCompletedRetired, retiredCompleted.Challenges[2].Id, photographers, [WellKnownUsers.SecondExplorer, WellKnownUsers.ThirdExplorer], WellKnownUsers.SecondExplorer, retiredCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddDays(2).AddHours(4));
+
+        // Archived only after the club completed it, because nobody can solve the challenges of an archived conquest.
+        var archivedCompleted = PeakConquestSeed.ArchivedCompletedBySailors;
+        SailorsCompletedArchived = new(
+            archivedCompleted.Id,
+            SocialReseed.SailorsClubId,
+            [WellKnownUsers.ThirdExplorer, WellKnownUsers.SecondExplorer],
+            RegisteredAt.AddDays(3));
+        solver.Join(archivedCompleted, SailorsCompletedArchived, archivedCompleted.Challenges[0].Id, sailors, WellKnownUsers.ThirdExplorer, archivedCompleted.Challenges[0].Content.Location!, firstSolvedAt.AddDays(3));
+        solver.Join(archivedCompleted, SailorsCompletedArchived, archivedCompleted.Challenges[0].Id, sailors, WellKnownUsers.SecondExplorer, archivedCompleted.Challenges[0].Content.Location!, firstSolvedAt.AddDays(3));
+        solver.Check(archivedCompleted, SailorsCompletedArchived, archivedCompleted.Challenges[0].Id, sailors, [], WellKnownUsers.ThirdExplorer, archivedCompleted.Challenges[0].Content.Location!, firstSolvedAt.AddDays(3));
+        solver.Join(archivedCompleted, SailorsCompletedArchived, archivedCompleted.Challenges[1].Id, sailors, WellKnownUsers.ThirdExplorer, archivedCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddDays(3).AddHours(2));
+        solver.Join(archivedCompleted, SailorsCompletedArchived, archivedCompleted.Challenges[1].Id, sailors, WellKnownUsers.SecondExplorer, archivedCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddDays(3).AddHours(2));
+        solver.Check(archivedCompleted, SailorsCompletedArchived, archivedCompleted.Challenges[1].Id, sailors, [], WellKnownUsers.ThirdExplorer, archivedCompleted.Challenges[1].Content.Location!, firstSolvedAt.AddDays(3).AddHours(2));
+        solver.Join(archivedCompleted, SailorsCompletedArchived, archivedCompleted.Challenges[2].Id, sailors, WellKnownUsers.ThirdExplorer, archivedCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddDays(3).AddHours(4));
+        solver.Join(archivedCompleted, SailorsCompletedArchived, archivedCompleted.Challenges[2].Id, sailors, WellKnownUsers.SecondExplorer, archivedCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddDays(3).AddHours(4));
+        solver.Check(archivedCompleted, SailorsCompletedArchived, archivedCompleted.Challenges[2].Id, sailors, [], WellKnownUsers.ThirdExplorer, archivedCompleted.Challenges[2].Content.Location!, firstSolvedAt.AddDays(3).AddHours(4));
+        archivedCompleted.Archive();
     }
 
     public static PeakConquestRegistration[] All =>
     [
         PhotographersForPublished, PhotographersForRetiredWithOneFormerMember, PhotographersForArchived, WithdrawnPhotographersWithOneFormerMember,
         WithdrawnPhotographersWithoutOwner, PhotographersOnSecondChallenge, PhotographersAwaitingCheck, OtherClubAwaitingCheck,
-        DeletedClubWithChallengeSolvedInNovember
+        DeletedClubWithChallengeSolvedInNovember, SailorsCompletedPublished, SailorsCompletedRetired, PhotographersCompletedRetired,
+        SailorsCompletedArchived
     ];
 }

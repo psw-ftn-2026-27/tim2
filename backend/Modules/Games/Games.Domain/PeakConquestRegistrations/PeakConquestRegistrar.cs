@@ -43,7 +43,7 @@ public sealed class PeakConquestRegistrar
 
     private static void EnsureHasBadges(PeakConquest conquest, ClubBadges badges)
     {
-        var missing = conquest.MissingBadges(badges);
+        var missing = badges.MissingFor(conquest.Difficulty);
         if (missing is not null)
         {
             var difficulty = missing.Difficulty.ToString().ToLowerInvariant();
