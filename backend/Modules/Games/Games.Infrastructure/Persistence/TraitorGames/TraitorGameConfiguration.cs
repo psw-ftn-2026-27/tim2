@@ -29,7 +29,7 @@ internal static class TraitorGameConfiguration
         builder.Navigation(game => game.Players).AutoInclude();
 
         // PostgreSQL's xmin changes with every update of the row. As a concurrency token it makes the second of two
-        // requests that both answer, start or close the game fail when it saves.
+        // requests that both answer, vote, start or close the game fail when it saves.
         builder.Property<uint>("xmin").IsRowVersion();
     }
 
@@ -48,6 +48,9 @@ internal static class TraitorGameConfiguration
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Navigation(player => player.Tasks).AutoInclude();
+
+        // Empty until the player votes, so its column is nullable.
+        builder.OwnsOne(player => player.Vote);
     }
 
     private static void ConfigureTraitorTask(EntityTypeBuilder<TraitorTask> builder)

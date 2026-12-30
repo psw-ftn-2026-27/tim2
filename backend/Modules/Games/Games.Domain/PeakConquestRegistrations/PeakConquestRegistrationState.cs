@@ -5,5 +5,6 @@ public enum PeakConquestRegistrationState
 {
     Active,
     Withdrawn,
-    Archived
+    Archived,
+    Completed
 }

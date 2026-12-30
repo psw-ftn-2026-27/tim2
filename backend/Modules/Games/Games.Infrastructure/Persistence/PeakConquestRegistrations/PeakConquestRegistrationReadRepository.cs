@@ -1,5 +1,5 @@
-using Games.Application.ClubRegistration;
 using Games.Application.PeakConquestRegistrations;
+using Games.Application.RegistrationViewing;
 using Games.Domain.PeakConquestRegistrations;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
@@ -15,9 +15,12 @@ internal sealed class PeakConquestRegistrationReadRepository : IPeakConquestRegi
         _dbContext = dbContext;
     }
 
-    public async Task<PageResult<StoredRegistrationDto>> GetByClubsAsync(List<Guid> clubIds, int page, int pageSize)
+    public async Task<PageResult<StoredRegistrationDto>> GetVisibleToAsync(
+        Guid userId, List<Guid> clubIds, List<Guid> ownedClubIds, int page, int pageSize)
     {
-        var registrations = _dbContext.PeakConquestRegistrations.Where(registration => clubIds.Contains(registration.ClubId));
+        var registrations = _dbContext.PeakConquestRegistrations.Where(registration =>
+            clubIds.Contains(registration.ClubId)
+            && (ownedClubIds.Contains(registration.ClubId) || registration.ParticipantIds.Contains(userId)));
 
         var totalCount = await registrations.CountAsync();
         var pageOfRegistrations = registrations
@@ -33,6 +36,16 @@ internal sealed class PeakConquestRegistrationReadRepository : IPeakConquestRegi
     public Task<StoredRegistrationDto?> GetByIdAsync(Guid id)
     {
         return ProjectToDtos(_dbContext.PeakConquestRegistrations.Where(registration => registration.Id == id)).FirstOrDefaultAsync();
+    }
+
+    public Task<List<Guid>> GetAwardedChallengeIdsAsync(Guid userId, Guid conquestId)
+    {
+        return _dbContext.PeakConquestRegistrations
+            .Where(registration => registration.ConquestId == conquestId)
+            .SelectMany(registration => registration.Attempts)
+            .Where(attempt => attempt.Participants.Any(participant => participant.PlayerId == userId && participant.EarnedXp != null))
+            .Select(attempt => attempt.ChallengeId)
+            .ToListAsync();
     }
 
     // Sorted here once more, because a join does not have to keep the order of the page.

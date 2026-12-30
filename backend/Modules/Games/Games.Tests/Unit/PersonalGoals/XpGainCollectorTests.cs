@@ -2,8 +2,11 @@ using FluentAssertions;
 using Games.Domain.HiddenPoints;
 using Games.Domain.LocationChallengeAttempts;
 using Games.Domain.Locations;
+using Games.Domain.PeakConquestRegistrations;
+using Games.Domain.PeakConquests;
 using Games.Domain.PersonalGoals;
 using Games.Domain.QuizAttempts;
+using Games.Domain.SocialChallengeContents;
 using Games.Domain.SocialChallengeRuns;
 using Games.Domain.TreasureHuntAttempts;
 using Games.Domain.TreasureHunts;
@@ -71,7 +74,7 @@ public class XpGainCollectorTests
         var run = CreateSolvedRun(PlayerId, StartedAt.AddHours(4));
         var treasureHuntAttempt = CreateCompletedTreasureHuntAttempt(StartedAt.AddHours(5));
 
-        var gains = _collector.Collect(PlayerId, [quizAttempt], [firstRound, secondRound], [run], [treasureHuntAttempt]);
+        var gains = _collector.Collect(PlayerId, [quizAttempt], [firstRound, secondRound], [run], [], [treasureHuntAttempt]);
 
         gains.Should().BeEquivalentTo(new List<XpGain>
         {
@@ -83,6 +86,38 @@ public class XpGainCollectorTests
         });
     }
 
+    // The player and a teammate solve the first challenge of a conquest; awardedPlayerIds already had its XP.
+    private static PeakConquestRegistration CreateRegistrationWithSolvedChallenge(int xp, IReadOnlyList<Guid> awardedPlayerIds, DateTime solvedAt)
+    {
+        var conquest = new PeakConquest("Vrhovi Tare", "Uspon u tri etape.", PeakConquestDifficulty.Easy, StartedAt);
+        var content = new SocialChallengeContent("Uspon", new TimeOnly(8, 0), TimeSpan.FromHours(10), 2, 100, xp, "Bravo!", HuntStart);
+        conquest.AddChallenge(content, StartedAt);
+        conquest.AddChallenge(content with { }, StartedAt);
+        conquest.AddChallenge(content with { }, StartedAt);
+        conquest.Publish(StartedAt);
+        var teammateId = Guid.NewGuid();
+        var roster = new ClubRoster(Guid.NewGuid(), PlayerId, [PlayerId, teammateId]);
+        var registration = new PeakConquestRegistration(conquest.Id, roster.ClubId, [PlayerId, teammateId], StartedAt);
+        var solver = new PeakChallengeSolver();
+        var challengeId = conquest.Challenges[0].Id;
+        solver.Join(conquest, registration, challengeId, roster, PlayerId, HuntStart, solvedAt);
+        solver.Join(conquest, registration, challengeId, roster, teammateId, HuntStart, solvedAt);
+        solver.Check(conquest, registration, challengeId, roster, awardedPlayerIds, PlayerId, HuntStart, solvedAt);
+        return registration;
+    }
+
+    [Fact]
+    public void Challenge_solved_in_a_peak_conquest_is_a_gain_only_for_a_player_who_earned_its_xp()
+    {
+        var solvedAt = StartedAt.AddHours(1);
+        var earned = CreateRegistrationWithSolvedChallenge(55, [], solvedAt);
+        var alreadyAwarded = CreateRegistrationWithSolvedChallenge(70, [PlayerId], solvedAt);
+
+        var gains = _collector.Collect(PlayerId, [], [], [], [earned, alreadyAwarded], []);
+
+        gains.Should().Equal(new XpGain(XpSource.SocialChallenge, 55, solvedAt));
+    }
+
     [Fact]
     public void Solutions_with_zero_xp_runs_without_the_player_and_unfinished_treasure_hunts_are_not_gains()
     {
@@ -91,7 +126,7 @@ public class XpGainCollectorTests
         var runWithoutPlayer = CreateSolvedRun(Guid.NewGuid(), StartedAt.AddHours(3));
         var unfinishedTreasureHunt = CreateTreasureHuntAttemptAfterSolvedQuiz();
 
-        var gains = _collector.Collect(PlayerId, [quizWithoutXp], [locationChallengeWithoutXp], [runWithoutPlayer], [unfinishedTreasureHunt]);
+        var gains = _collector.Collect(PlayerId, [quizWithoutXp], [locationChallengeWithoutXp], [runWithoutPlayer], [], [unfinishedTreasureHunt]);
 
         gains.Should().BeEmpty();
     }

@@ -19,7 +19,7 @@ public class TourStartingTests
     private static TourSession CreateAbandonedSession(Guid tourId)
     {
         var session = new TourSession(Tourist, tourId, Position);
-        session.Abandon();
+        session.Abandon(DateTime.UtcNow);
         return session;
     }
 

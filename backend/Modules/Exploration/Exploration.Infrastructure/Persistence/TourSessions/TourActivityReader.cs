@@ -15,7 +15,8 @@ internal static class TourActivityReader
                 session.StartedAt,
                 session.AccumulatedActiveDuration,
                 session.CompletedKeyPoints
-                    .Select(completion => new TourStatisticsCompletionRow(completion.KeyPointId, completion.CompletedAt))
+                    .Select(completion => new TourStatisticsCompletionRow(
+                        completion.KeyPointId, completion.CompletedAt, completion.ActiveDurationAtCompletion))
                     .ToList()))
             .ToListAsync();
     }

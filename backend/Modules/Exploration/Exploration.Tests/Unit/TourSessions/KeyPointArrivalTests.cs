@@ -36,7 +36,7 @@ public class KeyPointArrivalTests
         var session = CreateActiveSession(tour);
         var position = new Location(FirstKeyPointLocation.Latitude + latitudeOffset, FirstKeyPointLocation.Longitude);
 
-        _keyPointArrival.Check(session, tour, position);
+        _keyPointArrival.Check(session, tour, position, DateTime.UtcNow);
 
         var completion = session.CompletedKeyPoints.Should().ContainSingle().Subject;
         completion.KeyPointId.Should().Be(tour.KeyPoints[0].Id);
@@ -50,7 +50,7 @@ public class KeyPointArrivalTests
         var tour = CreateTourWithTwoKeyPoints();
         var session = CreateActiveSession(tour);
 
-        _keyPointArrival.Check(session, tour, SecondKeyPointLocation);
+        _keyPointArrival.Check(session, tour, SecondKeyPointLocation, DateTime.UtcNow);
 
         session.CompletedKeyPoints.Should().BeEmpty();
     }
@@ -62,7 +62,7 @@ public class KeyPointArrivalTests
         var session = CreateActiveSession(tour);
         var position = new Location(FirstKeyPointLocation.Latitude + 0.0006, FirstKeyPointLocation.Longitude);
 
-        _keyPointArrival.Check(session, tour, position);
+        _keyPointArrival.Check(session, tour, position, DateTime.UtcNow);
 
         session.CompletedKeyPoints.Should().BeEmpty();
         session.LastActivityAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
@@ -73,9 +73,9 @@ public class KeyPointArrivalTests
     {
         var tour = CreateTourWithTwoKeyPoints();
         var session = CreateActiveSession(tour);
-        session.CompleteKeyPoint(tour.KeyPoints[0].Id, false);
+        session.CompleteKeyPoint(tour.KeyPoints[0].Id, false, DateTime.UtcNow);
 
-        _keyPointArrival.Check(session, tour, SecondKeyPointLocation);
+        _keyPointArrival.Check(session, tour, SecondKeyPointLocation, DateTime.UtcNow);
 
         session.CompletedKeyPoints.Select(completion => completion.KeyPointId)
             .Should().Equal(tour.KeyPoints[0].Id, tour.KeyPoints[1].Id);

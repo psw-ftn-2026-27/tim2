@@ -1,4 +1,7 @@
+using System.Linq.Expressions;
 using Exploration.Application.TourBrowsing;
+using Exploration.Domain.Locations;
+using Exploration.Domain.Regions;
 using Exploration.Domain.TourLocationSearchRecords;
 using Exploration.Domain.Tours;
 
@@ -18,23 +21,40 @@ internal static class TourSearchFilters
         return ByLength(tours, search);
     }
 
-    // Great-circle distance by the haversine formula, written with Math calls so that it runs in the database.
-    // Math.Min keeps rounding from pushing the arcsine argument above 1 for points on opposite sides of the Earth.
     // Only key points visible before purchase count.
     public static IQueryable<Tour> ByArea(IQueryable<Tour> tours, SearchArea area)
     {
-        var centerLatitude = area.Center.Latitude * RadiansPerDegree;
-        var centerLongitude = area.Center.Longitude * RadiansPerDegree;
-        var centerLatitudeCosine = Math.Cos(centerLatitude);
-        var radiusKm = area.RadiusKm;
+        var isInArea = IsInCircle(area.Center, area.RadiusKm);
 
-        return tours.Where(tour => tour.KeyPoints.Any(keyPoint =>
-            keyPoint.IsVisibleBeforePurchase &&
+        return tours.Where(tour => tour.KeyPoints.AsQueryable()
+            .Where(keyPoint => keyPoint.IsVisibleBeforePurchase)
+            .Any(isInArea));
+    }
+
+    // Only the first key point counts, even when it is hidden before purchase.
+    public static IQueryable<Tour> ByFirstKeyPoint(IQueryable<Tour> tours, RegionArea area)
+    {
+        var isInArea = IsInCircle(area.Center, area.RadiusKm);
+
+        return tours.Where(tour => tour.KeyPoints.AsQueryable()
+            .Where(keyPoint => keyPoint.Order == 1)
+            .Any(isInArea));
+    }
+
+    // Great-circle distance by the haversine formula, written with Math calls so that it runs in the database.
+    // Math.Min keeps rounding from pushing the arcsine argument above 1 for points on opposite sides of the Earth.
+    private static Expression<Func<KeyPoint, bool>> IsInCircle(Location center, double radiusKm)
+    {
+        var centerLatitude = center.Latitude * RadiansPerDegree;
+        var centerLongitude = center.Longitude * RadiansPerDegree;
+        var centerLatitudeCosine = Math.Cos(centerLatitude);
+
+        return keyPoint =>
             2 * EarthRadiusKm * Math.Asin(Math.Min(1, Math.Sqrt(
                 Math.Pow(Math.Sin((keyPoint.Location.Latitude * RadiansPerDegree - centerLatitude) / 2), 2) +
                 centerLatitudeCosine * Math.Cos(keyPoint.Location.Latitude * RadiansPerDegree) *
                 Math.Pow(Math.Sin((keyPoint.Location.Longitude * RadiansPerDegree - centerLongitude) / 2), 2))))
-            <= radiusKm));
+            <= radiusKm;
     }
 
     private static IQueryable<Tour> ByNameAndDifficulty(IQueryable<Tour> tours, TourSearchDto search)

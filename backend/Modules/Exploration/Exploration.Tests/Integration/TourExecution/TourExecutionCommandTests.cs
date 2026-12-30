@@ -240,7 +240,7 @@ public class TourExecutionCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
         var stored = assertContext.TourSessions.Single(session => session.Id == abandoned.Id);
         stored.Status.Should().Be(TourSessionStatus.Active);
-        stored.ActiveSince.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        stored.LastActivityAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
         stored.CompletedKeyPoints.Select(completion => completion.KeyPointId)
             .Should().Equal(abandoned.CompletedKeyPoints.Select(completion => completion.KeyPointId));
         stored.RecordedPositions.Should().HaveCount(abandoned.RecordedPositions.Count + 1);

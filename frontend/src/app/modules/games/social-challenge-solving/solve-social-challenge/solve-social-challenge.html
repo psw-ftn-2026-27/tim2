@@ -101,6 +101,20 @@
                       <p>The game has started.</p>
                       <p><a class="button button--primary" [routerLink]="['/games/play/traitor', traitor.gameId]">Open game</a></p>
                     }
+                    @case ('Voting') {
+                      <p>
+                        <a class="button button--primary" [routerLink]="['/games/play/traitor', traitor.gameId]">
+                          Voting is in progress
+                        </a>
+                      </p>
+                    }
+                    @case ('Finished') {
+                      <p>
+                        <a class="button button--primary" [routerLink]="['/games/play/traitor', traitor.gameId]">
+                          See the outcome
+                        </a>
+                      </p>
+                    }
                     @case ('Failed') {
                       @if (traitor.failureReason === 'NotEnoughQuizzes') {
                         <p>There are no longer enough quizzes nearby. The challenge is solved and your XP stays.</p>

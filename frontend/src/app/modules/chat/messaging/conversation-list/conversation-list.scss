@@ -1,0 +1,45 @@
+.conversations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// Title and time in the first row, the last message and the unread count in the second.
+.conversation {
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  display: grid;
+  gap: var(--space-1) var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: var(--space-3);
+  text-decoration: none;
+}
+
+.conversation:hover,
+.conversation.opened {
+  background: var(--color-bg);
+}
+
+.conversation.opened {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.title {
+  overflow-wrap: anywhere;
+}
+
+.unread .title,
+.unread .last-message {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.last-message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: var(--space-3);
+}

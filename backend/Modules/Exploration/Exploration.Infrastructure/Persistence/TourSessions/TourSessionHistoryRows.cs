@@ -10,8 +10,6 @@ internal sealed record TourSessionHistoryRow(
     string TourName,
     TourSessionStatus Status,
     DateTime StartedAt,
-    DateTime? LastActivityAt,
-    DateTime ActiveSince,
     TimeSpan AccumulatedActiveDuration,
     int ReachedKeyPointCount,
     int KeyPointCount);

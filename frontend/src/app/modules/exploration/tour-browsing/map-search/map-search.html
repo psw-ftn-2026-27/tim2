@@ -113,6 +113,9 @@
           <p class="error">Could not load tours. Log in and try again.</p>
         } @else if ((tours.value()?.items ?? []).length === 0) {
           <p>No tours match the selected criteria</p>
+          <p>
+            <a class="button" routerLink="/exploration/regions/create">Create a preferred region</a>
+          </p>
         } @else {
           @for (tour of tours.value()?.items ?? []; track tour.id) {
             <article class="card stack">

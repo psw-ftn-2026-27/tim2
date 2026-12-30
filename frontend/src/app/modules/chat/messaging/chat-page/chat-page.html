@@ -1,0 +1,137 @@
+<div class="stack">
+  <h1>Messages</h1>
+
+  @if (auth.isLoggedIn()) {
+    <div class="messenger" [class.has-opened]="openedPath() !== null">
+      <aside class="sidebar">
+        <div class="field search">
+          <input
+            type="search"
+            aria-label="Search people"
+            placeholder="Search people"
+            autocomplete="off"
+            [formField]="searchForm.name"
+          />
+        </div>
+
+        <div class="scroll">
+          @if (searchedName() !== '') {
+            @if (foundPeople.error()) {
+              <p class="error note">Could not search people.</p>
+            } @else if (foundPeople.hasValue()) {
+              <ul class="people">
+                @for (person of foundPeople.value(); track person.userId) {
+                  <li>
+                    <a [routerLink]="['/chat/direct', person.userId]" (click)="closeSearch()">
+                      {{ person.email }}
+                    </a>
+                  </li>
+                } @empty {
+                  <li class="meta note">Nobody found.</li>
+                }
+              </ul>
+            } @else {
+              <p class="meta note">Searching...</p>
+            }
+          } @else {
+            @if (conversations.error()) {
+              <p class="error note">Could not load your chats.</p>
+            } @else if (conversations.hasValue()) {
+              <app-conversation-list
+                [conversations]="conversations.value().items"
+                [openedPath]="openedPath()"
+              />
+            } @else {
+              <p class="meta note">Loading your chats...</p>
+            }
+          }
+        </div>
+      </aside>
+
+      <section class="opened-chat" aria-label="Opened chat">
+        @if (openedPath() === null) {
+          <p class="meta placeholder">Choose a chat or search for someone to write to.</p>
+        } @else if (chat.error() || messages.error()) {
+          <p class="error placeholder">Could not load the chat.</p>
+        } @else if (chat.hasValue()) {
+          <header class="chat-header">
+            <a class="back" routerLink="/chat">All chats</a>
+            <h2>{{ chat.value().title }}</h2>
+            @if (kind() === 'club') {
+              <a [routerLink]="['/social/clubs', subjectId()]">View club</a>
+            }
+          </header>
+
+          @if (chat.value().mutedUsers.length > 0) {
+            <div class="muted row">
+              <span class="meta">Muted:</span>
+              @for (user of chat.value().mutedUsers; track user.userId) {
+                <span>{{ user.email }}</span>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="unmute(user.userId)"
+                >
+                  Unmute
+                </button>
+              }
+            </div>
+          }
+
+          @if (hasOlderPage() || page() > 1) {
+            <p class="paging pages">
+              <button
+                class="button"
+                type="button"
+                [disabled]="!hasOlderPage()"
+                (click)="showPage(page() + 1)"
+              >
+                Older
+              </button>
+              <button
+                class="button"
+                type="button"
+                [disabled]="page() === 1"
+                (click)="showPage(page() - 1)"
+              >
+                Newer
+              </button>
+            </p>
+          }
+
+          @if (messages.hasValue()) {
+            <app-message-list
+              [messages]="messages.value().items"
+              [currentUserId]="auth.user()?.id ?? null"
+              [isPrivileged]="chat.value().isPrivileged"
+              [showSenders]="kind() === 'club'"
+              [mutedUserIds]="mutedUserIds()"
+              [pending]="pending()"
+              (deleteMessage)="deleteMessage($event)"
+              (muteUser)="mute($event)"
+            />
+          } @else {
+            <p class="meta placeholder">Loading messages...</p>
+          }
+
+          @if (error()) {
+            <p class="error note">{{ error() }}</p>
+          }
+
+          <!-- The form exists only while a chat is shown, so a text typed for one chat is gone when
+               another opens. -->
+          @if (chat.value().isMuted) {
+            <p class="meta note">You are muted in this chat, so you can only read.</p>
+          } @else {
+            <app-message-form [pending]="pending()" (send)="send($event)" />
+          }
+        } @else {
+          <p class="meta placeholder">Loading chat...</p>
+        }
+      </section>
+    </div>
+  } @else {
+    <app-login-required />
+  }
+</div>

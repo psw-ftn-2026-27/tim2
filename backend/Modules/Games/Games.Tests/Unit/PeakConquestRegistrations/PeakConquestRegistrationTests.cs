@@ -18,7 +18,7 @@ public class PeakConquestRegistrationTests
     private static PeakConquestRegistration CreateWithdrawnRegistration()
     {
         var registration = CreateRegistration();
-        registration.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published);
+        registration.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published, 0);
         return registration;
     }
 
@@ -63,7 +63,7 @@ public class PeakConquestRegistrationTests
     {
         var registration = CreateRegistration();
 
-        registration.Withdraw(conquestStatus, conquestStatus);
+        registration.Withdraw(conquestStatus, conquestStatus, 0);
 
         registration.Status.Should().Be(PeakConquestRegistrationStatus.Withdrawn);
         registration.ParticipantIds.Should().Equal(Owner, Member, FormerMember);
@@ -75,7 +75,7 @@ public class PeakConquestRegistrationTests
     {
         var registration = CreateWithdrawnRegistration();
 
-        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published);
+        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published, 0);
 
         withdrawal.Should().Throw<DomainException>();
         registration.Status.Should().Be(PeakConquestRegistrationStatus.Withdrawn);
@@ -86,7 +86,7 @@ public class PeakConquestRegistrationTests
     {
         var registration = CreateRegistration();
 
-        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Archived, PeakConquestStatus.Archived);
+        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Archived, PeakConquestStatus.Archived, 0);
 
         withdrawal.Should().Throw<DomainException>();
         registration.StateFor(PeakConquestStatus.Archived).Should().Be(PeakConquestRegistrationState.Archived);
@@ -97,7 +97,7 @@ public class PeakConquestRegistrationTests
     {
         var registration = CreateRegistration();
 
-        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Retired, PeakConquestStatus.Published);
+        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Retired, PeakConquestStatus.Published, 0);
 
         withdrawal.Should().Throw<DomainException>();
         registration.Status.Should().Be(PeakConquestRegistrationStatus.Active);
@@ -113,5 +113,50 @@ public class PeakConquestRegistrationTests
 
         current.Should().Equal(Owner, Member);
         registration.ParticipantIds.Should().Equal(Owner, Member, FormerMember);
+    }
+
+    [Fact]
+    public void Owner_who_was_not_chosen_may_see_the_registration()
+    {
+        var registration = new PeakConquestRegistration(Guid.NewGuid(), Guid.NewGuid(), [Member], Now);
+        var roster = new ClubRoster(registration.ClubId, Owner, [Owner, Member]);
+
+        var check = () => registration.EnsureVisibleTo(roster, Owner);
+
+        check.Should().NotThrow();
+    }
+
+    [Fact]
+    public void Participant_who_is_still_a_member_may_see_the_registration()
+    {
+        var registration = CreateRegistration();
+        var roster = new ClubRoster(registration.ClubId, Owner, [Owner, Member]);
+
+        var check = () => registration.EnsureVisibleTo(roster, Member);
+
+        check.Should().NotThrow();
+    }
+
+    [Fact]
+    public void Registration_is_not_found_for_a_member_who_was_not_chosen()
+    {
+        var registration = CreateRegistration();
+        var memberWhoWasNotChosen = Guid.NewGuid();
+        var roster = new ClubRoster(registration.ClubId, Owner, [Owner, Member, memberWhoWasNotChosen]);
+
+        var check = () => registration.EnsureVisibleTo(roster, memberWhoWasNotChosen);
+
+        check.Should().Throw<NotFoundException>();
+    }
+
+    [Fact]
+    public void Registration_is_not_found_for_a_participant_who_left_the_club()
+    {
+        var registration = CreateRegistration();
+        var roster = new ClubRoster(registration.ClubId, Owner, [Owner, Member]);
+
+        var check = () => registration.EnsureVisibleTo(roster, FormerMember);
+
+        check.Should().Throw<NotFoundException>();
     }
 }
