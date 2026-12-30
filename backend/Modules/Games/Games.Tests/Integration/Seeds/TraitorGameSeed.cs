@@ -55,6 +55,7 @@ internal static class TraitorGameSeed
     public static readonly TraitorGame SynagogueEveningOfferAwaitingExplorerAndThirdExplorer;
     public static readonly TraitorGame SynagogueEveningGameInProgressWithSecondExplorer;
     public static readonly TraitorGame SynagogueEveningGameInProgressWithActiveAndPendingLock;
+    public static readonly TraitorGame SynagogueEveningGameInProgressWithActiveLockOnDeletedQuiz;
     public static readonly TraitorGame SynagogueEveningGameWithEndedTaskPhase;
     public static readonly TraitorGame SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer;
     public static readonly TraitorGame SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer;
@@ -148,6 +149,33 @@ internal static class TraitorGameSeed
         SynagogueEveningGameInProgressWithActiveAndPendingLock.LockPoint(
             WellKnownUsers.FourthExplorer, QuizSeed.PublishedFreedomSquare.Id, [WellKnownUsers.FourthExplorer], DateTime.UtcNow.AddMinutes(-10));
         SynagogueEveningGameInProgressWithActiveAndPendingLock.RecordPresence(WellKnownUsers.FourthExplorer, DateTime.UtcNow);
+
+        // Like the game above, it is not the latest offer of any player. The quiz of its only lock, which lasts, no longer
+        // exists.
+        var deletedQuizId = Guid.NewGuid();
+        SynagogueEveningGameInProgressWithActiveLockOnDeletedQuiz = new(
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
+            SocialChallengeRunSeed.SynagogueEveningSolvedForGameInProgress.Id,
+            [WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, WellKnownUsers.SeventhExplorer, WellKnownUsers.EighthExplorer],
+            LongLockSettings,
+            DateTime.UtcNow.AddHours(-3).AddMinutes(-1));
+        SynagogueEveningGameInProgressWithActiveLockOnDeletedQuiz.Accept(WellKnownUsers.SecondExplorer, DateTime.UtcNow.AddHours(-3));
+        SynagogueEveningGameInProgressWithActiveLockOnDeletedQuiz.Accept(WellKnownUsers.SixthExplorer, DateTime.UtcNow.AddHours(-3));
+        SynagogueEveningGameInProgressWithActiveLockOnDeletedQuiz.Accept(WellKnownUsers.SeventhExplorer, DateTime.UtcNow.AddHours(-3));
+        SynagogueEveningGameInProgressWithActiveLockOnDeletedQuiz.Accept(WellKnownUsers.EighthExplorer, DateTime.UtcNow.AddHours(-3));
+        SynagogueEveningGameInProgressWithActiveLockOnDeletedQuiz.Start(
+            [WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, WellKnownUsers.SeventhExplorer, WellKnownUsers.EighthExplorer],
+            WellKnownUsers.SeventhExplorer,
+            [
+                new TraitorTaskPoint(QuizSeed.RetiredSynagogueGarden.Id, [0]),
+                new TraitorTaskPoint(deletedQuizId, [0]),
+                new TraitorTaskPoint(QuizSeed.PublishedFreedomSquare.Id, [1, 0]),
+                new TraitorTaskPoint(QuizSeed.PublishedNameOfMaryChurch.Id, [0])
+            ],
+            DateTime.UtcNow.AddHours(-2).AddMinutes(-50));
+        SynagogueEveningGameInProgressWithActiveLockOnDeletedQuiz.LockPoint(
+            WellKnownUsers.SeventhExplorer, deletedQuizId, [WellKnownUsers.SeventhExplorer], DateTime.UtcNow.AddHours(-2).AddMinutes(-40));
+        SynagogueEveningGameInProgressWithActiveLockOnDeletedQuiz.RecordPresence(WellKnownUsers.SeventhExplorer, DateTime.UtcNow);
 
         // The four games below are over their task phase. Their players are already in the game in progress above, and
         // ThirdExplorer, who accepts an offer in the tests, declined all four, so no seeded offer is blocked.
@@ -381,7 +409,7 @@ internal static class TraitorGameSeed
     public static TraitorGame[] All =>
     [
         SynagogueEveningOfferAwaitingOnlyThirdExplorer, SynagogueEveningOfferAwaitingExplorerAndThirdExplorer, SynagogueEveningGameInProgressWithSecondExplorer,
-        SynagogueEveningGameInProgressWithActiveAndPendingLock,
+        SynagogueEveningGameInProgressWithActiveAndPendingLock, SynagogueEveningGameInProgressWithActiveLockOnDeletedQuiz,
         SynagogueEveningGameWithEndedTaskPhase, SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer,
         SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer, SynagogueEveningGameFinishedWithTeamWinning,
         SynagogueEveningGameInVotingWithTraitorGoneForFiveMinutes, SynagogueEveningGameInVotingThatFifthExplorerLeft,

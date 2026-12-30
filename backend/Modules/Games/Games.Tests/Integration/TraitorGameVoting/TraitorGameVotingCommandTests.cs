@@ -206,6 +206,20 @@ public class TraitorGameVotingCommandTests : BaseIntegrationTest
             .Should().BeNull();
     }
 
+    [Fact]
+    public async Task Check_of_a_game_with_a_lock_on_a_deleted_quiz_passes_and_leaves_the_lock_unrecorded()
+    {
+        var gameId = TraitorGameSeed.SynagogueEveningGameInProgressWithActiveLockOnDeletedQuiz.Id;
+        var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
+
+        var response = await client.PostAsync($"/api/games/traitor-games/{gameId}/voting-checks", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TraitorGames.Single(game => game.Id == gameId).PointLocks
+            .Should().ContainSingle().Which.PlayersInRangeAtStartIds.Should().BeNull();
+    }
+
     // The locks are in their own table; without LastLockStartRecordedAt the late record would replace the first one.
     [Fact]
     public async Task Second_of_two_simultaneous_records_of_the_start_of_a_lock_is_turned_away()

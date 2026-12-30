@@ -198,21 +198,19 @@ public sealed class TraitorGame : AggregateRoot
     // The points whose lock started, but nobody has recorded yet who was in range then.
     public IReadOnlyList<Guid> PointsAwaitingStartRecord(DateTime now)
     {
-        return Status is TraitorGameStatus.InProgress or TraitorGameStatus.Voting
-            ? Locks().AwaitingStartRecord(now).Select(pointLock => pointLock.QuizId).ToList()
-            : [];
+        return LocksAwaitingStartRecord(now).Select(pointLock => pointLock.QuizId).ToList();
     }
 
     // Called only by TraitorPointLocker. The first record stays, so it is safe to repeat.
     public void RecordPlayersAtLockStart(Guid quizId, IReadOnlyList<Guid> playersInRangeIds, DateTime now)
     {
-        if (!PointsAwaitingStartRecord(now).Contains(quizId))
+        var awaiting = LocksAwaitingStartRecord(now).FirstOrDefault(pointLock => pointLock.QuizId == quizId);
+        if (awaiting is null)
         {
             return;
         }
 
-        var index = _pointLocks.FindIndex(pointLock => pointLock.QuizId == quizId && pointLock.IsActive(now));
-        _pointLocks[index] = _pointLocks[index].WithPlayersInRangeAtStart(playersInRangeIds.Where(IsPlaying).ToList());
+        _pointLocks[_pointLocks.IndexOf(awaiting)] = awaiting.WithPlayersInRangeAtStart(playersInRangeIds.Where(IsPlaying).ToList());
         LastLockStartRecordedAt = now;
     }
 
@@ -368,6 +366,14 @@ public sealed class TraitorGame : AggregateRoot
     public bool HasAccepted(Guid playerId)
     {
         return _players.Any(player => player.PlayerId == playerId && player.Response == TraitorGameResponse.Accepted);
+    }
+
+    // Nothing is recorded any more once the game is finished or cancelled.
+    private IReadOnlyList<TraitorPointLock> LocksAwaitingStartRecord(DateTime now)
+    {
+        return Status is TraitorGameStatus.InProgress or TraitorGameStatus.Voting
+            ? Locks().AwaitingStartRecord(now)
+            : [];
     }
 
     private void EnsureCanStart(IReadOnlyList<Guid> playerOrder, Guid traitorId, IReadOnlyList<TraitorTaskPoint> points, DateTime now)

@@ -67,7 +67,7 @@ public sealed class TraitorGameLocks
     }
 
     // The locks that started without a record of who was in range then. Only while a lock lasts, because later positions
-    // say nothing about its start; when the task phase ended early, its planned end still counts.
+    // say nothing about its start; when the task phase ended early, the lock's planned end still counts.
     internal IReadOnlyList<TraitorPointLock> AwaitingStartRecord(DateTime now)
     {
         return StartedInTaskPhase()
