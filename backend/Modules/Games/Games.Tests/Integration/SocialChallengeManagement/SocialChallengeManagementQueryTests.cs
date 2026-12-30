@@ -79,7 +79,13 @@ public class SocialChallengeManagementQueryTests : BaseIntegrationTest
 
         neighborhood!.RadiusInMeters.Should().Be(TraitorGameSettings.Default.NeighborhoodRadiusInMeters);
         neighborhood.RequiredQuizCount.Should().Be(TraitorGame.MinimumPoints);
-        neighborhood.Quizzes.Select(quiz => quiz.Id).Should().Contain(QuizSeed.PublishedFreedomSquare.Id);
+        var seeded = QuizSeed.PublishedFreedomSquare;
+        neighborhood.Quizzes.Should().ContainEquivalentOf(
+            new TraitorNeighborhoodQuizDto(
+                seeded.Id,
+                seeded.Name,
+                new LocationDto(seeded.Location!.Location.Latitude, seeded.Location.Location.Longitude)),
+            options => options.ComparingRecordsByMembers());
         neighborhood.Quizzes.Select(quiz => quiz.Id).Should().NotContain(QuizSeed.DraftCityHall.Id);
     }
 

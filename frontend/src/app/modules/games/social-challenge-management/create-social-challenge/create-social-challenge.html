@@ -75,26 +75,11 @@
       />
 
       @if (form.offersTraitor().value() && location() !== null) {
-        @if (neighborhood.hasValue()) {
-          @if (neighborhood.value().quizzes.length < neighborhood.value().requiredQuizCount) {
-            <p>
-              {{ neighborhood.value().quizzes.length }} published quizzes nearby, a Traitor game needs at
-              least {{ neighborhood.value().requiredQuizCount }}.
-            </p>
-          } @else {
-            <p class="meta">
-              {{ neighborhood.value().quizzes.length }} published quizzes nearby, enough for a Traitor game.
-            </p>
-          }
-        } @else if (neighborhood.error()) {
-          <p class="error">Could not load nearby quizzes.</p>
-        } @else {
-          <p class="meta">Loading nearby quizzes...</p>
-        }
-        <p>
-          <a class="button" routerLink="/games/challenges/quiz/create" target="_blank">Create quiz</a>
-          <button class="button" type="button" (click)="neighborhood.reload()">Refresh quizzes</button>
-        </p>
+        <app-traitor-neighborhood
+          [neighborhood]="neighborhood.hasValue() ? neighborhood.value() : null"
+          [failed]="!!neighborhood.error()"
+          (refresh)="neighborhood.reload()"
+        />
       }
     </section>
 

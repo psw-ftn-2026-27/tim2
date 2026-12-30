@@ -1,7 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { MapCircle, MapLocation } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { TraitorNeighborhoodDto } from '../../api/games-api-types';
@@ -12,9 +12,10 @@ import {
   toSocialChallengeDto,
 } from '../social-challenge-form-schema';
 import { SocialChallengeManagement } from '../social-challenge-management';
+import { TraitorNeighborhood } from '../traitor-neighborhood/traitor-neighborhood';
 
 @Component({
-  imports: [FormField, QuizLocationFields, RouterLink],
+  imports: [FormField, QuizLocationFields, TraitorNeighborhood],
   selector: 'app-create-social-challenge',
   styleUrl: './create-social-challenge.scss',
   templateUrl: './create-social-challenge.html',

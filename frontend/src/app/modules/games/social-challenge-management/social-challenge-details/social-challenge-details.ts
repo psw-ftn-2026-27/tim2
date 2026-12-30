@@ -13,9 +13,10 @@ import {
   toSocialChallengeFormModel,
 } from '../social-challenge-form-schema';
 import { SocialChallengeManagement } from '../social-challenge-management';
+import { TraitorNeighborhood } from '../traitor-neighborhood/traitor-neighborhood';
 
 @Component({
-  imports: [FormField, MapView, QuizLocationFields, RouterLink],
+  imports: [FormField, MapView, QuizLocationFields, RouterLink, TraitorNeighborhood],
   selector: 'app-social-challenge-details',
   styleUrl: './social-challenge-details.scss',
   templateUrl: './social-challenge-details.html',
