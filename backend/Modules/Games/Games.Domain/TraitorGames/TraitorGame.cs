@@ -9,7 +9,6 @@ public sealed class TraitorGame : AggregateRoot
 {
     public const int MinimumPlayers = 4;
     public const int MinimumPoints = 4;
-    private static readonly TimeSpan LateRequestLimit = TimeSpan.FromMinutes(1);
 
     private readonly List<TraitorGamePlayer> _players = [];
 
@@ -80,36 +79,20 @@ public sealed class TraitorGame : AggregateRoot
 
         GetPlayer(playerId).Decline();
         LastAnsweredAt = now;
-        if (CountPlayers(TraitorGameResponse.Accepted) + CountPlayers(TraitorGameResponse.Pending) < MinimumPlayers)
-        {
-            Fail(TraitorGameFailureReason.NotEnoughPlayers);
-        }
+        FailIfCannotStart(now);
     }
 
     public bool IsReadyToStart(DateTime now)
     {
-        var everyoneAnswered = CountPlayers(TraitorGameResponse.Pending) == 0;
-        return Status == TraitorGameStatus.Offered
-            && (everyoneAnswered || now >= OfferEndsAt)
-            && CountPlayers(TraitorGameResponse.Accepted) >= MinimumPlayers;
+        return Status == TraitorGameStatus.Offered && Offer().IsReadyToStart(now);
     }
 
-    // An offer that ended without enough confirmations fails for lack of players. One with enough confirmations
-    // fails only when its first request after the end comes more than a minute late. Any other state stays as it is.
+    // Any state other than an open or ended offer stays as it is.
     public void FailIfCannotStart(DateTime now)
     {
-        if (Status != TraitorGameStatus.Offered || now < OfferEndsAt)
+        if (Status == TraitorGameStatus.Offered && Offer().FailureReasonAt(now) is { } reason)
         {
-            return;
-        }
-
-        if (CountPlayers(TraitorGameResponse.Accepted) < MinimumPlayers)
-        {
-            Fail(TraitorGameFailureReason.NotEnoughPlayers);
-        }
-        else if (now > OfferEndsAt + LateRequestLimit)
-        {
-            Fail(TraitorGameFailureReason.StartedTooLate);
+            Fail(reason);
         }
     }
 
@@ -143,7 +126,7 @@ public sealed class TraitorGame : AggregateRoot
     {
         return Status switch
         {
-            TraitorGameStatus.Offered => now <= OfferEndsAt + LateRequestLimit,
+            TraitorGameStatus.Offered => Offer().IsActiveAt(now),
             TraitorGameStatus.InProgress => now < TaskPhaseEnd() + Settings.VotingDuration,
             TraitorGameStatus.Voting => now < VotingEndsAt(),
             _ => false
@@ -259,34 +242,24 @@ public sealed class TraitorGame : AggregateRoot
         {
             throw new DomainException("This Traitor game cannot start now.");
         }
-        EnsureOrderHoldsExactlyTheAcceptedPlayers(playerOrder);
-        if (!HasAccepted(traitorId))
-        {
-            throw new DomainException("The traitor must be one of the players who accepted the offer.");
-        }
+        Offer().EnsureOrderAndTraitorAccepted(playerOrder, traitorId);
         if (points.Select(point => point.QuizId).Distinct().Count() != points.Count)
         {
             throw new DomainException("A quiz can be only one point of a Traitor game.");
         }
     }
 
-    private void EnsureOrderHoldsExactlyTheAcceptedPlayers(IReadOnlyList<Guid> playerOrder)
-    {
-        var holdsEachOnce = playerOrder.Distinct().Count() == playerOrder.Count;
-        if (!holdsEachOnce
-            || playerOrder.Count != CountPlayers(TraitorGameResponse.Accepted)
-            || !playerOrder.All(HasAccepted))
-        {
-            throw new DomainException("The order of a Traitor game must hold exactly the players who accepted the offer.");
-        }
-    }
-
     private void EnsureOfferIsOpenAt(DateTime now)
     {
-        if (Status != TraitorGameStatus.Offered || now >= OfferEndsAt)
+        if (Status != TraitorGameStatus.Offered || !Offer().IsOpenAt(now))
         {
             throw new DomainException("This Traitor game offer is closed.");
         }
+    }
+
+    private TraitorGameOffer Offer()
+    {
+        return new TraitorGameOffer(_players, OfferEndsAt);
     }
 
     private TraitorGamePlayer GetPlayerInTaskPhase(Guid playerId, DateTime now)
@@ -320,11 +293,6 @@ public sealed class TraitorGame : AggregateRoot
             throw new DomainException("You are not in this Traitor game offer.");
         }
         return player;
-    }
-
-    private int CountPlayers(TraitorGameResponse response)
-    {
-        return _players.Count(player => player.Response == response);
     }
 
     private void Fail(TraitorGameFailureReason reason)
