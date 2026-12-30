@@ -1,0 +1,6 @@
+<section class="card stack">
+  <h2>Game cancelled: the traitor left the game</h2>
+  <p>The traitor was <strong>{{ game().traitorName }}</strong>.</p>
+  <p>There is no winner.</p>
+  <p><a class="button button--primary" [routerLink]="['/games/play/social', game().challengeId]">Back to challenge</a></p>
+</section>

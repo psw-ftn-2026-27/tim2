@@ -20,8 +20,8 @@ public sealed class TraitorGameOfferingQueries
     public async Task<TraitorOfferDto?> GetOfferAsync(Guid challengeId, Guid playerId)
     {
         var offer = await _gameReadRepository.GetLatestOfferAsync(challengeId, playerId);
-        var response = offer?.Players.Single(player => player.PlayerId == playerId).Response;
-        if (offer is null || response == TraitorGameResponse.Declined)
+        var asking = offer?.Players.Single(player => player.PlayerId == playerId);
+        if (offer is null || asking!.Response == TraitorGameResponse.Declined)
         {
             return null;
         }
@@ -35,11 +35,12 @@ public sealed class TraitorGameOfferingQueries
         return new TraitorOfferDto(
             offer.GameId,
             offer.Status,
-            response!.Value,
+            asking.Response,
             offer.OfferEndsAt,
             (int)offer.GameDuration.TotalMinutes,
             acceptedPlayers,
             Math.Max(0, TraitorGame.MinimumPlayers - acceptedPlayers.Count),
-            offer.FailureReason);
+            offer.FailureReason,
+            asking.HasLeft);
     }
 }

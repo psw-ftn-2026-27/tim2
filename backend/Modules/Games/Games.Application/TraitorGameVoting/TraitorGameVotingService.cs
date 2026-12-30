@@ -5,7 +5,8 @@ using Shared.Domain.Exceptions;
 namespace Games.Application.TraitorGameVoting;
 
 // Every command may be the one that starts or finishes the voting; the game changes nothing when it is not time yet,
-// and then nothing is written. Nothing is returned: the page reloads the game.
+// and then nothing is written. When the traitor is gone, only the cancellation of the game is saved. Nothing is
+// returned: the page reloads the game.
 public sealed class TraitorGameVotingService
 {
     private readonly ITraitorGameRepository _gameRepository;
@@ -22,9 +23,12 @@ public sealed class TraitorGameVotingService
         var game = await GetGameAsync(gameId);
         var now = DateTime.UtcNow;
 
-        game.StartVotingIfDue(now);
-        game.CastVote(playerId, dto.VotedForPlayerId, now);
-        game.FinishVotingIfDue(now);
+        if (!game.CancelIfTraitorGone(now))
+        {
+            game.StartVotingIfDue(now);
+            game.CastVote(playerId, dto.VotedForPlayerId, now);
+            game.FinishVotingIfDue(now);
+        }
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -33,9 +37,13 @@ public sealed class TraitorGameVotingService
         var game = await GetGameAsync(gameId);
         var now = DateTime.UtcNow;
 
-        game.EnsureIsPlaying(playerId);
-        game.StartVotingIfDue(now);
-        game.FinishVotingIfDue(now);
+        if (!game.CancelIfTraitorGone(now))
+        {
+            game.EnsureIsPlaying(playerId);
+            game.RecordPresence(playerId, now);
+            game.StartVotingIfDue(now);
+            game.FinishVotingIfDue(now);
+        }
         await _unitOfWork.SaveChangesAsync();
     }
 

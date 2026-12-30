@@ -4,26 +4,11 @@ namespace Games.Domain.TraitorGames;
 // null, never 0.
 public sealed record TraitorGameStatistics
 {
-    public double? TraitorWinRate { get; }
-    public double? TraitorFoundRate { get; }
-    public double? AverageSolvedTeamTaskRate { get; }
-    public double? AverageTraitorVoteRate { get; }
-    public double? AveragePlayerCount { get; }
-    public double? TraitorAloneInRangeLockRate { get; }
-
-    public TraitorGameStatistics(
-        double? traitorWinRate,
-        double? traitorFoundRate,
-        double? averageSolvedTeamTaskRate,
-        double? averageTraitorVoteRate,
-        double? averagePlayerCount,
-        double? traitorAloneInRangeLockRate)
-    {
-        TraitorWinRate = traitorWinRate;
-        TraitorFoundRate = traitorFoundRate;
-        AverageSolvedTeamTaskRate = averageSolvedTeamTaskRate;
-        AverageTraitorVoteRate = averageTraitorVoteRate;
-        AveragePlayerCount = averagePlayerCount;
-        TraitorAloneInRangeLockRate = traitorAloneInRangeLockRate;
-    }
+    public double? TraitorWinRate { get; init; }
+    public double? TraitorFoundRate { get; init; }
+    public double? AverageSolvedTeamTaskRate { get; init; }
+    public double? AverageTraitorVoteRate { get; init; }
+    public double? AveragePlayerCount { get; init; }
+    public double? TraitorAloneInRangeLockRate { get; init; }
+    public double? CancelledGameRate { get; init; }
 }

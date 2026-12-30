@@ -9,7 +9,8 @@ using Shared.Domain.Exceptions;
 namespace Games.Application.TraitorTaskSolving;
 
 // The player and their position come from the login and from Positions; the client sends only the game, the quiz
-// of the task and the chosen option. Nothing is returned: the page reloads the game to show the stored answer.
+// of the task and the chosen option. When the traitor is gone, only the cancellation of the game is saved. Nothing is
+// returned: the page reloads the game to show the stored answer.
 public sealed class TraitorTaskSolvingService
 {
     private readonly ITraitorGameRepository _gameRepository;
@@ -34,16 +35,26 @@ public sealed class TraitorTaskSolvingService
 
     public async Task AnswerTaskAsync(Guid gameId, Guid quizId, Guid playerId, AnswerTraitorTaskDto dto)
     {
+        var game = await GetGameAsync(gameId);
+        var now = DateTime.UtcNow;
+
+        if (!game.CancelIfTraitorGone(now))
+        {
+            var position = await GetPositionAsync(playerId);
+            var quiz = await GetQuizAsync(quizId);
+            _taskSolver.Answer(game, quiz, position, playerId, dto.OptionIndex, now);
+        }
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<Location> GetPositionAsync(Guid playerId)
+    {
         var position = await _positionsApi.GetPositionAsync(playerId);
         if (position is null)
         {
             throw new NotFoundException("Your position is not set. Click on the map to set it.");
         }
-        var game = await GetGameAsync(gameId);
-        var quiz = await GetQuizAsync(quizId);
-
-        _taskSolver.Answer(game, quiz, new Location(position.Latitude, position.Longitude), playerId, dto.OptionIndex, DateTime.UtcNow);
-        await _unitOfWork.SaveChangesAsync();
+        return new Location(position.Latitude, position.Longitude);
     }
 
     private async Task<TraitorGame> GetGameAsync(Guid gameId)

@@ -18,6 +18,7 @@ public class TraitorPointLockingTests
         TimeSpan.FromMinutes(2),
         2,
         TimeSpan.FromMinutes(3),
+        TimeSpan.FromMinutes(2),
         300);
     private static readonly DateTime PlannedTasksEnd = StartedAt + Settings.TaskPhaseDuration;
 
@@ -86,6 +87,17 @@ public class TraitorPointLockingTests
         pointLock.EndsAt.Should().Be(DuringTasks.AddSeconds(180));
         pointLock.PlayersInRangeIds.Should().BeEquivalentTo([Traitor, Players[0]]);
         game.LastPointLockedAt.Should().Be(DuringTasks);
+    }
+
+    [Fact]
+    public void Lock_does_not_record_a_player_in_range_who_left_the_game_before_the_activation()
+    {
+        var game = CreateGameInTaskPhase();
+        game.Leave(Players[0], DuringTasks);
+
+        game.LockPoint(Traitor, Points[0].QuizId, [Traitor, Players[0]], DuringTasks.AddSeconds(10));
+
+        game.PointLocks.Should().ContainSingle().Which.PlayersInRangeIds.Should().Equal(Traitor);
     }
 
     [Theory]

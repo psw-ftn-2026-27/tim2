@@ -37,4 +37,23 @@ public class TraitorGameOfferingQueryTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
+
+    public static TheoryData<Guid, Guid, TraitorGameStatus, bool> LeftAndCancelledGames => new()
+    {
+        { TraitorGameSeed.SynagogueEveningGameInVotingThatFifthExplorerLeft.ChallengeId, WellKnownUsers.FifthExplorer, TraitorGameStatus.Voting, true },
+        { TraitorGameSeed.RiverbankGameCancelledWhenTheTraitorLeft.ChallengeId, WellKnownUsers.SixthExplorer, TraitorGameStatus.Cancelled, false }
+    };
+
+    [Theory]
+    [MemberData(nameof(LeftAndCancelledGames))]
+    public async Task Offer_tells_a_player_who_left_the_game_from_a_player_of_a_cancelled_one(
+        Guid challengeId, Guid playerId, TraitorGameStatus expectedStatus, bool expectedHasLeft)
+    {
+        var client = Factory.CreateClientFor(playerId, "explorer");
+
+        var offer = await client.GetFromJsonAsync<TraitorOfferDto>($"/api/games/traitor-games/offer?challengeId={challengeId}", JsonOptions);
+
+        offer!.Status.Should().Be(expectedStatus);
+        offer.HasLeft.Should().Be(expectedHasLeft);
+    }
 }

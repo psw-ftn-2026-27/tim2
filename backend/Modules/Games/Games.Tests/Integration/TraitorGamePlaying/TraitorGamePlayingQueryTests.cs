@@ -27,7 +27,7 @@ public class TraitorGamePlayingQueryTests : BaseIntegrationTest
         game!.IsTraitor.Should().BeFalse();
         game.Tasks.Select(task => task.QuizId).Should().BeEquivalentTo([QuizSeed.RetiredSynagogueGarden.Id, QuizSeed.PublishedSynagogue.Id]);
         game.Players.Select(player => player.PlayerId).Should().BeEquivalentTo(seeded.Players.Select(player => player.PlayerId));
-        game.Players.Should().Contain(new TraitorPlayerDto(WellKnownUsers.SecondExplorer, "second-explorer"));
+        game.Players.Should().Contain(new TraitorPlayerDto(WellKnownUsers.SecondExplorer, "second-explorer", false));
         CountOf(seeded.TraitorId!.Value, body).Should().Be(1);
         body.Should().NotContain("@")
             .And.NotContain(QuizSeed.PublishedFreedomSquare.Id.ToString())
@@ -53,6 +53,57 @@ public class TraitorGamePlayingQueryTests : BaseIntegrationTest
         game.Voting.PlayerCount.Should().Be(4);
         game.Voting.VotedForPlayerId.Should().Be(WellKnownUsers.SixthExplorer);
         game.Players.Where(player => player.PlayerId != WellKnownUsers.SixthExplorer).Should().OnlyContain(player => CountOf(player.PlayerId, body) == 1);
+    }
+
+    [Fact]
+    public async Task Player_who_left_the_game_gets_only_that_state_and_the_challenge()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
+        var seeded = TraitorGameSeed.SynagogueEveningGameInVotingThatFifthExplorerLeft;
+
+        var game = await client.GetFromJsonAsync<TraitorGameDto>($"/api/games/traitor-games/{seeded.Id}", JsonOptions);
+
+        game.Should().BeEquivalentTo(new TraitorGameDto
+        {
+            GameId = seeded.Id,
+            ChallengeId = seeded.ChallengeId,
+            Status = TraitorGameStatus.Voting,
+            HasLeft = true
+        });
+    }
+
+    // Five players accepted the offer and one of them left, so four are still awaited.
+    [Fact]
+    public async Task Others_see_who_left_the_game_and_that_player_is_not_counted_among_the_voters()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var seeded = TraitorGameSeed.SynagogueEveningGameInVotingThatFifthExplorerLeft;
+
+        var game = await client.GetFromJsonAsync<TraitorGameDto>($"/api/games/traitor-games/{seeded.Id}", JsonOptions);
+
+        game!.HasLeft.Should().BeFalse();
+        game.Players.Where(player => player.HasLeft).Select(player => player.PlayerId).Should().Equal(WellKnownUsers.FifthExplorer);
+        game.Players.Should().HaveCount(5);
+        game.Voting!.VotedCount.Should().Be(1);
+        game.Voting.PlayerCount.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task Cancelled_game_is_shown_with_the_traitor_and_the_challenge_and_nothing_else()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
+        var seeded = TraitorGameSeed.RiverbankGameCancelledWhenTheTraitorLeft;
+
+        var game = await client.GetFromJsonAsync<TraitorGameDto>($"/api/games/traitor-games/{seeded.Id}", JsonOptions);
+
+        game.Should().BeEquivalentTo(new TraitorGameDto
+        {
+            GameId = seeded.Id,
+            ChallengeId = seeded.ChallengeId,
+            Status = TraitorGameStatus.Cancelled,
+            HasLeft = false,
+            TraitorName = "second-explorer"
+        });
     }
 
     private static int CountOf(Guid id, string body)

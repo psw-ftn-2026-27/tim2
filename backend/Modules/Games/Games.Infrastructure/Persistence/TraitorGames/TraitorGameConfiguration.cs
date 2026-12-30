@@ -18,7 +18,11 @@ internal static class TraitorGameConfiguration
         builder.Property(game => game.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(game => game.FailureReason).HasConversion<string>().HasMaxLength(20);
 
-        builder.OwnsOne(game => game.Settings);
+        // Games stored before the allowed absence existed get its initial two minutes. The default of the type, zero, would
+        // cancel a running game at the traitor's next check.
+        builder.OwnsOne(
+            game => game.Settings,
+            settings => settings.Property(value => value.TraitorAbsenceLimit).HasDefaultValue(TimeSpan.FromMinutes(2)));
         builder.Navigation(game => game.Settings).IsRequired();
 
         builder.HasMany(game => game.Players)

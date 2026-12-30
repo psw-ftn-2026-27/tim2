@@ -13,23 +13,29 @@
     <table class="table">
       <thead>
         <tr>
+          <th scope="col">Challenge</th>
           <th scope="col">Traitor wins</th>
           <th scope="col">Traitor found</th>
           <th scope="col">Average solved team tasks</th>
           <th scope="col">Average votes for the traitor</th>
           <th scope="col">Average players per game</th>
           <th scope="col">Locks with only the traitor in range</th>
+          <th scope="col">Cancelled games</th>
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td>{{ formatRate(statistics.value().traitorWinRate) }}</td>
-          <td>{{ formatRate(statistics.value().traitorFoundRate) }}</td>
-          <td>{{ formatRate(statistics.value().averageSolvedTeamTaskRate) }}</td>
-          <td>{{ formatRate(statistics.value().averageTraitorVoteRate) }}</td>
-          <td>{{ formatCount(statistics.value().averagePlayerCount) }}</td>
-          <td>{{ formatRate(statistics.value().traitorAloneInRangeLockRate) }}</td>
-        </tr>
+        @for (row of rows(); track $index) {
+          <tr>
+            <td>{{ row.name }}</td>
+            <td>{{ formatRate(row.statistics.traitorWinRate) }}</td>
+            <td>{{ formatRate(row.statistics.traitorFoundRate) }}</td>
+            <td>{{ formatRate(row.statistics.averageSolvedTeamTaskRate) }}</td>
+            <td>{{ formatRate(row.statistics.averageTraitorVoteRate) }}</td>
+            <td>{{ formatCount(row.statistics.averagePlayerCount) }}</td>
+            <td>{{ formatRate(row.statistics.traitorAloneInRangeLockRate) }}</td>
+            <td>{{ formatRate(row.statistics.cancelledGameRate) }}</td>
+          </tr>
+        }
       </tbody>
     </table>
   }

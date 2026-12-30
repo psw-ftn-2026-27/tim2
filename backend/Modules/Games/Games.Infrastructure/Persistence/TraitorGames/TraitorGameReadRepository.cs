@@ -29,7 +29,7 @@ internal sealed class TraitorGameReadRepository : ITraitorGameReadRepository
                 game.OfferEndsAt,
                 game.Settings,
                 game.FailureReason,
-                Players = game.Players.Select(player => new TraitorGamePlayerDto(player.PlayerId, player.Response)).ToList()
+                Players = game.Players.Select(player => new TraitorGamePlayerDto(player.PlayerId, player.Response, player.LeftAt != null)).ToList()
             })
             .FirstOrDefaultAsync();
         if (offer is null)

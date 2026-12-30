@@ -15,6 +15,7 @@ public class TraitorGameTests
         TimeSpan.FromMinutes(1),
         1,
         TimeSpan.FromMinutes(3),
+        TimeSpan.FromMinutes(2),
         300);
 
     private static List<Guid> CreatePlayers(int count)
@@ -345,7 +346,7 @@ public class TraitorGameTests
         var game = CreateOffer(players);
         game.Accept(players[0], Now.AddSeconds(10));
 
-        var isActive = game.IsActiveAt(game.OfferEndsAt.AddMinutes(1).AddSeconds(secondsAfterLimit));
+        var isActive = game.IsActiveFor(players[0], game.OfferEndsAt.AddMinutes(1).AddSeconds(secondsAfterLimit));
 
         isActive.Should().Be(expected);
     }
@@ -359,7 +360,7 @@ public class TraitorGameTests
         var game = CreateOfferAcceptedByAll(players);
         game.Start(players, players[0], CreatePoints(4), Now.AddSeconds(20));
 
-        var isActive = game.IsActiveAt(game.TasksEndAt!.Value + Settings.VotingDuration + TimeSpan.FromSeconds(secondsAfterEnd));
+        var isActive = game.IsActiveFor(players[0], game.TasksEndAt!.Value + Settings.VotingDuration + TimeSpan.FromSeconds(secondsAfterEnd));
 
         isActive.Should().Be(expected);
     }
@@ -371,7 +372,7 @@ public class TraitorGameTests
         var game = CreateOffer(players);
         game.Decline(players[0], Now.AddSeconds(10));
 
-        var isActive = game.IsActiveAt(Now.AddSeconds(20));
+        var isActive = game.IsActiveFor(players[1], Now.AddSeconds(20));
 
         isActive.Should().BeFalse();
     }
@@ -705,7 +706,7 @@ public class TraitorGameTests
     {
         var game = CreateGameInVoting();
 
-        var isActive = game.IsActiveAt(game.VotingEndsAt()!.Value.AddSeconds(secondsAfterEnd));
+        var isActive = game.IsActiveFor(TaskPlayers[0], game.VotingEndsAt()!.Value.AddSeconds(secondsAfterEnd));
 
         isActive.Should().Be(expected);
     }
@@ -718,7 +719,7 @@ public class TraitorGameTests
         var game = CreateGameInTaskPhase();
         AnswerAllTasks(game, TaskPlayers, DuringTasks);
 
-        var isActive = game.IsActiveAt(DuringTasks + Settings.VotingDuration + TimeSpan.FromSeconds(secondsAfterEnd));
+        var isActive = game.IsActiveFor(TaskPlayers[0], DuringTasks + Settings.VotingDuration + TimeSpan.FromSeconds(secondsAfterEnd));
 
         isActive.Should().Be(expected);
     }

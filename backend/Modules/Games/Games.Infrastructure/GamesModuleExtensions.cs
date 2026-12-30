@@ -26,6 +26,7 @@ using Games.Application.SocialChallengeLifecycle;
 using Games.Application.SocialChallengeManagement;
 using Games.Application.SocialChallengeRuns;
 using Games.Application.SocialChallenges;
+using Games.Application.TraitorGameLeaving;
 using Games.Application.TraitorGameOffering;
 using Games.Application.TraitorGamePlaying;
 using Games.Application.TraitorGames;
@@ -158,6 +159,7 @@ public static class GamesModuleExtensions
         services.AddScoped<TraitorTaskSolvingService>();
         services.AddScoped<TraitorGameVotingService>();
         services.AddScoped<TraitorPointLockingService>();
+        services.AddScoped<TraitorGameLeavingService>();
         services.AddScoped<PeakConquestManagementService>();
         services.AddScoped<PeakChallengeManagementService>();
         services.AddScoped<PeakConquestLifecycleService>();

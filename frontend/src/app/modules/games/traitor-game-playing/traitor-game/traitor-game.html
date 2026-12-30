@@ -21,6 +21,12 @@
           <button class="button" type="button" (click)="game.reload()">Try again</button>
         </div>
       }
+    } @else if (game.value()?.status === 'Cancelled') {
+      <app-traitor-cancelled [game]="game.value()!" />
+    } @else if (game.value()?.hasLeft) {
+      <section class="card stack">
+        <p>You left this game.</p>
+      </section>
     } @else {
       @if (game.value(); as current) {
         @if (connectionLost()) {
@@ -39,12 +45,15 @@
               the traitor is.
             </p>
             <p>Solve your tasks like everyone else, so you look like part of the team. Your answers do not count for it.</p>
+            @if (canLeave()) {
+              <p>If you leave this page for more than 2 minutes before you vote, the game is cancelled.</p>
+            }
           } @else {
             <p>You are on the <strong>team</strong>.</p>
             <p>Solve your tasks at the points on the map, and watch out for the traitor before the vote.</p>
           }
           @if (current.isInTaskPhase) {
-            <p class="meta">The tasks end at {{ formatTime(current.tasksEndAt) }}</p>
+            <p class="meta">The tasks end at {{ formatTime(current.tasksEndAt!) }}</p>
           } @else if (current.status === 'InProgress') {
             <p>The task phase has ended. You can no longer solve tasks.</p>
           }
@@ -69,7 +78,12 @@
               <h2>Players</h2>
               <ul>
                 @for (player of current.players; track player.playerId) {
-                  <li>{{ player.name }}</li>
+                  <li>
+                    {{ player.name }}
+                    @if (player.hasLeft) {
+                      <span class="badge badge--muted">Left</span>
+                    }
+                  </li>
                 }
               </ul>
             </section>
@@ -136,6 +150,19 @@
               }
             }
           }
+        }
+
+        <!-- After a rejected leaving the section stays with the message, even when the player can no longer leave. -->
+        @if (canLeave() || leaveError()) {
+          <app-traitor-leaving
+            [confirming]="confirmingLeave()"
+            [canLeave]="canLeave() && !castingVote()"
+            [busy]="leaving()"
+            [message]="leaveError()"
+            (askToLeave)="confirmingLeave.set(true)"
+            (cancelLeave)="cancelLeave()"
+            (confirmLeave)="leave(current.challengeId)"
+          />
         }
       }
     }

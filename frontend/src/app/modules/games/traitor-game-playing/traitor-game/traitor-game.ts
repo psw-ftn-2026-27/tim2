@@ -1,6 +1,6 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { UserPositionDto } from '../../../../shared/api/user-position';
@@ -16,7 +16,9 @@ import {
   TraitorRevealDto,
   TraitorTaskQuestionDto,
 } from '../../api/games-api-types';
+import { TraitorCancelled } from '../traitor-cancelled/traitor-cancelled';
 import { TraitorGamePlaying } from '../traitor-game-playing';
+import { TraitorLeaving } from '../traitor-leaving/traitor-leaving';
 import { TraitorLockedPoints } from '../traitor-locked-points/traitor-locked-points';
 import { TraitorReveal } from '../traitor-reveal/traitor-reveal';
 import { TraitorSabotage } from '../traitor-sabotage/traitor-sabotage';
@@ -38,6 +40,8 @@ function isConflict(failure: unknown): boolean {
     LoginRequired,
     MapView,
     RouterLink,
+    TraitorCancelled,
+    TraitorLeaving,
     TraitorLockedPoints,
     TraitorReveal,
     TraitorSabotage,
@@ -52,6 +56,7 @@ export class TraitorGame {
   protected readonly auth = inject(Auth);
   private readonly playing = inject(TraitorGamePlaying);
   private readonly positions = inject(Positions);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly id = input.required<string>();
@@ -60,10 +65,16 @@ export class TraitorGame {
   // It also works out from the saved position how far each task is, so the page reloads the game after saving it.
   protected readonly game = httpResource<TraitorGameDto>(() => `/api/games/traitor-games/${this.id()}`);
 
+  // The tasks or the voting last and the player is still in the game.
+  private readonly active = computed(() => {
+    const game = this.game.hasValue() ? this.game.value() : null;
+    return game !== null && !game.hasLeft && (game.status === 'InProgress' || game.status === 'Voting');
+  });
+
   // The server refuses the points to lock to anyone but the traitor and outside the task phase, so only then do they
   // have an address. A boolean, so a reloaded game does not ask for them again by itself; the page reloads them.
   private readonly canSabotage = computed(
-    () => this.game.hasValue() && this.game.value().isTraitor && this.game.value().isInTaskPhase,
+    () => this.game.hasValue() && this.game.value().isTraitor === true && this.game.value().isInTaskPhase,
   );
   protected readonly lockOptions = httpResource<TraitorLockOptionsDto>(() =>
     this.canSabotage() ? `/api/games/traitor-games/${this.id()}/lock-options` : undefined,
@@ -102,7 +113,7 @@ export class TraitorGame {
 
   protected readonly answering = signal(false);
   protected readonly answerError = signal<string | null>(null);
-  // Set when the answer was stored, so a failed reload afterwards does not look like a failed answer.
+  // Set when the server accepted the answer, so a failed reload afterwards does not look like a failed answer.
   protected readonly answerSent = signal(false);
 
   protected readonly otherPlayers = computed<TraitorPlayerDto[]>(() => {
@@ -121,16 +132,27 @@ export class TraitorGame {
   protected readonly castingVote = signal(false);
   protected readonly voteError = signal<string | null>(null);
 
-  // The server refuses the reveal before the voting ends, so until then it has no address.
-  protected readonly finished = computed(() => this.game.hasValue() && this.game.value().status === 'Finished');
+  // The same for every role, so the button does not tell who the traitor is.
+  protected readonly canLeave = computed(
+    () => this.active() && this.game.hasValue() && !this.game.value().voting?.votedForPlayerId,
+  );
+  protected readonly confirmingLeave = signal(false);
+  // Stays true after a successful leaving, until the challenge page opens.
+  protected readonly leaving = signal(false);
+  protected readonly leaveError = signal<string | null>(null);
+
+  // The server refuses the reveal before the voting ends and to a player who left, so then it has no address.
+  private readonly finished = computed(
+    () => this.game.hasValue() && this.game.value().status === 'Finished' && !this.game.value().hasLeft,
+  );
   protected readonly reveal = httpResource<TraitorRevealDto>(() =>
     this.finished() ? `/api/games/traitor-games/${this.id()}/reveal` : undefined,
   );
 
   protected readonly checking = signal(false);
   protected readonly checkError = signal<string | null>(null);
-  // After the reveal no check is sent to clear the message, so it is not shown any more.
-  protected readonly shownCheckError = computed(() => (this.finished() ? null : this.checkError()));
+  // Once the game is over no check is sent to clear the message, so it is not shown any more.
+  protected readonly shownCheckError = computed(() => (this.active() ? this.checkError() : null));
 
   // The game does not exist or the player may not see it, so trying again does not help.
   protected readonly unavailable = computed(() => {
@@ -149,10 +171,11 @@ export class TraitorGame {
     this.destroyRef.onDestroy(() => clearInterval(timerId));
   }
 
-  // Called by the timer every 10 s until the reveal. The server decides the phase: the first check after the task phase
-  // or the voting ends moves the game on, and the reloaded game shows it.
+  // Called by the timer every 10 s while the tasks and the voting last, also after the player's vote. The server decides
+  // the phase: the first check after the task phase or the voting ends moves the game on, and the reloaded game shows it.
+  // The checks also tell the server that the traitor is still here; without them it cancels the game.
   protected async check(): Promise<void> {
-    if (this.checking() || this.finished() || this.unavailable() || !this.auth.isLoggedIn()) {
+    if (this.checking() || this.unavailable() || !this.auth.isLoggedIn()) {
       return;
     }
     if (!this.game.hasValue()) {
@@ -160,6 +183,9 @@ export class TraitorGame {
       if (this.game.error()) {
         this.game.reload();
       }
+      return;
+    }
+    if (!this.active()) {
       return;
     }
     this.checking.set(true);
@@ -209,8 +235,7 @@ export class TraitorGame {
     try {
       await this.positions.save({ latitude: location.latitude, longitude: location.longitude });
       this.position.reload();
-      this.game.reload();
-      this.lockOptions.reload();
+      this.reloadGame();
       this.saved.set(true);
     } catch {
       this.failed.set(true);
@@ -219,14 +244,13 @@ export class TraitorGame {
     }
   }
 
-  // The game is reloaded on every click, so a task that cannot be opened because the task phase has ended also
-  // shows that the phase has ended. The server's message about the failed opening stays, since it comes from the question.
+  // The game is checked on every click, so a task that cannot be opened because the task phase has ended also shows that
+  // the phase has ended. A check, unlike a plain reload, keeps the game on screen without a connection. The
+  // server's message about the failed opening stays, since it comes from the question.
   protected open(quizId: string): void {
     this.answerError.set(null);
     this.answerSent.set(false);
-    if (!this.connectionLost()) {
-      this.game.reload();
-    }
+    this.check();
     if (this.openedQuizId() === quizId) {
       this.question.reload();
     } else {
@@ -287,6 +311,33 @@ export class TraitorGame {
         this.chosenPlayer.set(null);
       }
       this.reloadGame();
+    }
+  }
+
+  protected cancelLeave(): void {
+    this.leaveError.set(null);
+    this.confirmingLeave.set(false);
+  }
+
+  // The challenge page tells whether the player left or the game was cancelled. After a rejected leaving the section
+  // stays open with the server's message, and the reloaded game shows whether the player can still leave.
+  protected async leave(challengeId: string): Promise<void> {
+    if (this.leaving()) {
+      return;
+    }
+    this.leaving.set(true);
+    this.leaveError.set(null);
+    try {
+      await this.playing.leave(this.id());
+      await this.router.navigate(['/games/play/social', challengeId]);
+    } catch (failure) {
+      this.leaving.set(false);
+      this.leaveError.set(serverMessage(failure, 'Could not leave the game.'));
+      if (isConnectionFailure(failure)) {
+        this.keepGameWithoutConnection();
+      } else {
+        this.reloadGame();
+      }
     }
   }
 

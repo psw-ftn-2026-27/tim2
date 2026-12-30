@@ -589,7 +589,7 @@ export interface TreasureHuntBadgeDto {
   treasureHuntExists: boolean;
 }
 
-export type TraitorGameStatus = 'Offered' | 'InProgress' | 'Voting' | 'Finished' | 'Failed';
+export type TraitorGameStatus = 'Offered' | 'InProgress' | 'Voting' | 'Finished' | 'Failed' | 'Cancelled';
 
 export type TraitorGameResponse = 'Pending' | 'Accepted' | 'Declined';
 
@@ -604,6 +604,7 @@ export interface TraitorOfferDto {
   acceptedPlayers: string[];
   missingPlayers: number;
   failureReason: TraitorGameFailureReason | null;
+  hasLeft: boolean;
 }
 
 export interface TraitorTaskDto {
@@ -617,6 +618,7 @@ export interface TraitorTaskDto {
 export interface TraitorPlayerDto {
   playerId: string;
   name: string;
+  hasLeft: boolean;
 }
 
 export interface TraitorVotingDto {
@@ -628,12 +630,15 @@ export interface TraitorVotingDto {
 
 export interface TraitorGameDto {
   gameId: string;
-  isTraitor: boolean;
+  challengeId: string;
+  status: TraitorGameStatus;
+  hasLeft: boolean;
+  traitorName: string | null;
+  isTraitor: boolean | null;
   tasks: TraitorTaskDto[];
   players: TraitorPlayerDto[];
-  tasksEndAt: string;
+  tasksEndAt: string | null;
   isInTaskPhase: boolean;
-  status: TraitorGameStatus;
   voting: TraitorVotingDto | null;
   startedLocks: TraitorStartedLockDto[];
 }
@@ -690,6 +695,18 @@ export interface TraitorGameStatisticsDto {
   averageTraitorVoteRate: number | null;
   averagePlayerCount: number | null;
   traitorAloneInRangeLockRate: number | null;
+  cancelledGameRate: number | null;
+}
+
+export interface TraitorChallengeStatisticsDto {
+  challengeId: string;
+  challengeName: string;
+  statistics: TraitorGameStatisticsDto;
+}
+
+export interface TraitorStatisticsOverviewDto {
+  challenges: TraitorChallengeStatisticsDto[];
+  allChallenges: TraitorGameStatisticsDto;
 }
 
 export interface TraitorLockOptionsDto {
