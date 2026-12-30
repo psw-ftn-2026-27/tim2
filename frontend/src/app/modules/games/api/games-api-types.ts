@@ -423,6 +423,12 @@ export interface RegistrationChallengeDto {
   completionMessage: string | null;
 }
 
+export interface ClubBadgeDto {
+  conquestName: string;
+  difficulty: PeakConquestDifficulty;
+  awardedAt: string;
+}
+
 export interface RegistrationDto {
   id: string;
   conquestId: string;
@@ -437,6 +443,7 @@ export interface RegistrationDto {
   isParticipant: boolean;
   solvedChallengeCount: number;
   completedAt: string | null;
+  badge: ClubBadgeDto | null;
   currentAttempt: RegistrationAttemptDto | null;
   participants: RegistrationParticipantDto[];
   challenges: RegistrationChallengeDto[];

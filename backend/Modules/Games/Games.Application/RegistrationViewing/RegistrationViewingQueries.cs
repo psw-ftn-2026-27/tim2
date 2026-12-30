@@ -98,9 +98,15 @@ public sealed class RegistrationViewingQueries
             registration.ParticipantIds.Contains(userId),
             registration.SolvedChallengeCount(),
             registration.CompletedAt,
+            ToBadgeDto(stored, registration.CompletedAt),
             isActive ? ToAttemptDto(registration, roster, DateTime.UtcNow) : null,
             ToParticipantDtos(registration, currentParticipants, emails),
             ToChallengeDtos(challenges, conquest, registration, isActive, awardedChallengeIds, userId));
+    }
+
+    private static ClubBadgeDto? ToBadgeDto(StoredRegistrationDto stored, DateTime? completedAt)
+    {
+        return completedAt is null ? null : new ClubBadgeDto(stored.ConquestName, stored.ConquestDifficulty, completedAt.Value);
     }
 
     private static List<RegistrationParticipantDto> ToParticipantDtos(

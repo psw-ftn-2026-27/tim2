@@ -8,5 +8,6 @@ public sealed record StoredRegistrationDto(
     Guid ClubId,
     Guid ConquestId,
     string ConquestName,
+    PeakConquestDifficulty ConquestDifficulty,
     PeakConquestStatus ConquestStatus,
     DateTime RegisteredAt);

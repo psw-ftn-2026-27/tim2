@@ -12,6 +12,7 @@ import {
   RegistrationChallengeDto,
   RegistrationDto,
 } from '../../api/games-api-types';
+import { ClubBadgeImage } from '../club-badge-image/club-badge-image';
 import { ClubRegistration } from '../club-registration';
 import { CurrentChallenge } from '../current-challenge/current-challenge';
 import { PeakChallengeList } from '../peak-challenge-list/peak-challenge-list';
@@ -39,7 +40,7 @@ function isConflict(failure: unknown): boolean {
 }
 
 @Component({
-  imports: [CurrentChallenge, LoginRequired, PeakChallengeList, RouterLink],
+  imports: [ClubBadgeImage, CurrentChallenge, LoginRequired, PeakChallengeList, RouterLink],
   selector: 'app-registration-details',
   styleUrl: './registration-details.scss',
   templateUrl: './registration-details.html',

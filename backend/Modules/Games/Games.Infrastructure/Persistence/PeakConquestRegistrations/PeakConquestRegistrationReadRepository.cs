@@ -59,6 +59,7 @@ internal sealed class PeakConquestRegistrationReadRepository : IPeakConquestRegi
                    registration.ClubId,
                    conquest.Id,
                    conquest.Name,
+                   conquest.Difficulty,
                    conquest.Status,
                    registration.RegisteredAt);
     }

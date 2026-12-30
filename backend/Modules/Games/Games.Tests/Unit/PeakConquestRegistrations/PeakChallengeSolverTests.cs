@@ -456,7 +456,7 @@ public class PeakChallengeSolverTests
         var registrar = new PeakConquestRegistrar();
 
         var registering = () => registrar.Register(
-            conquest, FullRoster(), new ClubBadges(0, 0), completed, [_firstPlayer, _secondPlayer], Now.AddDays(1));
+            conquest, FullRoster(), new ClubBadges([]), completed, [_firstPlayer, _secondPlayer], Now.AddDays(1));
 
         registering.Should().Throw<DomainException>();
     }

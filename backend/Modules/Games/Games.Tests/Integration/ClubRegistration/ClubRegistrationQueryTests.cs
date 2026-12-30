@@ -37,6 +37,8 @@ public class ClubRegistrationQueryTests : BaseIntegrationTest
         club.MissingBadges.Should().BeNull();
     }
 
+    // The photographers completed one easy conquest. Their withdrawn, active and archived registrations bring no badge, and
+    // neither do the three easy conquests the sailors completed.
     [Fact]
     public async Task Owner_sees_which_badges_the_club_still_needs_for_a_medium_conquest()
     {
@@ -44,7 +46,7 @@ public class ClubRegistrationQueryTests : BaseIntegrationTest
 
         var club = await client.GetFromJsonAsync<ClubForRegistrationDto>(ClubUrl(PeakConquestSeed.PublishedMedium), JsonOptions);
 
-        club!.MissingBadges.Should().Be(new MissingBadgesDto(3, PeakConquestDifficulty.Easy));
+        club!.MissingBadges.Should().Be(new MissingBadgesDto(2, PeakConquestDifficulty.Easy));
     }
 
     [Fact]

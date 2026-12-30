@@ -14,7 +14,8 @@ public sealed class PeakConquestRegistration : AggregateRoot
     public List<Guid> ParticipantIds { get; private set; }
     public DateTime RegisteredAt { get; private set; }
     public PeakConquestRegistrationStatus Status { get; private set; }
-    // When the last challenge was solved.
+    // When the last challenge was solved. A completed registration is the club's badge for the conquest, so this is also
+    // when the badge was awarded.
     public DateTime? CompletedAt { get; private set; }
     // The attempts and their participants have their own tables, so everyone who joins, everyone who is removed and every
     // solution also changes this. Without it the registration's row would stay the same, and its concurrency token would
