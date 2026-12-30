@@ -392,6 +392,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("LastAnsweredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("LastPointLockedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("LastTaskAnsweredAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -959,6 +962,43 @@ namespace Games.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("TraitorGameId");
                         });
+
+                    b.OwnsMany("Games.Domain.TraitorGames.TraitorPointLock", "PointLocks", b1 =>
+                        {
+                            b1.Property<Guid>("TraitorGameId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
+
+                            b1.Property<DateTime>("ActivatedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<DateTime>("EndsAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.PrimitiveCollection<List<Guid>>("PlayersInRangeIds")
+                                .IsRequired()
+                                .HasColumnType("uuid[]");
+
+                            b1.Property<Guid>("QuizId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTime>("StartsAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.HasKey("TraitorGameId", "Id");
+
+                            b1.ToTable("TraitorPointLocks", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TraitorGameId");
+                        });
+
+                    b.Navigation("PointLocks");
 
                     b.Navigation("Settings")
                         .IsRequired();

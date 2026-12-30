@@ -613,6 +613,16 @@ export interface TraitorGameDto {
   isInTaskPhase: boolean;
   status: TraitorGameStatus;
   voting: TraitorVotingDto | null;
+  startedLocks: TraitorStartedLockDto[];
+}
+
+export interface TraitorStartedLockDto {
+  quizId: string;
+  name: string | null;
+  location: QuizLocationDto | null;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
 }
 
 export interface CastTraitorVoteDto {
@@ -633,6 +643,13 @@ export interface TraitorRevealDto {
   solvedTeamTaskCount: number;
   teamTaskCount: number;
   votes: TraitorRevealedVoteDto[];
+  locks: TraitorRevealedLockDto[];
+}
+
+export interface TraitorRevealedLockDto {
+  pointName: string | null;
+  startsAt: string;
+  playersInRangeIds: string[];
 }
 
 export interface AnswerTraitorTaskDto {
@@ -650,4 +667,21 @@ export interface TraitorGameStatisticsDto {
   averageSolvedTeamTaskRate: number | null;
   averageTraitorVoteRate: number | null;
   averagePlayerCount: number | null;
+  traitorAloneInRangeLockRate: number | null;
+}
+
+export interface TraitorLockOptionsDto {
+  remainingLocks: number;
+  points: TraitorLockPointDto[];
+}
+
+export interface TraitorLockPointDto {
+  quizId: string;
+  name: string | null;
+  location: QuizLocationDto | null;
+  metersToRange: number | null;
+  lockStartsAt: string | null;
+  lockEndsAt: string | null;
+  isLocked: boolean;
+  refusalReason: string | null;
 }

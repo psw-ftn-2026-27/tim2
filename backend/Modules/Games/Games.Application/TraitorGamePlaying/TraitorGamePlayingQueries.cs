@@ -62,6 +62,7 @@ public sealed class TraitorGamePlayingQueries
             throw new NotFoundException($"Traitor game {gameId} does not exist.");
         }
 
+        var now = DateTime.UtcNow;
         var players = game.Players.Select(player => new TraitorGamePlayerDto(player.PlayerId, player.Response)).ToList();
         var names = await GetNamesAsync(players);
         return new TraitorGameDto(
@@ -70,9 +71,31 @@ public sealed class TraitorGamePlayingQueries
             await GetTasksAsync(game, playerId),
             AcceptedPlayers(players, names),
             game.TasksEndAt.Value,
-            game.IsInTaskPhase(DateTime.UtcNow),
+            game.IsInTaskPhase(now),
             game.Status,
-            VotingFor(game, playerId));
+            VotingFor(game, playerId),
+            await GetStartedLocksAsync(game, now));
+    }
+
+    // The same for every player, the traitor too.
+    private async Task<List<TraitorStartedLockDto>> GetStartedLocksAsync(TraitorGame game, DateTime now)
+    {
+        var startedLocks = game.StartedLocks(now);
+        var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(startedLocks.Select(pointLock => pointLock.QuizId).ToList());
+        return startedLocks
+            .OrderBy(pointLock => pointLock.StartsAt)
+            .Select(pointLock =>
+            {
+                var quiz = quizzes.FirstOrDefault(quiz => quiz.QuizId == pointLock.QuizId);
+                return new TraitorStartedLockDto(
+                    pointLock.QuizId,
+                    quiz?.Name,
+                    quiz?.Location,
+                    pointLock.StartsAt,
+                    pointLock.EndsAt,
+                    game.ActiveLock(pointLock.QuizId, now) is not null);
+            })
+            .ToList();
     }
 
     private async Task<List<TraitorTaskDto>> GetTasksAsync(TraitorGame game, Guid playerId)

@@ -37,4 +37,28 @@
       }
     </tbody>
   </table>
+
+  <h3>Locks</h3>
+  @if (reveal().locks.length === 0) {
+    <p class="meta">No point was locked.</p>
+  } @else {
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Point</th>
+          <th scope="col">Locked at</th>
+          <th scope="col">Players in range when the lock was set</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (lock of reveal().locks; track $index) {
+          <tr>
+            <td>{{ lock.pointName ?? 'The quiz of this point no longer exists' }}</td>
+            <td>{{ formatTime(lock.startsAt) }}</td>
+            <td>{{ namesOf(lock.playersInRangeIds) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
 </section>

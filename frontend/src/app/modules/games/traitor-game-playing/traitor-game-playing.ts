@@ -19,6 +19,12 @@ export class TraitorGamePlaying {
     await firstValueFrom(this.http.post<void>(`${TRAITOR_GAMES_URL}/${gameId}/votes`, dto));
   }
 
+  // A point is named by the quiz of its task. No coordinates are sent: the server reads the saved positions itself.
+  // Nothing comes back, so the page reloads the game and the points it can lock.
+  async lockPoint(gameId: string, quizId: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${TRAITOR_GAMES_URL}/${gameId}/points/${quizId}/locks`, null));
+  }
+
   // Starts or finishes the voting when it is time; otherwise the server changes nothing.
   async checkVoting(gameId: string): Promise<void> {
     await firstValueFrom(this.http.post<void>(`${TRAITOR_GAMES_URL}/${gameId}/voting-checks`, null));
