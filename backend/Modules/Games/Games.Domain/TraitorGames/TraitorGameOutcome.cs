@@ -45,6 +45,25 @@ public sealed class TraitorGameOutcome
         return IsTraitorFound() && HasTeamSolvedEnough() ? TraitorGameWinner.Team : TraitorGameWinner.Traitor;
     }
 
+    public int PlayerCount()
+    {
+        return _players.Count;
+    }
+
+    // A fraction from 0 to 1. The team always has tasks, since a game has at least four players.
+    public double SolvedTeamTaskRate()
+    {
+        return (double)SolvedTeamTaskCount() / TeamTaskCount();
+    }
+
+    // A fraction from 0 to 1 of the votes that were cast, so a player who abstained does not lower it. Empty when
+    // nobody voted, never 0.
+    public double? TraitorVoteRate()
+    {
+        var castVoteCount = _players.Count(player => player.Vote is not null);
+        return castVoteCount == 0 ? null : (double)CountVotesFor(_traitorId) / castVoteCount;
+    }
+
     // The traitor's answers are recorded like everyone else's, but they are not the team's progress.
     private IEnumerable<TraitorTask> TeamTasks()
     {

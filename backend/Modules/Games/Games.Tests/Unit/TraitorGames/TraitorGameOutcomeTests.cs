@@ -93,4 +93,25 @@ public class TraitorGameOutcomeTests
 
         winner.Should().Be(expected);
     }
+
+    // Two of the three cast votes are for the traitor; divided by the four players it would be a half.
+    [Fact]
+    public void Traitor_vote_rate_divides_the_votes_for_the_traitor_by_the_cast_votes_so_an_abstained_player_does_not_lower_it()
+    {
+        var game = CreateFinishedGame([1, 0, Abstained, 0], 0);
+
+        var rate = game.Outcome()!.TraitorVoteRate();
+
+        rate.Should().BeApproximately(2.0 / 3, 1e-9);
+    }
+
+    [Fact]
+    public void Game_in_which_nobody_voted_has_no_traitor_vote_rate_instead_of_zero()
+    {
+        var game = CreateFinishedGame([Abstained, Abstained, Abstained, Abstained], 0);
+
+        var rate = game.Outcome()!.TraitorVoteRate();
+
+        rate.Should().BeNull();
+    }
 }

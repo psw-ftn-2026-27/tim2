@@ -665,3 +665,11 @@ export interface TraitorTaskQuestionDto {
   text: string;
   options: string[];
 }
+
+export interface TraitorGameStatisticsDto {
+  traitorWinRate: number | null;
+  traitorFoundRate: number | null;
+  averageSolvedTeamTaskRate: number | null;
+  averageTraitorVoteRate: number | null;
+  averagePlayerCount: number | null;
+}
