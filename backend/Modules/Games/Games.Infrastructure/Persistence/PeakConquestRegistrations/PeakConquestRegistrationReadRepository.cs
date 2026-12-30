@@ -1,5 +1,5 @@
-using Games.Application.ClubRegistration;
 using Games.Application.PeakConquestRegistrations;
+using Games.Application.RegistrationViewing;
 using Games.Domain.PeakConquestRegistrations;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;

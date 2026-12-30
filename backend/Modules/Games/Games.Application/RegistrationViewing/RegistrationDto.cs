@@ -2,7 +2,7 @@ using Games.Application.PeakConquests;
 using Games.Domain.PeakConquestRegistrations;
 using Games.Domain.PeakConquests;
 
-namespace Games.Application.ClubRegistration;
+namespace Games.Application.RegistrationViewing;
 
 // HasTooFewMembers tells that fewer participants are still members than MinimumTeamSize. It is always false for a
 // registration that is no longer active. IsOwner tells that the user who asks owns the club. Challenges are in the

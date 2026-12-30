@@ -1,4 +1,4 @@
-using Games.Application.ClubRegistration;
+using Games.Application.RegistrationViewing;
 using Shared.Domain;
 
 namespace Games.Application.PeakConquestRegistrations;

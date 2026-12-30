@@ -2,7 +2,6 @@ using Games.Application.ClubRegistration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shared.Api;
-using Shared.Domain;
 
 namespace Games.Api;
 
@@ -43,19 +42,5 @@ public sealed class ClubRegistrationController : ControllerBase
     public async Task<ActionResult<ClubForRegistrationDto>> GetClubForRegistration(Guid clubId, [FromQuery] Guid conquestId)
     {
         return await _registrationQueries.GetClubForRegistrationAsync(conquestId, clubId, User.GetUserId());
-    }
-
-    [HttpGet]
-    public async Task<ActionResult<PageResult<RegistrationSummaryDto>>> GetRegistrations(
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
-    {
-        return await _registrationQueries.GetRegistrationsAsync(User.GetUserId(), page, pageSize);
-    }
-
-    [HttpGet("{id:guid}")]
-    public async Task<ActionResult<RegistrationDto>> GetRegistration(Guid id)
-    {
-        return await _registrationQueries.GetRegistrationAsync(id, User.GetUserId());
     }
 }

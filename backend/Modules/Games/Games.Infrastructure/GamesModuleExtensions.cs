@@ -20,6 +20,7 @@ using Games.Application.QuizLifecycle;
 using Games.Application.QuizManagement;
 using Games.Application.Quizzes;
 using Games.Application.QuizSolving;
+using Games.Application.RegistrationViewing;
 using Games.Application.SocialChallengeLifecycle;
 using Games.Application.SocialChallengeManagement;
 using Games.Application.SocialChallengeRuns;
@@ -177,5 +178,6 @@ public static class GamesModuleExtensions
         services.AddScoped<PeakConquestManagementQueries>();
         services.AddScoped<PeakConquestBrowsingQueries>();
         services.AddScoped<ClubRegistrationQueries>();
+        services.AddScoped<RegistrationViewingQueries>();
     }
 }
