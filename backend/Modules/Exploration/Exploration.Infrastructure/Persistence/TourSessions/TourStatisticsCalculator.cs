@@ -97,15 +97,25 @@ internal static class TourStatisticsCalculator
             isMostCommonAbandonmentPoint);
     }
 
-    // For the first key point the time is measured from the start of the session (P6).
+    // For the first key point the time is measured from the start of the session (P6), where the duration is zero.
+    // The difference of the durations kept at both key points leaves out the pause before a resume; a key point
+    // reached before durations were kept has none, and then the difference of the arrival times is used.
     private static double SecondsFromPreviousKeyPoint(TourStatisticsSessionRow session, TourStatisticsKeyPointRow keyPoint,
         List<TourStatisticsKeyPointRow> keyPoints)
     {
         var earlierKeyPoints = keyPoints.Where(earlier => earlier.Order < keyPoint.Order).ToList();
         var previousKeyPoint = LastReachedKeyPoint(session, earlierKeyPoints);
-        var previousTime = previousKeyPoint is null ? session.StartedAt : CompletedAt(session, previousKeyPoint);
+        var completion = Completion(session, keyPoint);
+        var previousCompletion = previousKeyPoint is null ? null : Completion(session, previousKeyPoint);
 
-        return (CompletedAt(session, keyPoint) - previousTime).TotalSeconds;
+        var previousDuration = previousCompletion is null ? TimeSpan.Zero : previousCompletion.ActiveDurationAtCompletion;
+        if (completion.ActiveDurationAtCompletion is not null && previousDuration is not null)
+        {
+            return (completion.ActiveDurationAtCompletion.Value - previousDuration.Value).TotalSeconds;
+        }
+
+        var previousTime = previousCompletion?.CompletedAt ?? session.StartedAt;
+        return (completion.CompletedAt - previousTime).TotalSeconds;
     }
 
     private static TourStatisticsKeyPointRow? LastReachedKeyPoint(TourStatisticsSessionRow session,
@@ -116,8 +126,8 @@ internal static class TourStatisticsCalculator
             .MaxBy(keyPoint => keyPoint.Order);
     }
 
-    private static DateTime CompletedAt(TourStatisticsSessionRow session, TourStatisticsKeyPointRow keyPoint)
+    private static TourStatisticsCompletionRow Completion(TourStatisticsSessionRow session, TourStatisticsKeyPointRow keyPoint)
     {
-        return session.Completions.First(completion => completion.KeyPointId == keyPoint.Id).CompletedAt;
+        return session.Completions.First(completion => completion.KeyPointId == keyPoint.Id);
     }
 }

@@ -186,9 +186,6 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                     b.Property<TimeSpan>("AccumulatedActiveDuration")
                         .HasColumnType("interval");
 
-                    b.Property<DateTime>("ActiveSince")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -472,6 +469,8 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
+
+                            b1.Property<long?>("ActiveDurationAtCompletion");
 
                             b1.Property<DateTime>("CompletedAt");
 

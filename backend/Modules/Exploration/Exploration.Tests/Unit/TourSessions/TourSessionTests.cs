@@ -17,9 +17,9 @@ public class TourSessionTests
     public void Session_that_is_not_active_cannot_be_abandoned()
     {
         var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), new Location(45.2671, 19.8335));
-        session.Abandon();
+        session.Abandon(DateTime.UtcNow);
 
-        var abandoning = () => session.Abandon();
+        var abandoning = () => session.Abandon(DateTime.UtcNow);
 
         abandoning.Should().Throw<DomainException>();
     }
@@ -28,9 +28,9 @@ public class TourSessionTests
     public void Arrival_cannot_be_checked_on_a_session_that_is_not_active()
     {
         var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), new Location(45.2671, 19.8335));
-        session.Abandon();
+        session.Abandon(DateTime.UtcNow);
 
-        var checking = () => session.RecordActivity(new Location(45.2672, 19.8336));
+        var checking = () => session.RecordActivity(new Location(45.2672, 19.8336), DateTime.UtcNow);
 
         checking.Should().Throw<DomainException>();
     }
@@ -41,9 +41,9 @@ public class TourSessionTests
         var firstPosition = new Location(45.2671, 19.8335);
         var secondPosition = new Location(45.2690, 19.8360);
         var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), firstPosition);
-        session.RecordActivity(firstPosition);
+        session.RecordActivity(firstPosition, DateTime.UtcNow);
 
-        session.RecordActivity(secondPosition);
+        session.RecordActivity(secondPosition, DateTime.UtcNow);
 
         session.TraveledMeters.Should().BeApproximately(firstPosition.DistanceInMetersTo(secondPosition), 0.000001);
         session.RecordedPositions.Select(position => position.Location).Should().Equal(firstPosition, secondPosition);
@@ -56,10 +56,10 @@ public class TourSessionTests
         var secondPosition = new Location(45.2690, 19.8360);
         var thirdPosition = new Location(45.2710, 19.8400);
         var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), firstPosition);
-        session.RecordActivity(firstPosition);
-        session.RecordActivity(secondPosition);
+        session.RecordActivity(firstPosition, DateTime.UtcNow);
+        session.RecordActivity(secondPosition, DateTime.UtcNow);
 
-        session.RecordActivity(thirdPosition);
+        session.RecordActivity(thirdPosition, DateTime.UtcNow);
 
         session.TraveledMeters.Should().BeApproximately(
             firstPosition.DistanceInMetersTo(secondPosition) + secondPosition.DistanceInMetersTo(thirdPosition), 0.000001);
@@ -70,10 +70,10 @@ public class TourSessionTests
     {
         var keyPointId = Guid.NewGuid();
         var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
-        session.RecordActivity(FirstPosition);
-        session.RecordActivity(SecondPosition);
+        session.RecordActivity(FirstPosition, DateTime.UtcNow);
+        session.RecordActivity(SecondPosition, DateTime.UtcNow);
         session.CompleteKeyPoint(keyPointId, false);
-        session.Abandon();
+        session.Abandon(DateTime.UtcNow);
         var traveledBefore = session.TraveledMeters;
 
         session.Resume(ResumePosition, DateTime.UtcNow);
@@ -122,36 +122,72 @@ public class TourSessionTests
     public void Resume_position_does_not_add_to_the_traveled_distance_and_the_next_recorded_position_is_measured_from_it()
     {
         var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
-        session.RecordActivity(FirstPosition);
-        session.Abandon();
+        session.RecordActivity(FirstPosition, DateTime.UtcNow);
+        session.Abandon(DateTime.UtcNow);
         session.Resume(ResumePosition, DateTime.UtcNow);
 
-        session.RecordActivity(SecondPosition);
+        session.RecordActivity(SecondPosition, DateTime.UtcNow);
 
         session.TraveledMeters.Should().BeApproximately(ResumePosition.DistanceInMetersTo(SecondPosition), 0.000001);
     }
 
-    // The pauses make every period, and the time between abandoning and resuming, last a measurable time.
     [Fact]
-    public void Duration_after_abandoning_resuming_and_completing_covers_only_the_active_periods()
+    public void First_check_after_starting_adds_the_whole_gap_since_the_start_when_it_is_shorter_than_5_minutes()
     {
         var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
-        Thread.Sleep(10);
-        session.Abandon();
-        Thread.Sleep(10);
-        session.Resume(ResumePosition, DateTime.UtcNow);
-        Thread.Sleep(10);
 
-        session.CompleteKeyPoint(Guid.NewGuid(), true);
+        session.RecordActivity(FirstPosition, session.StartedAt.AddMinutes(3));
 
-        session.AccumulatedActiveDuration.Should().Be(
-            (session.AbandonedAt!.Value - session.StartedAt) + (session.CompletedAt!.Value - session.ActiveSince));
+        session.AccumulatedActiveDuration.Should().Be(TimeSpan.FromMinutes(3));
+    }
+
+    [Fact]
+    public void Gap_of_8_days_between_two_checks_adds_only_5_minutes_to_the_duration()
+    {
+        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
+        var firstCheck = session.StartedAt.AddMinutes(1);
+        session.RecordActivity(FirstPosition, firstCheck);
+
+        session.RecordActivity(SecondPosition, firstCheck.AddDays(8));
+
+        session.AccumulatedActiveDuration.Should().Be(TimeSpan.FromMinutes(1) + TourSession.LongestCountedGap);
+    }
+
+    [Fact]
+    public void Reached_key_point_keeps_the_duration_of_the_session_so_far_without_the_pause_before_resuming()
+    {
+        var keyPointId = Guid.NewGuid();
+        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
+        session.RecordActivity(FirstPosition, session.StartedAt.AddMinutes(2));
+        session.Abandon(session.StartedAt.AddMinutes(4));
+        var resumedAt = session.AbandonedAt!.Value.AddDays(1);
+        session.Resume(ResumePosition, resumedAt);
+        session.RecordActivity(SecondPosition, resumedAt.AddMinutes(3));
+
+        session.CompleteKeyPoint(keyPointId, false);
+
+        session.CompletedKeyPoints.Should().ContainSingle()
+            .Which.ActiveDurationAtCompletion.Should().Be(TimeSpan.FromMinutes(2 + 2 + 3));
+    }
+
+    [Fact]
+    public void Duration_of_an_abandoned_and_resumed_session_adds_each_gap_between_checks_up_to_5_minutes_without_the_pause_before_resuming()
+    {
+        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
+        session.RecordActivity(FirstPosition, session.StartedAt.AddMinutes(2));
+        session.Abandon(session.StartedAt.AddMinutes(10));
+        var resumedAt = session.AbandonedAt!.Value.AddDays(2);
+        session.Resume(ResumePosition, resumedAt);
+
+        session.RecordActivity(SecondPosition, resumedAt.AddMinutes(3));
+
+        session.AccumulatedActiveDuration.Should().Be(TimeSpan.FromMinutes(2) + TourSession.LongestCountedGap + TimeSpan.FromMinutes(3));
     }
 
     private static TourSession CreateAbandonedSession()
     {
         var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
-        session.Abandon();
+        session.Abandon(DateTime.UtcNow);
         return session;
     }
 }

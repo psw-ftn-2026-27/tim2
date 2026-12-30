@@ -9,15 +9,16 @@ public sealed class KeyPointArrival
     private const double ArrivalRangeInMeters = 50;
 
     // Every check is recorded as activity, together with the tourist's position. Only the next uncompleted key point in the author's order
-    // can be reached (P1); being near any other key point changes nothing.
-    public void Check(TourSession session, Tour tour, Location? position)
+    // can be reached (P1); being near any other key point changes nothing. The current time is a parameter,
+    // as in TourSession.RecordActivity.
+    public void Check(TourSession session, Tour tour, Location? position, DateTime now)
     {
         if (position is null)
         {
             throw new DomainException("Your position is not set. Set it before you check your arrival.");
         }
 
-        session.RecordActivity(position);
+        session.RecordActivity(position, now);
 
         var remainingKeyPoints = RemainingKeyPoints(session, tour);
         if (remainingKeyPoints.Count == 0)

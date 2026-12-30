@@ -12,5 +12,6 @@ public interface ITourSessionReadRepository
     Task<TourStatisticsDto?> GetTourStatisticsAsync(Guid tourId, Guid authorId);
     Task<PageResult<TourSessionSummaryDto>> GetSessionsOfTouristAsync(Guid touristId, int page, int pageSize);
     Task<TourSessionDetailsDto?> GetSessionDetailsAsync(Guid touristId, Guid sessionId);
+    Task<TourSessionStatisticsDto> GetStatisticsOfTouristAsync(Guid touristId);
     Task<Guid?> GetResumableSessionIdAsync(Guid touristId, Guid tourId, DateTime abandonedSince);
 }

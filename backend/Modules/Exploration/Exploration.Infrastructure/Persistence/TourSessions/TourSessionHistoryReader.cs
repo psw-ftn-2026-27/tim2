@@ -26,8 +26,6 @@ internal static class TourSessionHistoryReader
                 tour.Name,
                 session.Status,
                 session.StartedAt,
-                session.LastActivityAt,
-                session.ActiveSince,
                 session.AccumulatedActiveDuration,
                 tour.KeyPoints.Count(keyPoint => session.CompletedKeyPoints.Any(completion => completion.KeyPointId == keyPoint.Id)),
                 tour.KeyPoints.Count))
@@ -48,8 +46,6 @@ internal static class TourSessionHistoryReader
                     tour.Name,
                     session.Status,
                     session.StartedAt,
-                    session.LastActivityAt,
-                    session.ActiveSince,
                     session.AccumulatedActiveDuration,
                     tour.KeyPoints.Count(keyPoint => session.CompletedKeyPoints.Any(completion => completion.KeyPointId == keyPoint.Id)),
                     tour.KeyPoints.Count),
@@ -93,21 +89,9 @@ internal static class TourSessionHistoryReader
             row.TourName,
             row.Status,
             row.StartedAt,
-            DurationSeconds(row),
+            // The session keeps its duration in every status (P6).
+            row.AccumulatedActiveDuration.TotalSeconds,
             CompletedPercentage(row));
-    }
-
-    // Only the active periods count (P7). A completed or abandoned session has added all of them up; an active
-    // one adds the current period until its last activity, and without any activity the period has lasted nothing yet.
-    private static double DurationSeconds(TourSessionHistoryRow row)
-    {
-        if (row.Status != TourSessionStatus.Active)
-        {
-            return row.AccumulatedActiveDuration.TotalSeconds;
-        }
-
-        var lastActivity = row.LastActivityAt ?? row.ActiveSince;
-        return (row.AccumulatedActiveDuration + (lastActivity - row.ActiveSince)).TotalSeconds;
     }
 
     // Reached key points out of all key points of the tour (P3).
