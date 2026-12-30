@@ -2,12 +2,13 @@
   align-items: flex-end;
   border-bottom: 1px solid var(--color-border);
   display: flex;
-  gap: 1px;
   height: 12rem;
   position: relative;
 }
 
+// The bars are told apart by a line of the card's own colour, not by a gap between them.
 .bar {
+  border-left: 1px solid var(--color-surface);
   flex: 1;
 }
 

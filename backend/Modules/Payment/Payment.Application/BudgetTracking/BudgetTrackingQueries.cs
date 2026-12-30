@@ -41,9 +41,10 @@ public sealed class BudgetTrackingQueries
 
         var purchases = await _tokenReadRepository.GetUnrefundedForBudgetAsync(touristId);
         var counted = purchases.Where(purchase => plan.Counts(purchase.PurchasedAt)).ToList();
-        var analysis = _budgetAnalysis.Analyze(plan, ToBudgetPurchases(purchases), DiscountCalendar.Today());
+        var budgetPurchases = ToBudgetPurchases(purchases);
+        var analysis = _budgetAnalysis.Analyze(plan, budgetPurchases, DiscountCalendar.Today());
 
-        return new BudgetPlanDetailsDto(ToDto(plan, ToBudgetPurchases(purchases)), counted, ToDto(analysis));
+        return new BudgetPlanDetailsDto(ToDto(plan, budgetPurchases), counted, ToDto(analysis));
     }
 
     // The plans that a purchase of the given amount made today would take over their budget, so that

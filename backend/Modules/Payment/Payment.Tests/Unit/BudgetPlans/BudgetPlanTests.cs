@@ -33,7 +33,8 @@ public class BudgetPlanTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Plan_without_a_positive_amount_is_rejected(int amount)
+    [InlineData(BudgetPlan.MaxAmount + 1)]
+    public void Plan_without_a_positive_amount_up_to_the_maximum_is_rejected(int amount)
     {
         var create = () => new BudgetPlan(WellKnownUsers.Explorer, "Leto", amount, Period());
 
@@ -84,6 +85,29 @@ public class BudgetPlanTests
         usage.Should().Be(expected);
     }
 
+    // 80 % of 101 EC is 80.8 EC: 80 EC is still within the budget, 81 EC is near the limit.
+    [Theory]
+    [InlineData(80, BudgetUsage.WithinBudget)]
+    [InlineData(81, BudgetUsage.NearLimit)]
+    public void Eighty_percent_of_an_amount_that_is_not_round_is_not_rounded(int spent, BudgetUsage expected)
+    {
+        var plan = new BudgetPlan(WellKnownUsers.Explorer, "Leto", 101, Period());
+
+        var usage = plan.Usage(spent);
+
+        usage.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Plan_of_the_largest_amount_spending_nothing_is_within_its_budget()
+    {
+        var plan = new BudgetPlan(WellKnownUsers.Explorer, "Leto", BudgetPlan.MaxAmount, Period());
+
+        var usage = plan.Usage(0);
+
+        usage.Should().Be(BudgetUsage.WithinBudget);
+    }
+
     [Fact]
     public void Remaining_amount_falls_below_zero_once_the_budget_is_exceeded()
     {
@@ -104,6 +128,18 @@ public class BudgetPlanTests
         var exceeded = plan.WouldBeExceededBy(amount, 900, StartsOn);
 
         exceeded.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    public void Purchase_does_not_exceed_a_plan_already_over_its_budget(int amount)
+    {
+        var plan = CreatePlan();
+
+        var exceeded = plan.WouldBeExceededBy(amount, Amount + 50, StartsOn);
+
+        exceeded.Should().BeFalse();
     }
 
     [Fact]
