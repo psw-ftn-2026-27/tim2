@@ -28,7 +28,6 @@ public sealed class CartPurchasingService
     private readonly IProductRepository _productRepository;
     private readonly IDiscountRepository _discountRepository;
     private readonly IBudgetPlanRepository _planRepository;
-    private readonly ITourPurchaseTokenReadRepository _tokenReadRepository;
     private readonly CartCheckout _cartCheckout;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IExplorationApi _explorationApi;
@@ -43,7 +42,6 @@ public sealed class CartPurchasingService
         IProductRepository productRepository,
         IDiscountRepository discountRepository,
         IBudgetPlanRepository planRepository,
-        ITourPurchaseTokenReadRepository tokenReadRepository,
         CartCheckout cartCheckout,
         IUnitOfWork unitOfWork,
         IExplorationApi explorationApi,
@@ -57,7 +55,6 @@ public sealed class CartPurchasingService
         _productRepository = productRepository;
         _discountRepository = discountRepository;
         _planRepository = planRepository;
-        _tokenReadRepository = tokenReadRepository;
         _cartCheckout = cartCheckout;
         _unitOfWork = unitOfWork;
         _explorationApi = explorationApi;
@@ -80,10 +77,6 @@ public sealed class CartPurchasingService
             : await _productRepository.GetByEntityIdsAsync(cart.Items.Select(item => item.EntityId).ToList());
         var publishedTours = await GetPublishedToursAsync(cart);
         var activeDiscounts = await _discountRepository.GetActiveAsync(DiscountCalendar.Today());
-        var plans = await _planRepository.GetByTouristAsync(buyerId);
-        var earlierPurchases = (await _tokenReadRepository.GetUnrefundedForBudgetAsync(buyerId))
-            .Select(purchase => new BudgetPurchase(purchase.PurchasedAt, purchase.Price))
-            .ToList();
         var wallet = await _walletRepository.GetByUserIdAsync(buyerId);
         if (wallet is null)
         {
@@ -110,13 +103,17 @@ public sealed class CartPurchasingService
                 "/payment/sales-analytics");
         }
 
-        await NotifyReachedBudgetsAsync(buyerId, plans, earlierPurchases, tokens);
+        await NotifyReachedBudgetsAsync(buyerId, tokens);
     }
 
-    // The buyer learns of each plan the purchase took to 80 % of its amount or over it.
-    private async Task NotifyReachedBudgetsAsync(Guid buyerId, List<BudgetPlan> plans, List<BudgetPurchase> earlierPurchases, List<TourPurchaseToken> tokens)
+    // The buyer learns of each plan the purchase took to 80 % of its amount or over it. Read after the
+    // purchase is saved, so the tokens of this purchase are left out to get what was spent before it.
+    private async Task NotifyReachedBudgetsAsync(Guid buyerId, List<TourPurchaseToken> tokens)
     {
-        var newPurchases = tokens.Select(token => new BudgetPurchase(token.PurchasedAt, token.PriceAfterCoupon())).ToList();
+        var plans = await _planRepository.GetByTouristAsync(buyerId);
+        var owned = await _tokenRepository.GetUnrefundedByBuyerAsync(buyerId);
+        var earlierPurchases = ToBudgetPurchases(owned.Where(token => tokens.All(bought => bought.Id != token.Id)));
+        var newPurchases = ToBudgetPurchases(tokens);
         foreach (var plan in plans)
         {
             var usage = plan.UsageReachedBy(earlierPurchases, newPurchases);
@@ -134,6 +131,11 @@ public sealed class CartPurchasingService
                 $"You have spent {spent} of the {plan.Amount} EC in your plan {plan.Name}.",
                 $"/payment/budget-plans/{plan.Id}");
         }
+    }
+
+    private static List<BudgetPurchase> ToBudgetPurchases(IEnumerable<TourPurchaseToken> tokens)
+    {
+        return tokens.Select(token => new BudgetPurchase(token.PurchasedAt, token.PriceAfterCoupon())).ToList();
     }
 
     private async Task<GiftCard?> GetGiftCardAsync(Guid buyerId, Guid? giftCardId)

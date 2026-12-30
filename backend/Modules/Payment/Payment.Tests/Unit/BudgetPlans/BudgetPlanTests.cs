@@ -189,6 +189,7 @@ public class BudgetPlanTests
     [Theory]
     [InlineData(100, 100)]
     [InlineData(800, 100)]
+    [InlineData(900, 100)]
     [InlineData(1100, 50)]
     public void Purchase_that_leaves_the_status_as_it_was_reaches_nothing(int spentBefore, int price)
     {

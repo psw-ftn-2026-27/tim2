@@ -92,10 +92,32 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
         galleryPurchases.Should().ContainSingle(token => token.RefundedAt == null);
     }
 
-    // The third explorer's Weekend plan is already near its limit and the cart takes it over its amount;
-    // the roomy plan stays within its budget, and the past and the upcoming plans do not hold today.
+    // The third explorer's cart costs the discounted Synagogue and the Gallery, and comes on top of the
+    // 2320 EC already spent today: the Month plan goes over 80 %, the Weekend plan over its amount and
+    // the roomy plan stays within its budget.
     [Fact]
-    public async Task Purchasing_the_cart_tells_the_buyer_of_each_plan_it_takes_over_a_threshold()
+    public async Task Purchasing_the_cart_tells_the_buyer_of_a_plan_it_takes_over_eighty_percent()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var plan = BudgetPlanSeed.ThirdExplorerHalfSpentPlan;
+        var before = await NotificationsOfAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer))
+            .Where(notification => before.All(old => old.Id != notification.Id))
+            .Should().ContainSingle(notification => notification.Link == $"/payment/budget-plans/{plan.Id}")
+            .Which.Should().BeEquivalentTo(new
+            {
+                Type = "Budget",
+                Title = "Budget plan near its limit",
+                Text = $"You have spent {SpentAfterThirdExplorersCart()} of the {plan.Amount} EC in your plan {plan.Name}.",
+            });
+    }
+
+    [Fact]
+    public async Task Purchasing_the_cart_tells_the_buyer_of_a_plan_it_takes_over_its_amount()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
         var plan = BudgetPlanSeed.ThirdExplorerNearlySpentPlan;
@@ -104,26 +126,28 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
         var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        var received = (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer))
-            .Where(notification => before.All(old => old.Id != notification.Id));
-        received.Should().ContainSingle().Which.Should().BeEquivalentTo(new
-        {
-            Type = "Budget",
-            Title = "Budget plan exceeded",
-            Link = $"/payment/budget-plans/{plan.Id}",
-        });
+        (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer))
+            .Where(notification => before.All(old => old.Id != notification.Id))
+            .Should().ContainSingle(notification => notification.Link == $"/payment/budget-plans/{plan.Id}")
+            .Which.Should().BeEquivalentTo(new
+            {
+                Type = "Budget",
+                Title = "Budget plan exceeded",
+                Text = $"You have spent {SpentAfterThirdExplorersCart()} of the {plan.Amount} EC in your plan {plan.Name}.",
+            });
     }
 
     [Fact]
-    public async Task Rejected_purchase_tells_the_buyer_of_no_plan()
+    public async Task Purchasing_the_cart_tells_the_buyer_nothing_of_a_plan_it_leaves_within_its_budget()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
-        var before = await NotificationsOfAsync(WellKnownUsers.ThirdExplorer);
+        var plan = BudgetPlanSeed.ThirdExplorerRoomyPlan;
 
-        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, "NO-SUCH-COUPON"));
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer)).Should().HaveSameCount(before);
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer))
+            .Should().NotContain(notification => notification.Link == $"/payment/budget-plans/{plan.Id}");
     }
 
     [Fact]
@@ -356,5 +380,12 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
         var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private static int SpentAfterThirdExplorersCart()
+    {
+        return BudgetPlanSeed.ThirdExplorerSpentToday
+            + DiscountSeed.SecondExplorerActiveSynagogue.Apply(ProductSeed.Synagogue.Price)
+            + ProductSeed.CheapGallery.Price;
     }
 }

@@ -14,6 +14,8 @@ internal static class BudgetPlanSeed
     public static readonly BudgetPlan ThirdExplorerRoomyPlan;
     // 2500 EC, so 2320 EC spent is above 80 % and 180 EC is left.
     public static readonly BudgetPlan ThirdExplorerNearlySpentPlan;
+    // 4000 EC, so 2320 EC spent is below 80 % and the 1025 EC of the third explorer's cart takes it above.
+    public static readonly BudgetPlan ThirdExplorerHalfSpentPlan;
     public static readonly BudgetPlan ThirdExplorerPastPlan;
     // Starts in ten days, so none of today's purchases count in it.
     public static readonly BudgetPlan ThirdExplorerUpcomingPlan;
@@ -25,10 +27,11 @@ internal static class BudgetPlanSeed
 
         ThirdExplorerRoomyPlan = new(WellKnownUsers.ThirdExplorer, "Zima", 5000, new BudgetPeriod(today.AddDays(-10), today.AddDays(10)));
         ThirdExplorerNearlySpentPlan = new(WellKnownUsers.ThirdExplorer, "Vikend", 2500, new BudgetPeriod(today.AddDays(-1), today.AddDays(1)));
+        ThirdExplorerHalfSpentPlan = new(WellKnownUsers.ThirdExplorer, "Mesec", 4000, new BudgetPeriod(today.AddDays(-3), today.AddDays(3)));
         ThirdExplorerPastPlan = new(WellKnownUsers.ThirdExplorer, "Leto", 1000, new BudgetPeriod(today.AddDays(-100), today.AddDays(-50)));
         ThirdExplorerUpcomingPlan = new(WellKnownUsers.ThirdExplorer, "Proleće", 1000, new BudgetPeriod(today.AddDays(10), today.AddDays(40)));
         SecondExplorerPlan = new(WellKnownUsers.SecondExplorer, "Godina", 3000, new BudgetPeriod(today.AddDays(-10), today.AddDays(100)));
     }
 
-    public static BudgetPlan[] All => [ThirdExplorerRoomyPlan, ThirdExplorerNearlySpentPlan, ThirdExplorerPastPlan, ThirdExplorerUpcomingPlan, SecondExplorerPlan];
+    public static BudgetPlan[] All => [ThirdExplorerRoomyPlan, ThirdExplorerNearlySpentPlan, ThirdExplorerHalfSpentPlan, ThirdExplorerPastPlan, ThirdExplorerUpcomingPlan, SecondExplorerPlan];
 }
