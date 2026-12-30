@@ -9,18 +9,21 @@ public sealed record TraitorGameStatistics
     public double? AverageSolvedTeamTaskRate { get; }
     public double? AverageTraitorVoteRate { get; }
     public double? AveragePlayerCount { get; }
+    public double? TraitorAloneInRangeLockRate { get; }
 
     public TraitorGameStatistics(
         double? traitorWinRate,
         double? traitorFoundRate,
         double? averageSolvedTeamTaskRate,
         double? averageTraitorVoteRate,
-        double? averagePlayerCount)
+        double? averagePlayerCount,
+        double? traitorAloneInRangeLockRate)
     {
         TraitorWinRate = traitorWinRate;
         TraitorFoundRate = traitorFoundRate;
         AverageSolvedTeamTaskRate = averageSolvedTeamTaskRate;
         AverageTraitorVoteRate = averageTraitorVoteRate;
         AveragePlayerCount = averagePlayerCount;
+        TraitorAloneInRangeLockRate = traitorAloneInRangeLockRate;
     }
 }
