@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import L from 'leaflet';
-import { MapCircle, MapLocation, MapView, MapZone } from './map';
+import { MapCircle, MapLocation, MapPoint, MapView, MapZone } from './map';
 
 const FORTRESS: MapLocation = {
   latitude: 45.2517,
@@ -544,6 +544,113 @@ describe('MapView', () => {
 
       zoomTo(16);
       expect(labels().length).toBe(2);
+    });
+  });
+
+  describe('showing the walked track', () => {
+    // Walked from the square towards the beach, past where the planned stops are.
+    const TRACK: MapPoint[] = [
+      { latitude: 45.2551, longitude: 19.8451 },
+      { latitude: 45.2502, longitude: 19.8405 },
+      { latitude: 45.2431, longitude: 19.8398 },
+    ];
+    let leafletMap: L.Map;
+
+    // Keeps the Leaflet map the component creates, so a test can look at what is drawn on it.
+    beforeEach(() => {
+      const createMap = L.map;
+      vi.spyOn(L, 'map').mockImplementation((element, options) => {
+        leafletMap = createMap(element, options);
+        return leafletMap;
+      });
+    });
+
+    async function showTrack(track: MapPoint[]): Promise<void> {
+      fixture.componentRef.setInput('track', track);
+      await fixture.whenStable();
+    }
+
+    function tracks(): L.Polyline[] {
+      const found: L.Polyline[] = [];
+      leafletMap.eachLayer((layer) => {
+        if (layer instanceof L.Polyline && layer.options.className === 'map-track') {
+          found.push(layer);
+        }
+      });
+      return found;
+    }
+
+    function trackPoints(line: L.Polyline): number[][] {
+      return (line.getLatLngs() as L.LatLng[]).map((point) => [point.lat, point.lng]);
+    }
+
+    it('draws no track when the page passes none, so the map looks as before', async () => {
+      await show([FORTRESS, SQUARE], false);
+
+      expect(count('.map-track')).toBe(0);
+      expect(tracks()).toEqual([]);
+    });
+
+    it('draws no line for a single point', async () => {
+      await showTrack([TRACK[0]]);
+
+      expect(count('.map-track')).toBe(0);
+    });
+
+    it('draws one straight line through the points in their order, without asking the server', async () => {
+      await showTrack(TRACK);
+
+      expect(count('.map-track')).toBe(1);
+      const [line] = tracks();
+      expect(trackPoints(line)).toEqual(TRACK.map((point) => [point.latitude, point.longitude]));
+      expect(router.calls).toBe(0);
+    });
+
+    it('looks different from the planned path, not only in colour', async () => {
+      await showTrack(TRACK);
+
+      const [line] = tracks();
+      expect(line.options.dashArray).toBeTruthy();
+    });
+
+    it('asks for the planned path through the locations only and keeps its length', async () => {
+      await show([FORTRESS, SQUARE], true);
+      await showTrack(TRACK);
+
+      expect(router.calls).toBe(1);
+      expect(router.receivedStops.length).toBe(2);
+      expect(lengths.at(-1)).toBe(3.2);
+      expect(count('.map-track')).toBe(1);
+    });
+
+    it('still shows the track when the planned path cannot be created', async () => {
+      router.fails = true;
+      await showTrack(TRACK);
+      await show([FORTRESS, SQUARE], true);
+
+      expect(fixture.nativeElement.textContent).toContain('Path could not be created');
+      expect(count('.map-track')).toBe(1);
+    });
+
+    it('fits the view around every pin and the whole track together', async () => {
+      const fitBounds = vi.spyOn(L.Map.prototype, 'fitBounds');
+      await show([FORTRESS], false);
+      await showTrack(TRACK);
+
+      const view = fitBounds.mock.lastCall![0] as L.LatLngBounds;
+      expect(view.contains([FORTRESS.latitude, FORTRESS.longitude])).toBe(true);
+      TRACK.forEach((point) => expect(view.contains([point.latitude, point.longitude])).toBe(true));
+    });
+
+    it('lets a click on the line through to the map while pickLocation is on', async () => {
+      const picks: MapLocation[] = [];
+      fixture.componentInstance.locationPicked.subscribe((location) => picks.push(location));
+      fixture.componentRef.setInput('pickLocation', true);
+      await showTrack(TRACK);
+
+      fixture.nativeElement.querySelector('path.map-track').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      expect(picks.length).toBe(1);
     });
   });
 

@@ -34,7 +34,7 @@ public class TourStatisticsQueryTests : BaseIntegrationTest
         statistics.AbandonedCount.Should().Be(sessions.Count(session => session.Status == TourSessionStatus.Abandoned));
         statistics.ActiveCount.Should().Be(sessions.Count(session => session.Status == TourSessionStatus.Active));
         statistics.AverageCompletionSeconds.Should().BeApproximately(
-            completed.Average(session => (Stored(session.CompletedAt!.Value) - Stored(session.StartedAt)).TotalSeconds), SecondsTolerance);
+            completed.Average(session => Stored(session.AccumulatedActiveDuration).TotalSeconds), SecondsTolerance);
     }
 
     [Fact]
@@ -196,5 +196,10 @@ public class TourStatisticsQueryTests : BaseIntegrationTest
     private static DateTime Stored(DateTime time)
     {
         return new DateTime(time.Ticks - time.Ticks % TimeSpan.TicksPerMicrosecond, time.Kind);
+    }
+
+    private static TimeSpan Stored(TimeSpan duration)
+    {
+        return TimeSpan.FromTicks(duration.Ticks - duration.Ticks % TimeSpan.TicksPerMicrosecond);
     }
 }

@@ -1,17 +1,13 @@
 import { httpResource } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PageResult } from '../../../../shared/api/page-result';
 import { TourSessionSummaryDto } from '../../api/exploration-api-types';
+import { formatDuration } from '../../tour-statistics/key-point-statistics-details/key-point-statistics-details';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 
-// The duration in whole minutes, with hours once it reaches an hour. The details page uses it too.
-export function formatDuration(seconds: number): string {
-  const totalMinutes = Math.round(seconds / 60);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
-}
+const pageSize = 10;
 
 export function formatDate(value: string): string {
   return new Date(value).toLocaleDateString('en-GB');
@@ -26,11 +22,30 @@ export function formatDate(value: string): string {
 export class MySessions {
   protected readonly auth = inject(Auth);
 
-  // The server returns every session of the tourist, newest first, without paging.
-  protected readonly sessions = httpResource<TourSessionSummaryDto[]>(
-    () => '/api/exploration/tour-sessions/mine',
+  protected readonly page = signal(1);
+
+  // The server returns the sessions of the tourist newest first, one page at a time.
+  protected readonly sessions = httpResource<PageResult<TourSessionSummaryDto>>(() => {
+    const params = new URLSearchParams();
+    params.append('page', String(this.page()));
+    params.append('pageSize', String(pageSize));
+    return `/api/exploration/tour-sessions/mine?${params.toString()}`;
+  });
+
+  protected readonly isFirstPage = computed(() => this.page() === 1);
+
+  protected readonly isLastPage = computed(
+    () => this.page() * pageSize >= (this.sessions.value()?.totalCount ?? 0),
   );
 
   protected readonly formatDuration = formatDuration;
   protected readonly formatDate = formatDate;
+
+  protected previousPage(): void {
+    this.page.update((page) => page - 1);
+  }
+
+  protected nextPage(): void {
+    this.page.update((page) => page + 1);
+  }
 }

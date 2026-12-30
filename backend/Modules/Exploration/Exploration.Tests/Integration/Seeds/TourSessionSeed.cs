@@ -23,6 +23,8 @@ internal static class TourSessionSeed
     public static readonly TourSession FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached;
     public static readonly TourSession SixthExplorersOlderCompletedAvala;
     public static readonly TourSession SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached;
+    public static readonly TourSession BuyersOlderAbandonedSkadarlija;
+    public static readonly TourSession BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions;
 
     static TourSessionSeed()
     {
@@ -115,6 +117,20 @@ internal static class TourSessionSeed
         SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached.CompleteKeyPoint(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.KeyPoints[0].Id, false);
         // Left (not active), because this tourist already has an active run of another tour and a tourist has at most one active run.
         SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached.Abandon();
+
+        BuyersOlderAbandonedSkadarlija = new(TourPurchaseSeed.Buyer,
+            TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Id, new Location(44.8150, 20.4600));
+        BuyersOlderAbandonedSkadarlija.Abandon();
+
+        // The latest run must start strictly after the older one, so the order by StartedAt is certain.
+        Thread.Sleep(10);
+        BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions = new(TourPurchaseSeed.Buyer,
+            TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Id, new Location(44.8150, 20.4600));
+        BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions.RecordActivity(new Location(44.8150, 20.4600));
+        BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions.CompleteKeyPoint(
+            TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.KeyPoints[0].Id, false);
+        BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions.RecordActivity(new Location(44.8200, 20.4500));
+        BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions.Abandon();
     }
 
     public static TourSession[] All =>
@@ -125,6 +141,7 @@ internal static class TourSessionSeed
         FourthExplorersActiveZrenjaninWithFirstKeyPointReached, FifthExplorersActiveSuboticaWithFirstKeyPointReached,
         SixthExplorersActiveSubotica, SeventhExplorersVrsacAbandonedBeforeFirstKeyPoint, EighthExplorersVrsacAbandonedBeforeFirstKeyPoint,
         FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached, FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached,
-        SixthExplorersOlderCompletedAvala, SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached
+        SixthExplorersOlderCompletedAvala, SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached,
+        BuyersOlderAbandonedSkadarlija, BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions
     ];
 }

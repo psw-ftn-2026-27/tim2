@@ -1,0 +1,26 @@
+// The coloured mark of a key point state in the legend above the map. It has the colour of the
+// pins, and the legend names each state, so the colour is never the only signal.
+.state {
+  border-radius: 50%;
+  display: inline-block;
+  height: var(--space-3);
+  margin-right: var(--space-2);
+  vertical-align: middle;
+  width: var(--space-3);
+}
+
+.state--high {
+  background: var(--color-map-high);
+}
+
+.state--medium {
+  background: var(--color-map-medium);
+}
+
+.state--low {
+  background: var(--color-map-low);
+}
+
+.legend {
+  font-size: var(--font-size-sm);
+}

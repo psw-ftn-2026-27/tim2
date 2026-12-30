@@ -53,6 +53,25 @@ public sealed class TourExecutionService
         await _unitOfWork.SaveChangesAsync();
     }
 
+    // The rules live in TourStarting.Resume; the service only loads the chosen session, the latest session
+    // of its tour and the active session, which the rules compare.
+    public async Task ResumeAsync(Guid touristId, Guid sessionId)
+    {
+        var session = await _sessionRepository.GetOfTouristAsync(touristId, sessionId);
+        if (session is null)
+        {
+            throw new NotFoundException($"Tour session {sessionId} does not exist.");
+        }
+        var latestSessionOfTour = await _sessionRepository.GetLatestByTouristAndTourAsync(touristId, session.TourId);
+        var activeSession = await _sessionRepository.GetActiveByTouristAsync(touristId);
+        var isPurchased = await _paymentApi.HasPurchasedAsync(touristId, session.TourId);
+        var position = await _positionsApi.GetPositionAsync(touristId);
+        var location = position is null ? null : new Location(position.Latitude, position.Longitude);
+
+        _tourStarting.Resume(session, latestSessionOfTour, activeSession, isPurchased, location, DateTime.UtcNow);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
     public async Task AbandonAsync(Guid touristId, Guid tourId)
     {
         var session = await _sessionRepository.GetActiveByTouristAndTourAsync(touristId, tourId);

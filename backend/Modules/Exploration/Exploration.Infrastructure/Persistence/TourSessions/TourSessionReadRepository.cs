@@ -5,6 +5,7 @@ using Exploration.Application.TourStatistics;
 using Exploration.Domain.TourSessions;
 using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
+using Shared.Domain;
 
 namespace Exploration.Infrastructure.Persistence.TourSessions;
 
@@ -43,14 +44,29 @@ internal sealed class TourSessionReadRepository : ITourSessionReadRepository
         return TourStatisticsReader.ReadAsync(_dbContext, tourId, authorId);
     }
 
-    public Task<List<TourSessionSummaryDto>> GetSessionsOfTouristAsync(Guid touristId)
+    public Task<PageResult<TourSessionSummaryDto>> GetSessionsOfTouristAsync(Guid touristId, int page, int pageSize)
     {
-        return TourSessionHistoryReader.ReadSessionsAsync(_dbContext, touristId);
+        return TourSessionHistoryReader.ReadSessionsAsync(_dbContext, touristId, page, pageSize);
     }
 
     public Task<TourSessionDetailsDto?> GetSessionDetailsAsync(Guid touristId, Guid sessionId)
     {
         return TourSessionHistoryReader.ReadDetailsAsync(_dbContext, touristId, sessionId);
+    }
+
+    // The tourist's latest session of the tour, when it was abandoned since the given time (P1, P2) and the
+    // tourist has no active session (P3). It only hints what to offer; the resume command checks the rules again.
+    public Task<Guid?> GetResumableSessionIdAsync(Guid touristId, Guid tourId, DateTime abandonedSince)
+    {
+        return _dbContext.TourSessions
+            .Where(session => session.TouristId == touristId && session.TourId == tourId)
+            .OrderByDescending(session => session.StartedAt)
+            .Take(1)
+            .Where(session => session.Status == TourSessionStatus.Abandoned && session.AbandonedAt >= abandonedSince)
+            .Where(session => !_dbContext.TourSessions.Any(other =>
+                other.TouristId == touristId && other.Status == TourSessionStatus.Active))
+            .Select(session => (Guid?)session.Id)
+            .FirstOrDefaultAsync();
     }
 
     private static IQueryable<TourProgressDto> ProjectToProgress(IQueryable<TourSession> sessions, IQueryable<Tour> tours)

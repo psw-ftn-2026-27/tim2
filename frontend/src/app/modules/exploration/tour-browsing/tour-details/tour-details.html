@@ -67,11 +67,20 @@
         }
 
         @if (current.isPurchased) {
-          <p>
-            <button class="button button--primary" type="button" (click)="start()">
-              Start tour
-            </button>
-          </p>
+          @if (current.resumableSessionId; as sessionId) {
+            <div class="row">
+              <button class="button button--primary" type="button" (click)="resume(sessionId)">
+                Resume tour
+              </button>
+              <button class="button" type="button" (click)="start()">Start new tour</button>
+            </div>
+          } @else {
+            <p>
+              <button class="button button--primary" type="button" (click)="start()">
+                Start tour
+              </button>
+            </p>
+          }
           @if (startError()) {
             <p class="error">{{ startError() }}</p>
             @if (positionMissing()) {

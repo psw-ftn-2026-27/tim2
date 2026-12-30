@@ -76,7 +76,7 @@ export class TourStatistics {
   // Null while there is no completed session, so the template shows a message instead.
   protected readonly averageCompletion = computed(() => {
     const seconds = this.statistics.hasValue() ? this.statistics.value().averageCompletionSeconds : null;
-    return seconds === null ? null : formatDuration(seconds);
+    return seconds === null ? null : formatDuration(seconds, true);
   });
 
   // Every key point tied for the most abandonments, named above the map.

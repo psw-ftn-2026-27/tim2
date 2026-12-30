@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { MapCircle, MapLocation, MapView, MapZone } from '../../shared/map/map';
+import { MapCircle, MapLocation, MapPoint, MapView, MapZone } from '../../shared/map/map';
 
 @Component({
   imports: [MapView],
@@ -37,9 +37,25 @@ export class MapDemo {
   // A click that goes through a zone picks a place, like on the rest of the map.
   protected readonly pickedThroughZone = signal<MapLocation | null>(null);
 
+  protected togglePlannedPath(): void {
+    this.showPlannedPath.update((shown) => !shown);
+  }
+
   protected toggleZonesClickable(): void {
     this.zonesClickable.update((clickable) => !clickable);
   }
+
+  // A made-up walk past the same stops: the tourist cut across instead of following the planned path.
+  protected readonly walkedTrack: MapPoint[] = [
+    { latitude: 45.2517, longitude: 19.8636 },
+    { latitude: 45.2535, longitude: 19.856 },
+    { latitude: 45.2551, longitude: 19.8451 },
+    { latitude: 45.2565, longitude: 19.8495 },
+    { latitude: 45.2559, longitude: 19.851 },
+    { latitude: 45.2492, longitude: 19.8468 },
+    { latitude: 45.244, longitude: 19.8462 },
+  ];
+  protected readonly showPlannedPath = signal(true);
 
   protected readonly showPath = signal(false);
   protected readonly pathLength = signal<number | null>(null);

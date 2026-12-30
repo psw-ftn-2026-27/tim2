@@ -6,12 +6,13 @@ namespace Exploration.Infrastructure.Persistence.TourSessions;
 // Plain rows read from the database, so the history is derived without loading aggregates.
 internal sealed record TourSessionHistoryRow(
     Guid Id,
+    Guid TourId,
     string TourName,
     TourSessionStatus Status,
     DateTime StartedAt,
     DateTime? LastActivityAt,
-    DateTime? AbandonedAt,
-    DateTime? CompletedAt,
+    DateTime ActiveSince,
+    TimeSpan AccumulatedActiveDuration,
     int ReachedKeyPointCount,
     int KeyPointCount);
 

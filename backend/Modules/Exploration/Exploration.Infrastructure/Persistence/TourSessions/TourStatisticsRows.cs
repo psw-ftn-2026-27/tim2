@@ -14,7 +14,7 @@ internal sealed record TourStatisticsKeyPointRow(Guid Id, int Order, string Name
 internal sealed record TourStatisticsSessionRow(
     TourSessionStatus Status,
     DateTime StartedAt,
-    DateTime? CompletedAt,
+    TimeSpan AccumulatedActiveDuration,
     List<TourStatisticsCompletionRow> Completions);
 
 internal sealed record TourStatisticsCompletionRow(Guid KeyPointId, DateTime CompletedAt);

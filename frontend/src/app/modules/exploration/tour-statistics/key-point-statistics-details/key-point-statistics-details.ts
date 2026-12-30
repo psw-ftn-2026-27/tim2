@@ -2,14 +2,23 @@ import { Component, computed, input } from '@angular/core';
 import { TourStatisticsKeyPointDto } from '../../api/exploration-api-types';
 import { formatPercentage } from '../key-point-statistics-table/key-point-statistics-table';
 
-// The server sends durations in seconds; the page uses it for the average completed session too.
-export function formatDuration(seconds: number): string {
-  const total = Math.round(seconds);
-  const hours = Math.floor(total / 3600);
+// The one duration format of the module: days and hours from a day on, hours and minutes below a
+// day, minutes below an hour. The statistics pass withSeconds, because the time between two key
+// points is often under a minute; there seconds are shown below an hour.
+export function formatDuration(seconds: number, withSeconds = false): string {
+  const total = withSeconds ? Math.round(seconds) : Math.round(seconds / 60) * 60;
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const rest = total % 60;
+  if (days > 0) {
+    return `${days} d ${hours} h`;
+  }
   if (hours > 0) {
     return `${hours} h ${minutes} min`;
+  }
+  if (!withSeconds) {
+    return `${minutes} min`;
   }
   if (minutes > 0) {
     return `${minutes} min ${rest} s`;
@@ -38,6 +47,6 @@ export class KeyPointStatisticsDetails {
 
   protected readonly averageTime = computed(() => {
     const seconds = this.keyPoint().averageSecondsFromPreviousKeyPoint;
-    return seconds === null ? null : formatDuration(seconds);
+    return seconds === null ? null : formatDuration(seconds, true);
   });
 }

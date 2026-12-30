@@ -45,13 +45,14 @@ internal static class TourStatisticsCalculator
             .ToList();
     }
 
-    // The average duration comes only from completed sessions (P4).
+    // The average duration comes only from completed sessions (P4) and, as in the session history, counts only
+    // the time a session was active, so the pause before a resume is left out.
     private static double? AverageCompletionSeconds(List<TourStatisticsSessionRow> sessions)
     {
         var completed = sessions.Where(session => session.Status == TourSessionStatus.Completed).ToList();
         return completed.Count == 0
             ? null
-            : completed.Average(session => (session.CompletedAt!.Value - session.StartedAt).TotalSeconds);
+            : completed.Average(session => session.AccumulatedActiveDuration.TotalSeconds);
     }
 
     private static List<TourStatisticsKeyPointDto> KeyPointStatistics(
