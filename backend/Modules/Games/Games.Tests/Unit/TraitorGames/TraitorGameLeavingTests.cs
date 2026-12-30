@@ -223,6 +223,19 @@ public class TraitorGameLeavingTests
         isActive.Should().Be(expected);
     }
 
+    // No check came after the start, so nothing has cancelled the game yet.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void Game_whose_traitor_is_gone_is_not_active_even_before_a_check_cancels_it(int secondsAfterLimit, bool expected)
+    {
+        var game = CreateGameInTaskPhase();
+
+        var isActive = game.IsActiveFor(Players[0], StartedAt + Settings.TraitorAbsenceLimit + TimeSpan.FromSeconds(secondsAfterLimit));
+
+        isActive.Should().Be(expected);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
