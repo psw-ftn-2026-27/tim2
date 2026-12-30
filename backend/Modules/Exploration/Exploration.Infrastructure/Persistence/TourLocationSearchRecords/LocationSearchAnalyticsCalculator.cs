@@ -1,5 +1,6 @@
 using Exploration.Application.TourLocationSearchAnalytics;
 using Exploration.Domain.Locations;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.TourLocationSearchRecords;
 
 namespace Exploration.Infrastructure.Persistence.TourLocationSearchRecords;

@@ -88,7 +88,12 @@
       <section class="card stack">
         <div class="page-header">
           <h2>Zone details</h2>
-          <button class="button" type="button" (click)="closeZoneDetails()">Close</button>
+          <div class="row">
+            @if (createFromZoneLink(); as link) {
+              <a class="button" [routerLink]="link">Create tour from zone</a>
+            }
+            <button class="button" type="button" (click)="closeZoneDetails()">Close</button>
+          </div>
         </div>
         @if (zoneDetails.isLoading()) {
           <p>Loading the details of the zone...</p>

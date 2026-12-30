@@ -117,6 +117,12 @@ export interface CreateTourDto {
   recommendedGroupSize: RecommendedGroupSizeDto | null;
   price: number;
   sourceSurveyId: string | null;
+  sourceZone: SourceZoneDto | null;
+}
+
+export interface SourceZoneDto {
+  row: number;
+  column: number;
 }
 
 export interface TourPriceDto {
@@ -147,6 +153,16 @@ export interface TourKeyPointsDto {
   status: TourStatus;
   keyPoints: KeyPointDto[];
   lengthKm: number | null;
+  sourceZone: TourSourceZoneDto | null;
+}
+
+export interface TourSourceZoneDto {
+  row: number;
+  column: number;
+  southLatitude: number;
+  northLatitude: number;
+  westLongitude: number;
+  eastLongitude: number;
 }
 
 export interface KeyPointDataDto {

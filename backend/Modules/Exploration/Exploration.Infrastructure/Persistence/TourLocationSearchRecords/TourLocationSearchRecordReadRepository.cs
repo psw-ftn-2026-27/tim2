@@ -1,5 +1,6 @@
 using Exploration.Application.TourLocationSearchAnalytics;
 using Exploration.Application.TourLocationSearchRecords;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.TourLocationSearchRecords;
 using Microsoft.EntityFrameworkCore;
 

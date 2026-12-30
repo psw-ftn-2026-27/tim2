@@ -1,10 +1,10 @@
 using Exploration.Domain.Locations;
-using Exploration.Domain.TourLocationSearchRecords;
+using Exploration.Domain.SearchZones;
 using FluentAssertions;
 using Shared.Domain.Exceptions;
 using Xunit;
 
-namespace Exploration.Tests.Unit.TourLocationSearchRecords;
+namespace Exploration.Tests.Unit.SearchZones;
 
 public class SearchZoneTests
 {

@@ -1,4 +1,5 @@
 using Exploration.Domain.Locations;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.Tours;
 using Shared.Tests;
 
@@ -10,6 +11,7 @@ internal static class TourSeed
     public static readonly Tour CityStroll = new(WellKnownUsers.Explorer, "Šetnja centrom", "Kratak opis gradske šetnje.", TourDifficulty.Moderate, ["grad"]);
     public static readonly Tour SecondExplorersTrail = new(WellKnownUsers.SecondExplorer, "Tuđa staza", "Kratak opis staze drugog autora.", TourDifficulty.Easy, ["grad"]);
     public static readonly Tour DraftFortressHistoryFromSurvey = new(WellKnownUsers.Explorer, "Istorija tvrđave", "Kratak opis ture nastale iz upitnika.", TourDifficulty.Easy, ["tvrđava", "istorija"], SurveySeed.ClosedFortressWishesWithFiveAnswersAndATour.Id);
+    public static readonly Tour DraftNoviSadCentreFromZone = new(WellKnownUsers.Explorer, "Centar Novog Sada", "Kratak opis ture nastale iz zone.", TourDifficulty.Easy, ["grad"], sourceZone: new SearchZone(new Location(45.2551, 19.8452)));
     public static readonly Tour PublishableRiverside;
     public static readonly Tour PublishedVineyards;
     public static readonly Tour PublishedMonasteries;
@@ -220,5 +222,5 @@ internal static class TourSeed
         ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.Archive();
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, DraftFortressHistoryFromSurvey, PublishableRiverside, PublishedVineyards, PublishedMonasteries, PublishedLakeside, PublishedFreeParkWalk, PublishedCheapGallery, PublishedModeratelyPricedFortress, PublishedExpensiveMountain, ArchivedCastle, DraftOldTownWithThreeKeyPoints, SecondExplorersDraftMarketWithTwoKeyPoints, PublishedBridgesWithTwoKeyPoints, PublishedKalemegdanWithVisibleKeyPointInBelgrade, PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade, PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade, DraftDorcolWithVisibleKeyPointInBelgrade, ArchivedTasmajdanWithVisibleKeyPointInBelgrade, PublishedSynagogueWithSecretOnVisibleKeyPoint, ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition, ArchivedZrenjaninWithMixedSessions, ArchivedSuboticaWithOnlyActiveSessions, ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, DraftFortressHistoryFromSurvey, DraftNoviSadCentreFromZone, PublishableRiverside, PublishedVineyards, PublishedMonasteries, PublishedLakeside, PublishedFreeParkWalk, PublishedCheapGallery, PublishedModeratelyPricedFortress, PublishedExpensiveMountain, ArchivedCastle, DraftOldTownWithThreeKeyPoints, SecondExplorersDraftMarketWithTwoKeyPoints, PublishedBridgesWithTwoKeyPoints, PublishedKalemegdanWithVisibleKeyPointInBelgrade, PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade, PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade, DraftDorcolWithVisibleKeyPointInBelgrade, ArchivedTasmajdanWithVisibleKeyPointInBelgrade, PublishedSynagogueWithSecretOnVisibleKeyPoint, ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition, ArchivedZrenjaninWithMixedSessions, ArchivedSuboticaWithOnlyActiveSessions, ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint];
 }
