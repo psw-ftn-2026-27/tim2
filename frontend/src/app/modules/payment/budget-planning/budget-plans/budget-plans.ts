@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { FormField, form, maxLength, min, required, validate } from '@angular/forms/signals';
+import { FormField, form, max, maxLength, min, required, validate } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
@@ -10,6 +10,7 @@ import { BudgetPlanning } from '../budget-planning';
 
 const MAX_NAME_LENGTH = 100;
 const MAX_DURATION_DAYS = 366;
+const MAX_AMOUNT = 1_000_000;
 
 interface BudgetPlanFormModel {
   name: string;
@@ -44,6 +45,7 @@ export class BudgetPlans {
     maxLength(path.name, MAX_NAME_LENGTH, { message: `A name can have at most ${MAX_NAME_LENGTH} characters.` });
     required(path.amount, { message: 'An amount is required.' });
     min(path.amount, 1, { message: 'The amount must be at least 1 EC.' });
+    max(path.amount, MAX_AMOUNT, { message: `The amount can be at most ${MAX_AMOUNT} EC.` });
     required(path.startsOn, { message: 'Start date is required.' });
     required(path.endsOn, { message: 'End date is required.' });
     validate(path.endsOn, ({ value, valueOf }) => {
@@ -70,7 +72,7 @@ export class BudgetPlans {
   protected readonly error = signal<string | null>(null);
 
   protected formatDate(value: string): string {
-    return new Date(value).toLocaleDateString('en-GB');
+    return new Date(value).toLocaleDateString('en-GB', { timeZone: 'UTC' });
   }
 
   protected startCreate(): void {

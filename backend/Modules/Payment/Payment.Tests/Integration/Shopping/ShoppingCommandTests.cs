@@ -272,5 +272,41 @@ public class ShoppingCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         assertContext.ShoppingCarts.Single(cart => cart.BuyerId == WellKnownUsers.Explorer)
             .Items.Select(item => item.EntityId).Should().NotContain(TourSeed.PublishedExpensiveMountain.Id);
+        assertContext.Products.Any(product => product.EntityId == TourSeed.PublishedExpensiveMountain.Id).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Adding_several_tours_with_one_that_is_not_published_adds_none_of_them()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tourIds = new List<Guid> { TourSeed.PublishedExpensiveMountain.Id, TourSeed.SecondExplorersTrail.Id };
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/items", new AddToursToCartDto(tourIds));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.BuyerId == WellKnownUsers.Explorer)
+            .Items.Select(item => item.EntityId).Should().NotContain(tourIds);
+        assertContext.Products.Any(product => tourIds.Contains(product.EntityId)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_add_several_tours_to_a_cart()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/items", new AddToursToCartDto([TourSeed.PublishedExpensiveMountain.Id]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_add_several_tours_to_a_cart()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/items", new AddToursToCartDto([TourSeed.PublishedExpensiveMountain.Id]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

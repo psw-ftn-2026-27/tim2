@@ -9,6 +9,7 @@ public sealed class BudgetPlan : AggregateRoot
 {
     public const int MaxNameLength = 100;
     public const int NearLimitPercent = 80;
+    public const int MaxAmount = 1_000_000;
 
     public Guid TouristId { get; private set; }
     public string Name { get; private set; }
@@ -43,6 +44,10 @@ public sealed class BudgetPlan : AggregateRoot
         {
             throw new DomainException("A budget amount must be positive.");
         }
+        if (amount > MaxAmount)
+        {
+            throw new DomainException($"A budget amount can be at most {MaxAmount} EC.");
+        }
 
         Name = name.Trim();
         Amount = amount;
@@ -74,8 +79,9 @@ public sealed class BudgetPlan : AggregateRoot
         {
             return BudgetUsage.Exceeded;
         }
-        // In whole numbers, so that 80 % of an amount like 101 is not rounded.
-        return spent * 100 >= Amount * NearLimitPercent ? BudgetUsage.NearLimit : BudgetUsage.WithinBudget;
+        // In whole numbers, so that 80 % of an amount like 101 is not rounded, and in long, so that a
+        // large spent amount does not overflow.
+        return (long)spent * 100 >= (long)Amount * NearLimitPercent ? BudgetUsage.NearLimit : BudgetUsage.WithinBudget;
     }
 
     // A plan whose last day is behind the given day can no longer be spent from. A plan that has not
@@ -85,9 +91,10 @@ public sealed class BudgetPlan : AggregateRoot
         return Period.EndsOn < day;
     }
 
-    // Whether spending the amount on a given day would take this plan over its budget.
+    // Whether spending the amount on a given day would take this plan over its budget. A plan already
+    // over it is not taken over again: its status already says so.
     public bool WouldBeExceededBy(int amount, int spent, DateOnly day)
     {
-        return Period.Includes(day) && spent + amount > Amount;
+        return Period.Includes(day) && spent <= Amount && spent + amount > Amount;
     }
 }

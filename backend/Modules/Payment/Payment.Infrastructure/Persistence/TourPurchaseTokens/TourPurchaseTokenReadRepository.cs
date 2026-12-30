@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Domain.TourPurchaseTokens;
 using Payment.Application.BudgetRecommending;
-using Payment.Application.BudgetTracking;
 using Payment.Application.PurchaseViewing;
 using Payment.Application.TourPurchaseTokens;
 using Shared.Domain;

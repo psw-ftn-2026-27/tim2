@@ -1,0 +1,11 @@
+// The recommendation bar: cards side by side that scroll sideways when they do not fit.
+.recommendations {
+  display: flex;
+  gap: var(--space-4);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+
+.recommendation {
+  flex: 0 0 14rem;
+}
