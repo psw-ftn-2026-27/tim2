@@ -6,11 +6,11 @@ using Games.Tests.Integration.Seeds;
 using Shared.Tests;
 using Xunit;
 
-namespace Games.Tests.Integration.TraitorGamePlaying;
+namespace Games.Tests.Integration.TraitorGameOffering;
 
-public class TraitorGamePlayingCommandTests : BaseIntegrationTest
+public class TraitorGameOfferingCommandTests : BaseIntegrationTest
 {
-    public TraitorGamePlayingCommandTests(GamesApiFactory factory) : base(factory) { }
+    public TraitorGameOfferingCommandTests(GamesApiFactory factory) : base(factory) { }
 
     [Fact]
     public async Task Fourth_confirmation_when_everyone_answered_writes_a_game_in_progress_with_a_traitor_among_the_players_and_their_tasks()

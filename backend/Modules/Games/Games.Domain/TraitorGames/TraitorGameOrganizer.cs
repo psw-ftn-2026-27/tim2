@@ -44,7 +44,7 @@ public sealed class TraitorGameOrganizer
         {
             throw new DomainException("You are outside the social challenge range. Come closer to accept the offer.");
         }
-        if (otherGames.Any(otherGame => otherGame.IsActiveAt(now)))
+        if (otherGames.Any(otherGame => otherGame.IsActiveFor(playerId, now)))
         {
             throw new DomainException("You are already in another Traitor game.");
         }

@@ -9,7 +9,7 @@ import { TraitorPlayerDto, TraitorVotingDto } from '../../api/games-api-types';
 })
 export class TraitorVoting {
   readonly voting = input.required<TraitorVotingDto>();
-  // Everyone the player can vote for, so without the player.
+  // Everyone but the player. Those who left the game are listed too, but cannot be chosen.
   readonly players = input.required<TraitorPlayerDto[]>();
   readonly chosenPlayer = input<TraitorPlayerDto | null>(null);
   readonly busy = input(false);

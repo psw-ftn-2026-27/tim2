@@ -16,11 +16,11 @@ public sealed class TraitorGameVotingQueries
         _gameReadRepository = gameReadRepository;
     }
 
-    // A game that does not exist and a game the player is not in get the same answer.
+    // A game that does not exist and a game the player is not in, or has left, get the same answer.
     public async Task<TraitorRevealDto> GetRevealAsync(Guid gameId, Guid playerId)
     {
         var game = await _gameRepository.GetByIdAsync(gameId);
-        if (game is null || !game.HasAccepted(playerId))
+        if (game is null || !game.IsPlaying(playerId))
         {
             throw new NotFoundException($"Traitor game {gameId} does not exist.");
         }

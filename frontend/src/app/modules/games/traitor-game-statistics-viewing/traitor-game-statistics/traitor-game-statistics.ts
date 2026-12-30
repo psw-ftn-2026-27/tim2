@@ -1,7 +1,7 @@
 import { httpResource } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TraitorGameStatisticsDto } from '../../api/games-api-types';
+import { TraitorStatisticsOverviewDto } from '../../api/games-api-types';
 
 @Component({
   imports: [RouterLink],
@@ -10,9 +10,21 @@ import { TraitorGameStatisticsDto } from '../../api/games-api-types';
   templateUrl: './traitor-game-statistics.html',
 })
 export class TraitorGameStatistics {
-  protected readonly statistics = httpResource<TraitorGameStatisticsDto>(
+  protected readonly statistics = httpResource<TraitorStatisticsOverviewDto>(
     () => '/api/games/traitor-games/statistics',
   );
+
+  // The total is the last row of the table, with the same columns as the challenges.
+  protected readonly rows = computed(() => {
+    if (!this.statistics.hasValue()) {
+      return [];
+    }
+    const { challenges, allChallenges } = this.statistics.value();
+    return [
+      ...challenges.map((challenge) => ({ name: challenge.challengeName, statistics: challenge.statistics })),
+      { name: 'All challenges', statistics: allChallenges },
+    ];
+  });
 
   // The server sends a fraction from 0 to 1, or null when there are no games to count.
   protected formatRate(rate: number | null): string {

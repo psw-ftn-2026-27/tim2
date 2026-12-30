@@ -56,6 +56,21 @@ public class TraitorTaskSolvingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Answer_after_the_traitor_is_gone_cancels_the_game_and_is_not_written()
+    {
+        var gameId = TraitorGameSeed.SynagogueEveningGameInVotingWithTraitorGoneForFiveMinutes.Id;
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var response = await client.PostAsJsonAsync($"/api/games/traitor-games/{gameId}/tasks/{QuizSeed.PublishedSynagogue.Id}/answers", new AnswerTraitorTaskDto(0));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.TraitorGames.Single(game => game.Id == gameId);
+        stored.Status.Should().Be(TraitorGameStatus.Cancelled);
+        stored.Players.SelectMany(player => player.Tasks).Should().OnlyContain(task => task.Answer == null);
+    }
+
+    [Fact]
     public async Task Answer_without_a_saved_position_is_rejected_and_nothing_is_written()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");

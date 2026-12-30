@@ -6,5 +6,6 @@ public enum TraitorGameStatus
     InProgress,
     Voting,
     Finished,
-    Failed
+    Failed,
+    Cancelled
 }
