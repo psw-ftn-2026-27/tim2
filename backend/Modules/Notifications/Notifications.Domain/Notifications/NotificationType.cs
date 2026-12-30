@@ -6,5 +6,8 @@ public enum NotificationType
     WalletDeposit,
     TourPurchase,
     Challenge,
-    PriceDrop
+    PriceDrop,
+    TourPublished,
+    TourReview,
+    SurveyRecommendation
 }
