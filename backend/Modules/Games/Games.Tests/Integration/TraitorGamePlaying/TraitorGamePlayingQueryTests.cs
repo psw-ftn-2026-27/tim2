@@ -15,31 +15,6 @@ public class TraitorGamePlayingQueryTests : BaseIntegrationTest
     public TraitorGamePlayingQueryTests(GamesApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task Failed_offer_is_shown_with_the_reason_to_a_player_who_accepted_it()
-    {
-        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
-        var seeded = TraitorGameSeed.LibraryGatheringOfferFailedForLackOfPlayers;
-
-        var offer = await client.GetFromJsonAsync<TraitorOfferDto>($"/api/games/traitor-games/offer?challengeId={seeded.ChallengeId}", JsonOptions);
-
-        offer!.GameId.Should().Be(seeded.Id);
-        offer.Status.Should().Be(TraitorGameStatus.Failed);
-        offer.FailureReason.Should().Be(TraitorGameFailureReason.NotEnoughPlayers);
-        offer.Response.Should().Be(TraitorGameResponse.Accepted);
-    }
-
-    [Fact]
-    public async Task Player_who_declined_the_offer_is_shown_nothing()
-    {
-        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
-        var seeded = TraitorGameSeed.LibraryGatheringOfferFailedForLackOfPlayers;
-
-        var response = await client.GetAsync($"/api/games/traitor-games/offer?challengeId={seeded.ChallengeId}");
-
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-    }
-
-    [Fact]
     public async Task Game_view_holds_only_the_players_role_and_tasks_and_neither_the_traitor_nor_full_emails()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");

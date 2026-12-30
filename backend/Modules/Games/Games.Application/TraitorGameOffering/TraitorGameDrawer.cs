@@ -1,7 +1,7 @@
 using Games.Domain.Quizzes;
 using Games.Domain.TraitorGames;
 
-namespace Games.Application.TraitorGamePlaying;
+namespace Games.Application.TraitorGameOffering;
 
 // The random part of a game's start stays out of the domain, so the domain's tests can pass a known draw.
 // Every player of the offer is shuffled twice, once for the order of the tasks and once for the traitor,

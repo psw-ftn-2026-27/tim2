@@ -1,6 +1,6 @@
 using Games.Domain.TraitorGames;
 
-namespace Games.Application.TraitorGamePlaying;
+namespace Games.Application.TraitorGameOffering;
 
 // AcceptedPlayers holds names, never emails. FailureReason is filled only in the Failed state.
 public sealed record TraitorOfferDto(

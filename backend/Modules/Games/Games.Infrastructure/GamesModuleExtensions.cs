@@ -26,6 +26,7 @@ using Games.Application.SocialChallengeLifecycle;
 using Games.Application.SocialChallengeManagement;
 using Games.Application.SocialChallengeRuns;
 using Games.Application.SocialChallenges;
+using Games.Application.TraitorGameOffering;
 using Games.Application.TraitorGamePlaying;
 using Games.Application.TraitorGames;
 using Games.Application.TraitorGameStatisticsViewing;
@@ -153,7 +154,7 @@ public static class GamesModuleExtensions
         services.AddScoped<TreasureHuntLifecycleService>();
         services.AddScoped<TreasureHuntSolvingService>();
         services.AddScoped<PersonalGoalsService>();
-        services.AddScoped<TraitorGamePlayingService>();
+        services.AddScoped<TraitorGameOfferingService>();
         services.AddScoped<TraitorTaskSolvingService>();
         services.AddScoped<TraitorGameVotingService>();
         services.AddScoped<TraitorPointLockingService>();
@@ -180,6 +181,7 @@ public static class GamesModuleExtensions
         services.AddScoped<XpHistoryQueries>();
         services.AddScoped<PersonalGoalsQueries>();
         services.AddScoped<TreasureHuntBadgesQueries>();
+        services.AddScoped<TraitorGameOfferingQueries>();
         services.AddScoped<TraitorGamePlayingQueries>();
         services.AddScoped<TraitorTaskSolvingQueries>();
         services.AddScoped<TraitorGameVotingQueries>();

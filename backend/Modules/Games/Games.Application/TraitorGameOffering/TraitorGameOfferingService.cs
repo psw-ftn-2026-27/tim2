@@ -8,11 +8,11 @@ using Games.Domain.TraitorGames;
 using Positions.Contracts;
 using Shared.Domain.Exceptions;
 
-namespace Games.Application.TraitorGamePlaying;
+namespace Games.Application.TraitorGameOffering;
 
 // Every command may be the one that starts the game, so each one records the answer or the check and then, only if
 // the game can start, loads the published quizzes and draws the players, the quizzes and their questions.
-public sealed class TraitorGamePlayingService
+public sealed class TraitorGameOfferingService
 {
     private readonly ITraitorGameRepository _gameRepository;
     private readonly ISocialChallengeRepository _challengeRepository;
@@ -21,7 +21,7 @@ public sealed class TraitorGamePlayingService
     private readonly IPositionsApi _positionsApi;
     private readonly IUnitOfWork _unitOfWork;
 
-    public TraitorGamePlayingService(
+    public TraitorGameOfferingService(
         ITraitorGameRepository gameRepository,
         ISocialChallengeRepository challengeRepository,
         IQuizRepository quizRepository,
