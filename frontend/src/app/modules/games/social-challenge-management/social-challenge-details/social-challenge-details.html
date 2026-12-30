@@ -89,7 +89,17 @@
               [location]="editLocation()"
               (locationPicked)="editLocation.set($event)"
               (locationRemoved)="editLocation.set(null)"
+              [quizzes]="neighborhoodQuizzes()"
+              [circle]="neighborhoodCircle()"
             />
+
+            @if (editForm.offersTraitor().value() && editLocation() !== null) {
+              <app-traitor-neighborhood
+                [neighborhood]="neighborhood.hasValue() ? neighborhood.value() : null"
+                [failed]="!!neighborhood.error()"
+                (refresh)="neighborhood.reload()"
+              />
+            }
           </section>
 
           <div class="field">

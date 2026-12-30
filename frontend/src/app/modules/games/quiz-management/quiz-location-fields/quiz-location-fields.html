@@ -2,6 +2,8 @@
   <app-map
     [pickLocation]="true"
     [selectedLocation]="location()"
+    [locations]="quizzes()"
+    [circle]="circle()"
     (locationPicked)="locationPicked.emit($event)"
   />
 
