@@ -8,8 +8,8 @@ public sealed record TraitorPointLock
     public DateTime ActivatedAt { get; private init; }
     public DateTime StartsAt { get; private init; }
     public DateTime EndsAt { get; private init; }
-    // The players still in the game who were in range of the point at the activation, the traitor among them. Only the
-    // activation is recorded, so a player who leaves or walks away afterwards stays here.
+    // The players still in the game who were in range of the point at the activation, the traitor among them. A
+    // player who leaves or walks away afterwards stays here.
     public List<Guid> PlayersInRangeIds { get; private init; }
     // The same at the first check after the start. Null when no check came while the lock lasted, so nobody knows who was
     // there; an empty list means that nobody was.
