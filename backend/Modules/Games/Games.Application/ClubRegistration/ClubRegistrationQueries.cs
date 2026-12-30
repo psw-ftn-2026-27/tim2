@@ -31,10 +31,15 @@ public sealed class ClubRegistrationQueries
         _identityApi = identityApi;
     }
 
+    // Sorted here, because Social does not promise any order.
     public async Task<List<OwnedClubDto>> GetOwnedClubsAsync(Guid userId)
     {
         var clubs = await _socialApi.GetClubsByOwnerAsync(userId);
-        return clubs.Select(club => new OwnedClubDto(club.ClubId, club.Name)).ToList();
+        return clubs
+            .OrderBy(club => club.Name)
+            .ThenBy(club => club.ClubId)
+            .Select(club => new OwnedClubDto(club.ClubId, club.Name))
+            .ToList();
     }
 
     public async Task<ClubForRegistrationDto> GetClubForRegistrationAsync(Guid conquestId, Guid clubId, Guid userId)

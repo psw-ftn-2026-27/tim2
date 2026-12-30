@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Games.Application.ClubRegistration;
+using Games.Application.PeakConquestRegistrations;
 using Games.Domain.PeakConquests;
 using Games.Tests.Integration.Seeds;
 using Shared.Tests;
@@ -17,6 +18,39 @@ public class ClubRegistrationQueryTests : BaseIntegrationTest
     public ClubRegistrationQueryTests(GamesApiFactory factory) : base(factory) { }
 
     private static string ClubUrl(PeakConquest conquest) => $"{Url}/clubs/{SocialReseed.PhotographersClubId}?conquestId={conquest.Id}";
+
+    // SecondExplorer is also a member of the sailors' club, which is not here. The names are the ones of the seeds of
+    // module Social.
+    [Fact]
+    public async Task Owner_sees_their_own_clubs_by_name_without_the_ones_they_have_only_joined()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var clubs = await client.GetFromJsonAsync<List<OwnedClubDto>>($"{Url}/clubs", JsonOptions);
+
+        clubs!.Select(club => club.Name).Should().Equal("Biciklisti uz Dunav", "Fotografi Novog Sada");
+        clubs.Should().Contain(club => club.Id == SocialReseed.PhotographersClubId);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_does_not_get_owned_clubs()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync($"{Url}/clubs");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_does_not_get_owned_clubs()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync($"{Url}/clubs");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 
     // The emails are the ones IdentityReseed puts into the identity schema.
     [Fact]

@@ -329,11 +329,16 @@ export interface PeakChallengeContentDto {
   location: LocationDto | null;
 }
 
+export type ClubConquestState = 'Available' | 'Registered' | 'Completed' | 'MissingBadges';
+
 export interface PublishedPeakConquestSummaryDto {
   id: string;
   name: string;
   difficulty: PeakConquestDifficulty;
   challengeCount: number;
+  solvedByClubCount: number;
+  clubState: ClubConquestState | null;
+  missingBadges: MissingBadgesDto | null;
 }
 
 export interface PlayerPeakChallengeDto {

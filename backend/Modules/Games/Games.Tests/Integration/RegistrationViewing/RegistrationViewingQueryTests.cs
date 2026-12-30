@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
 using Games.Application.Locations;
+using Games.Application.PeakConquestRegistrations;
 using Games.Application.PeakConquests;
 using Games.Application.RegistrationViewing;
 using Games.Domain.PeakConquestRegistrations;

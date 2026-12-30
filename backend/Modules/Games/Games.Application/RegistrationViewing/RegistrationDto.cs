@@ -1,3 +1,4 @@
+using Games.Application.PeakConquestRegistrations;
 using Games.Domain.PeakConquestRegistrations;
 using Games.Domain.PeakConquests;
 

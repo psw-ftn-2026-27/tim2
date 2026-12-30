@@ -48,6 +48,17 @@ internal sealed class PeakConquestRegistrationReadRepository : IPeakConquestRegi
             .ToListAsync();
     }
 
+    // A completed registration is the club's badge for the conquest.
+    public Task<List<ClubBadgeDto>> GetClubBadgesAsync(Guid clubId)
+    {
+        return (from registration in _dbContext.PeakConquestRegistrations
+                join conquest in _dbContext.PeakConquests on registration.ConquestId equals conquest.Id
+                where registration.ClubId == clubId && registration.Status == PeakConquestRegistrationStatus.Completed
+                orderby registration.CompletedAt descending, registration.Id
+                select new ClubBadgeDto(conquest.Name, conquest.Difficulty, registration.CompletedAt!.Value))
+            .ToListAsync();
+    }
+
     // Sorted here once more, because a join does not have to keep the order of the page.
     private IQueryable<StoredRegistrationDto> ProjectToDtos(IQueryable<PeakConquestRegistration> registrations)
     {

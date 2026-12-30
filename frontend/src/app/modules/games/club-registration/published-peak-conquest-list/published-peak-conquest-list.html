@@ -8,8 +8,76 @@
   @if (auth.isLoggedIn()) {
     <p><a routerLink="/games/play/peak-conquest-registrations">My club registrations</a></p>
 
-    @if (conquests.isLoading()) {
+    @if (ownedClubs.isLoading()) {
+      <p>Loading your clubs...</p>
+    } @else if (ownedClubs.error()) {
+      <p class="error">Could not load your clubs.</p>
+    } @else if (club(); as chosen) {
+      <div class="field choice">
+        <label for="club">Club</label>
+        <select id="club" [formField]="choiceForm.clubId" (change)="backToFirstPage()">
+          @for (ownedClub of ownedClubs.value() ?? []; track ownedClub.id) {
+            <!-- The first club has an empty value, which is what the choice starts with. -->
+            <option [value]="$first ? '' : ownedClub.id">{{ ownedClub.name }}</option>
+          }
+        </select>
+      </div>
+
+      <section class="card stack">
+        <h2>Badges of {{ chosen.name }}</h2>
+
+        @if (badges.isLoading()) {
+          <p>Loading the badges...</p>
+        } @else if (isNotFound(badges.error())) {
+          <p class="error">
+            Could not load the badges of this club. It may not exist, or you no longer own it.
+          </p>
+        } @else if (badges.error()) {
+          <p class="error">Could not load the badges of this club.</p>
+        } @else {
+          <div class="grid">
+            @for (badge of badges.value() ?? []; track $index) {
+              <div>
+                <app-club-badge-image [difficulty]="badge.difficulty" />
+                <p>{{ badge.conquestName }}</p>
+                <p class="meta">Difficulty: {{ badge.difficulty }}</p>
+                <p class="meta">Awarded {{ formatDate(badge.awardedAt) }}</p>
+              </div>
+            } @empty {
+              <p class="meta">This club has no badges yet.</p>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <div class="row row--wide">
+      @if (club()) {
+        <label>
+          <input
+            type="checkbox"
+            [formField]="choiceForm.onlyAvailable"
+            (change)="backToFirstPage()"
+          />
+          Only available for this club
+        </label>
+      }
+      <div class="field">
+        <label for="order">Order by</label>
+        <select id="order" [formField]="choiceForm.order" (change)="backToFirstPage()">
+          <option value="Name">Name</option>
+          <option value="MostSolved">Solved by most clubs</option>
+          <option value="LeastSolved">Solved by fewest clubs</option>
+        </select>
+      </div>
+    </div>
+
+    @if (ownedClubs.isLoading() || conquests.isLoading()) {
       <p>Loading peak conquests...</p>
+    } @else if (club() && isNotFound(conquests.error())) {
+      <p class="error">
+        Could not load the peak conquests for this club. It may not exist, or you no longer own it.
+      </p>
     } @else if (conquests.error()) {
       <p class="error">Could not load the peak conquests. Log in as an explorer and try again.</p>
     } @else {
@@ -19,20 +87,40 @@
             <th scope="col">Name</th>
             <th scope="col">Difficulty</th>
             <th scope="col">Challenges</th>
+            <th scope="col">Solved by clubs</th>
+            @if (club()) {
+              <th scope="col">Status</th>
+            }
           </tr>
         </thead>
         <tbody>
           @for (conquest of conquests.value()?.items ?? []; track conquest.id) {
             <tr>
               <td>
-                <a [routerLink]="['/games/play/peak-conquests', conquest.id]">{{ conquest.name }}</a>
+                <a [routerLink]="['/games/play/peak-conquests', conquest.id]">{{
+                  conquest.name
+                }}</a>
               </td>
               <td>{{ conquest.difficulty }}</td>
               <td>{{ conquest.challengeCount }}</td>
+              <td>{{ conquest.solvedByClubCount }}</td>
+              @if (club()) {
+                <td>
+                  <span class="badge" [class.badge--muted]="conquest.clubState === 'MissingBadges'">
+                    {{ statusText(conquest) }}
+                  </span>
+                </td>
+              }
             </tr>
           } @empty {
             <tr>
-              <td colspan="3" class="meta">There are no published peak conquests yet.</td>
+              <td [attr.colspan]="club() ? 5 : 4" class="meta">
+                @if (club() && choiceForm.onlyAvailable().value()) {
+                  There are no peak conquests available for this club right now.
+                } @else {
+                  There are no published peak conquests yet.
+                }
+              </td>
             </tr>
           }
         </tbody>
@@ -43,7 +131,7 @@
       <button
         class="button"
         type="button"
-        [disabled]="page() === 1 || conquests.isLoading()"
+        [disabled]="page() === 1 || ownedClubs.isLoading() || conquests.isLoading()"
         (click)="previousPage()"
       >
         Previous
