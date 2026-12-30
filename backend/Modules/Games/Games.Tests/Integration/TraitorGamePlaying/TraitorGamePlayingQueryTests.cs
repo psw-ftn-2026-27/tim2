@@ -123,4 +123,34 @@ public class TraitorGamePlayingQueryTests : BaseIntegrationTest
         task.Location!.Latitude.Should().Be(retiredQuiz.Location!.Location.Latitude);
         task.Location.Longitude.Should().Be(retiredQuiz.Location.Location.Longitude);
     }
+
+    // FourthExplorer locked PublishedSynagogue, which lasts, and PublishedFreedomSquare, which is still pending.
+    [Fact]
+    public async Task Game_view_of_the_traitor_holds_the_started_lock_and_not_the_pending_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var seeded = TraitorGameSeed.SynagogueEveningGameInProgressWithActiveAndPendingLock;
+
+        var game = await client.GetFromJsonAsync<TraitorGameDto>($"/api/games/traitor-games/{seeded.Id}", JsonOptions);
+
+        game!.StartedLocks.Select(pointLock => pointLock.QuizId).Should().Equal(QuizSeed.PublishedSynagogue.Id);
+        game.StartedLocks.Single().IsActive.Should().BeTrue();
+    }
+
+    // The traitor's ID is there only once, in the list of players, so the started lock tells neither who activated
+    // it nor who was in range; the pending lock is on no task of SecondExplorer, so its quiz is nowhere in the body.
+    [Fact]
+    public async Task Game_view_of_another_player_holds_the_started_lock_without_who_activated_it_and_not_the_pending_one()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var seeded = TraitorGameSeed.SynagogueEveningGameInProgressWithActiveAndPendingLock;
+
+        var response = await client.GetAsync($"/api/games/traitor-games/{seeded.Id}");
+
+        var body = await response.Content.ReadAsStringAsync();
+        var game = await response.Content.ReadFromJsonAsync<TraitorGameDto>(JsonOptions);
+        game!.StartedLocks.Select(pointLock => pointLock.QuizId).Should().Equal(QuizSeed.PublishedSynagogue.Id);
+        CountOf(seeded.TraitorId!.Value, body).Should().Be(1);
+        body.Should().NotContain(QuizSeed.PublishedFreedomSquare.Id.ToString());
+    }
 }

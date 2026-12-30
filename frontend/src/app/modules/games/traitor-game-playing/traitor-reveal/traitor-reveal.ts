@@ -14,4 +14,12 @@ export class TraitorReveal {
   protected nameOf(playerId: string): string {
     return this.players().find((player) => player.playerId === playerId)?.name ?? 'Unknown player';
   }
+
+  protected namesOf(playerIds: string[]): string {
+    return playerIds.map((playerId) => this.nameOf(playerId)).join(', ');
+  }
+
+  protected formatTime(value: string): string {
+    return new Date(value).toLocaleTimeString('en-GB');
+  }
 }

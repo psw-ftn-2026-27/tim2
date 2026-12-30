@@ -14,6 +14,8 @@ export class TraitorTaskCard {
   readonly question = input<TraitorTaskQuestionDto | null>(null);
   readonly busy = input(false);
   readonly message = input<string | null>(null);
+  // The end of the lock that lasts on the task's point now, or empty without one. Then nobody can open the task.
+  readonly lockedUntil = input<string | null>(null);
 
   readonly open = output<void>();
   readonly answer = output<number>();
@@ -22,4 +24,8 @@ export class TraitorTaskCard {
   protected readonly canBeSolved = computed(
     () => this.isInTaskPhase() && this.task().isCorrect === null && this.task().location !== null,
   );
+
+  protected formatTime(value: string): string {
+    return new Date(value).toLocaleTimeString('en-GB');
+  }
 }

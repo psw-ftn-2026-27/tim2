@@ -29,6 +29,7 @@ public sealed class TraitorGameStatisticsViewingQueries
             statistics.TraitorFoundRate,
             statistics.AverageSolvedTeamTaskRate,
             statistics.AverageTraitorVoteRate,
-            statistics.AveragePlayerCount);
+            statistics.AveragePlayerCount,
+            statistics.TraitorAloneInRangeLockRate);
     }
 }

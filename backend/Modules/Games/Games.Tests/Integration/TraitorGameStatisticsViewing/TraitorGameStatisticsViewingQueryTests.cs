@@ -31,6 +31,7 @@ public class TraitorGameStatisticsViewingQueryTests : BaseIntegrationTest
         statistics.AverageSolvedTeamTaskRate.Should().BeApproximately(expected.AverageSolvedTeamTaskRate, Precision);
         statistics.AverageTraitorVoteRate.Should().BeApproximately(expected.AverageTraitorVoteRate, Precision);
         statistics.AveragePlayerCount.Should().BeApproximately(expected.AveragePlayerCount, Precision);
+        statistics.TraitorAloneInRangeLockRate.Should().BeApproximately(expected.TraitorAloneInRangeLockRate, Precision);
     }
 
     [Fact]

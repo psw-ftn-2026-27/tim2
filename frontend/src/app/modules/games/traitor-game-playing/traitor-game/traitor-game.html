@@ -50,6 +50,19 @@
           }
         </section>
 
+        @if (current.isTraitor && current.isInTaskPhase) {
+          <app-traitor-sabotage
+            [options]="lockOptions.hasValue() ? lockOptions.value() : null"
+            [loadFailed]="!!lockOptions.error()"
+            [chosenPoint]="chosenPoint()"
+            [busy]="locking()"
+            [message]="lockError()"
+            (choosePoint)="choosePoint($event)"
+            (cancelChoice)="chosenPoint.set(null)"
+            (confirmLock)="lockPoint($event)"
+          />
+        }
+
         @switch (current.status) {
           @case ('InProgress') {
             <section class="card stack">
@@ -77,6 +90,8 @@
               <p class="error">Position could not be saved</p>
             }
 
+            <app-traitor-locked-points [locks]="current.startedLocks" [showState]="true" />
+
             @if (finishedTasks()) {
               <p>You have finished your tasks. Wait for the vote.</p>
             }
@@ -88,6 +103,7 @@
                 [question]="questionFor(task.quizId)"
                 [busy]="answering() || (openedQuizId() === task.quizId && question.isLoading())"
                 [message]="messageFor(task.quizId)"
+                [lockedUntil]="lockedUntil(task.quizId)"
                 (open)="open(task.quizId)"
                 (answer)="answer(task.quizId, $event)"
               />
@@ -107,6 +123,7 @@
                 (confirmVote)="castVote($event)"
               />
             }
+            <app-traitor-locked-points [locks]="current.startedLocks" [showState]="false" />
           }
           @case ('Finished') {
             @if (reveal.isLoading()) {
