@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Exploration.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(ExplorationDbContext))]
-    [Migration("20261230015206_AddTourSourceZone")]
+    [Migration("20261230161542_AddTourSourceZone")]
     partial class AddTourSourceZone
     {
         /// <inheritdoc />
@@ -26,6 +26,51 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Exploration.Domain.Regions.PreferredRegion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PreferredRegionsId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PreferredRegionsId");
+
+                    b.ToTable("Regions", "exploration");
+                });
+
+            modelBuilder.Entity("Exploration.Domain.Regions.PreferredRegions", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("LastChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TouristId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TouristId")
+                        .IsUnique();
+
+                    b.ToTable("PreferredRegions", "exploration");
+                });
 
             modelBuilder.Entity("Exploration.Domain.SurveyAnswers.SurveyAnswer", b =>
                 {
@@ -189,9 +234,6 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                     b.Property<TimeSpan>("AccumulatedActiveDuration")
                         .HasColumnType("interval");
 
-                    b.Property<DateTime>("ActiveSince")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -310,6 +352,56 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Tours", "exploration");
+                });
+
+            modelBuilder.Entity("Exploration.Domain.Regions.PreferredRegion", b =>
+                {
+                    b.HasOne("Exploration.Domain.Regions.PreferredRegions", null)
+                        .WithMany("Regions")
+                        .HasForeignKey("PreferredRegionsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("Exploration.Domain.Regions.RegionArea", "Area", b1 =>
+                        {
+                            b1.Property<Guid>("PreferredRegionId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<double>("RadiusKm")
+                                .HasColumnType("double precision");
+
+                            b1.HasKey("PreferredRegionId");
+
+                            b1.ToTable("Regions", "exploration");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PreferredRegionId");
+
+                            b1.OwnsOne("Exploration.Domain.Locations.Location", "Center", b2 =>
+                                {
+                                    b2.Property<Guid>("RegionAreaPreferredRegionId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<double>("Latitude")
+                                        .HasColumnType("double precision");
+
+                                    b2.Property<double>("Longitude")
+                                        .HasColumnType("double precision");
+
+                                    b2.HasKey("RegionAreaPreferredRegionId");
+
+                                    b2.ToTable("Regions", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("RegionAreaPreferredRegionId");
+                                });
+
+                            b1.Navigation("Center")
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Area")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Exploration.Domain.SurveyAnswers.SurveyAnswer", b =>
@@ -475,6 +567,8 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
+
+                            b1.Property<long?>("ActiveDurationAtCompletion");
 
                             b1.Property<DateTime>("CompletedAt");
 
@@ -661,6 +755,11 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                     b.Navigation("SourceZone");
 
                     b.Navigation("TransportTimes");
+                });
+
+            modelBuilder.Entity("Exploration.Domain.Regions.PreferredRegions", b =>
+                {
+                    b.Navigation("Regions");
                 });
 
             modelBuilder.Entity("Exploration.Domain.Tours.Tour", b =>
