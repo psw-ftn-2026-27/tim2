@@ -106,7 +106,7 @@ that students use but never modify or reference. It holds ASP.NET Core Identity 
 
 `Identity.Contracts` is its only surface toward other modules: `IIdentityApi`, read-only
 and minimal, with a page of explorers, one explorer by ID or by email (`null` when there
-is none), every explorer whose email contains a text, and the explorers found
+is none), every explorer whose email contains a text before the `@`, and the explorers found
 among a list of IDs (at most 100 distinct, more throws `ArgumentException`), each carrying
 only the user ID and email. A module that shows several users asks for them by their IDs
 in one call, not one by one. It references nothing, like every `Contracts` project, and is
