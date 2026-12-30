@@ -14,7 +14,7 @@ public sealed class BudgetAnalysis
 
         var averagePerDay = elapsedDays == 0 ? 0 : spent / elapsedDays;
         // The pace so far, kept up for the days that are left; before the plan starts nothing is known about it.
-        var projectedSpent = elapsedDays == 0 ? spent : spent + spent * daysLeft / elapsedDays;
+        var projectedSpent = elapsedDays == 0 ? spent : spent + (int)((long)spent * daysLeft / elapsedDays);
         int? dailyLimit = daysLeft == 0 ? null : Math.Max(0, remaining) / daysLeft;
 
         var days = SpendingByDay(plan.Period, counted, elapsedDays);

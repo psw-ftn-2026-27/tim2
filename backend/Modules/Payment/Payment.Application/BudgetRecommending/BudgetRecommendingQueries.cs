@@ -15,9 +15,6 @@ namespace Payment.Application.BudgetRecommending;
 // recommended; it only lowers the price that has to fit in the budget.
 public sealed class BudgetRecommendingQueries
 {
-    // The most bought tours read before the others are left out; enough for the recommendations to remain.
-    private const int CandidateCount = 30;
-
     private readonly IBudgetPlanRepository _planRepository;
     private readonly ITourPurchaseTokenReadRepository _tokenReadRepository;
     private readonly IShoppingCartReadRepository _cartReadRepository;
@@ -69,7 +66,7 @@ public sealed class BudgetRecommendingQueries
     {
         var cart = await _cartReadRepository.GetByBuyerIdAsync(touristId);
         var excludedTourIds = ownedTourIds.Concat(cart?.Items.Select(item => item.TourId) ?? []).Distinct().ToList();
-        var popularTours = await _tokenReadRepository.GetMostPurchasedAsync(excludedTourIds, CandidateCount);
+        var popularTours = await _tokenReadRepository.GetMostPurchasedAsync(excludedTourIds);
         var discounts = await _discountReadRepository.GetActiveAsync(today);
 
         var tours = new List<RecommendedTourDto>();

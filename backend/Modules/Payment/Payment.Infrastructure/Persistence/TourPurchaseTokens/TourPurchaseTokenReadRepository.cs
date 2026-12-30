@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Domain.TourPurchaseTokens;
 using Payment.Application.BudgetRecommending;
-using Payment.Application.BudgetTracking;
 using Payment.Application.PurchaseViewing;
 using Payment.Application.TourPurchaseTokens;
 using Shared.Domain;
@@ -76,7 +75,9 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             .ToListAsync();
     }
 
-    public Task<List<PopularTourDto>> GetMostPurchasedAsync(IReadOnlyList<Guid> excludedTourIds, int count)
+    // Every bought tour, not only the most bought: whether one fits in a budget is decided after its
+    // price is known, so a limit here could leave out the cheaper tours that do.
+    public Task<List<PopularTourDto>> GetMostPurchasedAsync(IReadOnlyList<Guid> excludedTourIds)
     {
         return _dbContext.TourPurchaseTokens
             .Unrefunded()
@@ -85,7 +86,6 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             // Ordered before the projection: EF cannot order by a property of a DTO built in a constructor.
             .OrderByDescending(group => group.Count())
             .ThenBy(group => group.Key)
-            .Take(count)
             .Select(group => new PopularTourDto(group.Key, group.Count()))
             .ToListAsync();
     }

@@ -7,9 +7,10 @@ import { serverMessage } from '../../../../shared/util/server-message';
 import { BudgetPlanDetailsDto, BudgetRecommendationsDto } from '../../api/payment-api-types';
 import { Shopping } from '../../shopping/shopping';
 import { BudgetChart } from '../budget-chart/budget-chart';
+import { BudgetRecommendations } from '../budget-recommendations/budget-recommendations';
 
 @Component({
-  imports: [BudgetChart, LoginRequired, RouterLink],
+  imports: [BudgetChart, BudgetRecommendations, LoginRequired, RouterLink],
   selector: 'app-budget-plan',
   styleUrl: './budget-plan.scss',
   templateUrl: './budget-plan.html',
@@ -33,18 +34,10 @@ export class BudgetPlan {
   protected readonly error = signal<string | null>(null);
 
   protected formatDate(value: string): string {
-    return new Date(value).toLocaleDateString('en-GB');
+    return new Date(value).toLocaleDateString('en-GB', { timeZone: 'UTC' });
   }
 
-  protected async addToCart(tourId: string): Promise<void> {
-    await this.addToursToCart([tourId]);
-  }
-
-  protected async addCombinationToCart(tourIds: string[]): Promise<void> {
-    await this.addToursToCart(tourIds);
-  }
-
-  private async addToursToCart(tourIds: string[]): Promise<void> {
+  protected async addToCart(tourIds: string[]): Promise<void> {
     this.pending.set(true);
     this.added.set(false);
     this.error.set(null);
@@ -58,9 +51,5 @@ export class BudgetPlan {
       this.recommendations.reload();
       this.pending.set(false);
     }
-  }
-
-  protected tourIds(tours: { tourId: string }[]): string[] {
-    return tours.map((tour) => tour.tourId);
   }
 }

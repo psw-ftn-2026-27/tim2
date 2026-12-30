@@ -11,7 +11,8 @@ namespace Payment.Tests.Integration.BudgetRecommending;
 
 // The third explorer owns Skadarlija, Kalemegdan and the Fortress and has the Synagogue in the cart.
 // Of the other tours, Bridges was bought three times, Avala (2000 EC) and Lakeside (free) once each;
-// the Mountain and the Gallery were bought only by explorers who refunded them.
+// the Mountain (3000 EC, 2250 EC on today's discount) and the archived Castle once each by another
+// buyer; the Gallery was bought only by an explorer who refunded it. 2680 EC are left in the roomy plan.
 public class BudgetRecommendingQueryTests : BaseIntegrationTest
 {
     private const string Url = "/api/payment/budget-plans";
@@ -28,7 +29,44 @@ public class BudgetRecommendingQueryTests : BaseIntegrationTest
         recommendations!.Tours.Select(tour => tour.TourId).Should().Equal(
             TourSeed.PublishedBridgesWithTwoKeyPoints.Id,
             TourSeed.PublishedLakeside.Id,
-            TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id);
+            TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id,
+            TourSeed.PublishedExpensiveMountain.Id);
+    }
+
+    // At its full 3000 EC the Mountain would not fit in the 2680 EC left; at 2250 EC it does.
+    [Fact]
+    public async Task Tour_on_a_discount_is_recommended_at_its_discounted_price_when_only_that_fits()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var mountain = TourSeed.PublishedExpensiveMountain;
+
+        var recommendations = await client.GetFromJsonAsync<BudgetRecommendationsDto>(RecommendationsUrl(BudgetPlanSeed.ThirdExplorerRoomyPlan.Id), JsonOptions);
+
+        recommendations!.Tours.Should().ContainSingle(tour => tour.TourId == mountain.Id)
+            .Which.Price.Should().Be(DiscountSeed.SecondExplorerActiveMountain.Apply(mountain.Price));
+    }
+
+    [Fact]
+    public async Task Bought_tour_that_is_no_longer_published_is_not_recommended()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var recommendations = await client.GetFromJsonAsync<BudgetRecommendationsDto>(RecommendationsUrl(BudgetPlanSeed.ThirdExplorerRoomyPlan.Id), JsonOptions);
+
+        recommendations!.Tours.Select(tour => tour.TourId).Should().NotContain(TourSeed.ArchivedCastle.Id);
+    }
+
+    // The second explorer made Lakeside, which another explorer bought.
+    [Fact]
+    public async Task Tours_the_tourist_made_are_not_recommended()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var ownTours = TourSeed.All.Where(tour => tour.AuthorId == WellKnownUsers.SecondExplorer).Select(tour => tour.Id);
+
+        var recommendations = await client.GetFromJsonAsync<BudgetRecommendationsDto>(RecommendationsUrl(BudgetPlanSeed.SecondExplorerPlan.Id), JsonOptions);
+
+        recommendations!.Tours.Should().NotBeEmpty();
+        recommendations.Tours.Select(tour => tour.TourId).Should().NotIntersectWith(ownTours);
     }
 
     [Fact]
@@ -50,8 +88,11 @@ public class BudgetRecommendingQueryTests : BaseIntegrationTest
 
         var recommendations = await client.GetFromJsonAsync<BudgetRecommendationsDto>(RecommendationsUrl(BudgetPlanSeed.ThirdExplorerRoomyPlan.Id), JsonOptions);
 
-        recommendations!.Combination.Select(tour => tour.TourId).Should().Equal(recommendations.Tours.Select(tour => tour.TourId));
-        recommendations.CombinationTotal.Should().Be(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Price);
+        recommendations!.Combination.Select(tour => tour.TourId).Should().Equal(
+            TourSeed.PublishedBridgesWithTwoKeyPoints.Id,
+            TourSeed.PublishedLakeside.Id,
+            TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id);
+        recommendations.CombinationTotal.Should().Be(recommendations.Combination.Sum(tour => tour.Price));
     }
 
     // Nothing is spent in a plan that has not started, so all of its 1000 EC are left: Avala (2000 EC) does not fit.

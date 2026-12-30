@@ -151,48 +151,12 @@
         } @else if (recommendations.error()) {
           <p class="error">Could not load the recommendations.</p>
         } @else if (recommendations.value(); as recommendations) {
-          <div class="recommendations">
-            @for (tour of recommendations.tours; track tour.tourId) {
-              <article class="card stack recommendation">
-                <h3>{{ tour.name }}</h3>
-                <p><span class="amount">{{ tour.price }} EC</span></p>
-                <p class="meta">Bought by {{ tour.purchaseCount }} explorers</p>
-                <p class="meta">
-                  Left after buying: <span class="amount">{{ details.plan.remaining - tour.price }} EC</span>
-                </p>
-                <div class="row">
-                  <button class="button button--primary" type="button" [disabled]="pending()" (click)="addToCart(tour.tourId)">
-                    Add to cart
-                  </button>
-                  <a class="button" [routerLink]="['/payment/cart/add', tour.tourId]">View</a>
-                </div>
-              </article>
-            } @empty {
-              <p class="meta">No recommendations: the plan's period is over, nothing fits in what is left, or you own every popular tour.</p>
-            }
-          </div>
-
-          @if (recommendations.combination.length > 1) {
-            <div class="card stack">
-              <h3>A combination that fits together</h3>
-              <ul>
-                @for (tour of recommendations.combination; track tour.tourId) {
-                  <li>{{ tour.name }}, <span class="amount">{{ tour.price }} EC</span></li>
-                }
-              </ul>
-              <p>Together: <span class="amount">{{ recommendations.combinationTotal }} EC</span></p>
-              <div class="row">
-                <button
-                  class="button button--primary"
-                  type="button"
-                  [disabled]="pending()"
-                  (click)="addCombinationToCart(tourIds(recommendations.combination))"
-                >
-                  Add all to cart
-                </button>
-              </div>
-            </div>
-          }
+          <app-budget-recommendations
+            [recommendations]="recommendations"
+            [remaining]="details.plan.remaining"
+            [pending]="pending()"
+            (addToCart)="addToCart($event)"
+          />
         }
       </section>
     }
