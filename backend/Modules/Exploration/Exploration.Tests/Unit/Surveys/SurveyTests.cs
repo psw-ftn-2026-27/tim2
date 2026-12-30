@@ -1,3 +1,4 @@
+using Exploration.Domain.SurveyAnswers;
 using Exploration.Domain.Surveys;
 using FluentAssertions;
 using Shared.Domain.Exceptions;
@@ -155,6 +156,33 @@ public class SurveyTests
         var accepting = () => survey.EnsureAcceptsAnswers();
 
         accepting.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(SurveyResults.MinimumAnswersForTourSuggestion - 1, false)]
+    [InlineData(SurveyResults.MinimumAnswersForTourSuggestion, true)]
+    [InlineData(SurveyResults.MinimumAnswersForTourSuggestion + 1, true)]
+    public void Suggestion_is_announced_only_once_the_survey_has_enough_answers(int answerCount, bool expected)
+    {
+        var survey = CreatePublishedSurvey();
+
+        var isAnnouncedNow = survey.AnnounceSuggestion(answerCount);
+
+        isAnnouncedNow.Should().Be(expected);
+        survey.IsSuggestionAnnounced.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Suggestion_is_not_announced_again_when_the_answer_count_falls_and_rises_back()
+    {
+        var survey = CreatePublishedSurvey();
+        survey.AnnounceSuggestion(SurveyResults.MinimumAnswersForTourSuggestion);
+        survey.AnnounceSuggestion(SurveyResults.MinimumAnswersForTourSuggestion - 1);
+
+        var isAnnouncedAgain = survey.AnnounceSuggestion(SurveyResults.MinimumAnswersForTourSuggestion);
+
+        isAnnouncedAgain.Should().BeFalse();
+        survey.IsSuggestionAnnounced.Should().BeTrue();
     }
 
     [Fact]
