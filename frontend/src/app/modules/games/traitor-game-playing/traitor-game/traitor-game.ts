@@ -327,9 +327,9 @@ export class TraitorGame {
     return locks.find((lock) => lock.quizId === quizId && lock.isActive)?.endsAt ?? null;
   }
 
-  // One pin per point. The player's own tasks carry their number. The traitor also sees the other points of the game,
-  // marked P, without whose tasks they are. A point with a started lock gets an L, after the number on the player's own
-  // task. A point whose quiz no longer exists has no location, so it gets no pin.
+  // One pin per point. The player's own tasks carry their number. The other points are marked P: for the traitor all the
+  // points of the game, without whose tasks they are, and for everyone those whose lock has started. While a lock lasts,
+  // its point gets an L, after the number on the player's own task. A point whose quiz no longer exists gets no pin.
   private makePins(): MapLocation[] {
     if (!this.game.hasValue()) {
       return [];
@@ -340,7 +340,7 @@ export class TraitorGame {
       if (location === null || pins.some((pin) => pin.id === quizId)) {
         return;
       }
-      const locked = game.startedLocks.some((lock) => lock.quizId === quizId);
+      const locked = game.startedLocks.some((lock) => lock.quizId === quizId && lock.isActive);
       const label = taskNumber === null ? (locked ? 'L' : 'P') : `${taskNumber}${locked ? 'L' : ''}`;
       const name = taskNumber === null ? 'Point' : `Task ${taskNumber}`;
       pins.push({
