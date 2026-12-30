@@ -6,6 +6,7 @@ import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
+  BudgetPlanDto,
   CartDto,
   CartWithCouponDto,
   CartWithGiftCardDto,
@@ -87,6 +88,18 @@ export class Cart {
     const couponCode = this.validCouponCode();
     return couponCode === '' ? url : `${url}?couponCode=${encodeURIComponent(couponCode)}`;
   });
+
+  // What the purchase would add to a budget plan: the total after a valid coupon, the part a gift
+  // card pays included, the same price the plan counts once the tours are bought.
+  private readonly budgetedTotal = computed(() =>
+    this.cartWithCoupon.hasValue() && this.validCouponCode() !== ''
+      ? this.cartWithCoupon.value().newTotalPrice
+      : (this.cart.value()?.totalPrice ?? 0),
+  );
+  // The plans this purchase would take over their budget; only a warning, Buy stays enabled.
+  protected readonly exceededPlans = httpResource<BudgetPlanDto[]>(() =>
+    this.isEmpty() ? undefined : `/api/payment/budget-plans/exceeded?amount=${this.budgetedTotal()}`,
+  );
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);

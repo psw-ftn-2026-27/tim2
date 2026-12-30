@@ -23,6 +23,30 @@ namespace Payment.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Payment.Domain.BudgetPlans.BudgetPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("TouristId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TouristId");
+
+                    b.ToTable("BudgetPlans", "payment");
+                });
+
             modelBuilder.Entity("Payment.Domain.Coupons.Coupon", b =>
                 {
                     b.Property<Guid>("Id")
@@ -309,6 +333,33 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Wallets", "payment");
+                });
+
+            modelBuilder.Entity("Payment.Domain.BudgetPlans.BudgetPlan", b =>
+                {
+                    b.OwnsOne("Payment.Domain.BudgetPlans.BudgetPeriod", "Period", b1 =>
+                        {
+                            b1.Property<Guid>("BudgetPlanId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly>("EndsOn")
+                                .HasColumnType("date")
+                                .HasColumnName("EndsOn");
+
+                            b1.Property<DateOnly>("StartsOn")
+                                .HasColumnType("date")
+                                .HasColumnName("StartsOn");
+
+                            b1.HasKey("BudgetPlanId");
+
+                            b1.ToTable("BudgetPlans", "payment");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BudgetPlanId");
+                        });
+
+                    b.Navigation("Period")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Payment.Domain.Discounts.Discount", b =>

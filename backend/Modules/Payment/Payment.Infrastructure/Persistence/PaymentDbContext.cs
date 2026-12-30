@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Application;
+using Payment.Domain.BudgetPlans;
 using Payment.Domain.Coupons;
 using Payment.Domain.Discounts;
 using Payment.Domain.GiftCards;
@@ -8,6 +9,7 @@ using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchaseTokens;
 using Payment.Domain.Wallets;
+using Payment.Infrastructure.Persistence.BudgetPlans;
 using Payment.Infrastructure.Persistence.Coupons;
 using Payment.Infrastructure.Persistence.Discounts;
 using Payment.Infrastructure.Persistence.GiftCards;
@@ -32,6 +34,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<Discount> Discounts => Set<Discount>();
     public DbSet<PriceAlert> PriceAlerts => Set<PriceAlert>();
+    public DbSet<BudgetPlan> BudgetPlans => Set<BudgetPlan>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -44,5 +47,6 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.ConfigureCoupons();
         builder.ConfigureDiscounts();
         builder.ConfigurePriceAlerts();
+        builder.ConfigureBudgetPlans();
     }
 }

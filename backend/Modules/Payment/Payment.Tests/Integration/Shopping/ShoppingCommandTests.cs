@@ -1,6 +1,8 @@
 using System.Net;
+using System.Net.Http.Json;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
+using Payment.Application.Shopping;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
 using Shared.Tests;
@@ -241,5 +243,34 @@ public class ShoppingCommandTests : BaseIntegrationTest
         var response = await client.DeleteAsync($"/api/payment/shopping/cart/items/{ProductSeed.CheapGallery.EntityId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Adding_several_tours_at_once_stores_all_of_them_in_the_cart()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tourIds = new List<Guid> { TourSeed.PublishedExpensiveMountain.Id, TourSeed.PublishedLakeside.Id };
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/items", new AddToursToCartDto(tourIds));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.BuyerId == WellKnownUsers.Explorer)
+            .Items.Select(item => item.EntityId).Should().Contain(tourIds);
+    }
+
+    // The Gallery is already in the explorer's cart, so the Mountain tour sent with it is not added either.
+    [Fact]
+    public async Task Adding_several_tours_when_the_cart_refuses_one_adds_none_of_them()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tourIds = new List<Guid> { TourSeed.PublishedExpensiveMountain.Id, TourSeed.PublishedCheapGallery.Id };
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/items", new AddToursToCartDto(tourIds));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.BuyerId == WellKnownUsers.Explorer)
+            .Items.Select(item => item.EntityId).Should().NotContain(TourSeed.PublishedExpensiveMountain.Id);
     }
 }

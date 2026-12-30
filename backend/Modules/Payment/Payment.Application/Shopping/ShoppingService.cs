@@ -32,28 +32,22 @@ public sealed class ShoppingService
 
     public async Task AddToCartAsync(Guid buyerId, Guid tourId)
     {
-        var tour = await _explorationApi.GetPublishedTourAsync(tourId);
-        if (tour is null)
+        var cart = await GetOrCreateCartAsync(buyerId);
+        await AddTourAsync(cart, tourId);
+
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    // Adds a combination of tours, such as the one a budget plan recommends, all or none: a tour the
+    // cart refuses leaves the cart as it was.
+    public async Task AddToursToCartAsync(Guid buyerId, AddToursToCartDto dto)
+    {
+        var cart = await GetOrCreateCartAsync(buyerId);
+        foreach (var tourId in dto.TourIds)
         {
-            throw new NotFoundException($"Published tour {tourId} does not exist.");
+            await AddTourAsync(cart, tourId);
         }
 
-        var product = await _productRepository.GetByEntityIdAsync(tourId);
-        if (product is null)
-        {
-            product = new Product(tour.TourId, tour.Name, tour.AuthorId, tour.Price);
-            _productRepository.Add(product);
-        }
-
-        var cart = await _cartRepository.GetByBuyerIdAsync(buyerId);
-        if (cart is null)
-        {
-            cart = new ShoppingCart(buyerId);
-            _cartRepository.Add(cart);
-        }
-
-        var isAlreadyPurchased = await _tokenRepository.ExistsAsync(buyerId, tourId);
-        cart.AddItem(product, isAlreadyPurchased);
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -67,5 +61,36 @@ public sealed class ShoppingService
 
         cart.RemoveItem(tourId);
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<ShoppingCart> GetOrCreateCartAsync(Guid buyerId)
+    {
+        var cart = await _cartRepository.GetByBuyerIdAsync(buyerId);
+        if (cart is null)
+        {
+            cart = new ShoppingCart(buyerId);
+            _cartRepository.Add(cart);
+        }
+
+        return cart;
+    }
+
+    private async Task AddTourAsync(ShoppingCart cart, Guid tourId)
+    {
+        var tour = await _explorationApi.GetPublishedTourAsync(tourId);
+        if (tour is null)
+        {
+            throw new NotFoundException($"Published tour {tourId} does not exist.");
+        }
+
+        var product = await _productRepository.GetByEntityIdAsync(tourId);
+        if (product is null)
+        {
+            product = new Product(tour.TourId, tour.Name, tour.AuthorId, tour.Price);
+            _productRepository.Add(product);
+        }
+
+        var isAlreadyPurchased = await _tokenRepository.ExistsAsync(cart.BuyerId, tourId);
+        cart.AddItem(product, isAlreadyPurchased);
     }
 }

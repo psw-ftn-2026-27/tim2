@@ -1,0 +1,151 @@
+using FluentAssertions;
+using Payment.Domain.BudgetPlans;
+using Shared.Domain.Exceptions;
+using Shared.Tests;
+using Xunit;
+
+namespace Payment.Tests.Unit.BudgetPlans;
+
+public class BudgetPlanTests
+{
+    private const int Amount = 1000;
+    private static readonly DateOnly StartsOn = new(2027, 6, 1);
+    private static readonly DateOnly EndsOn = new(2027, 8, 31);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Plan_without_a_name_is_rejected(string name)
+    {
+        var create = () => new BudgetPlan(WellKnownUsers.Explorer, name, Amount, Period());
+
+        create.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Plan_with_a_name_longer_than_allowed_is_rejected()
+    {
+        var create = () => new BudgetPlan(WellKnownUsers.Explorer, new string('a', BudgetPlan.MaxNameLength + 1), Amount, Period());
+
+        create.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Plan_without_a_positive_amount_is_rejected(int amount)
+    {
+        var create = () => new BudgetPlan(WellKnownUsers.Explorer, "Leto", amount, Period());
+
+        create.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Changing_a_plan_to_an_invalid_amount_keeps_the_previous_values()
+    {
+        var plan = CreatePlan();
+
+        var change = () => plan.Change("Zima", 0, Period());
+
+        change.Should().Throw<DomainException>();
+        plan.Name.Should().Be("Leto");
+        plan.Amount.Should().Be(Amount);
+    }
+
+    [Fact]
+    public void Only_purchases_made_on_days_of_the_period_are_spent()
+    {
+        var plan = CreatePlan();
+        List<BudgetPurchase> purchases =
+        [
+            new(StartsOn.AddDays(-1).ToDateTime(new TimeOnly(23, 59), DateTimeKind.Utc), 100),
+            new(StartsOn.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), 200),
+            new(EndsOn.ToDateTime(new TimeOnly(23, 59), DateTimeKind.Utc), 300),
+            new(EndsOn.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), 400),
+        ];
+
+        var spent = plan.Spent(purchases);
+
+        spent.Should().Be(500);
+    }
+
+    [Theory]
+    [InlineData(0, BudgetUsage.WithinBudget)]
+    [InlineData(799, BudgetUsage.WithinBudget)]
+    [InlineData(800, BudgetUsage.NearLimit)]
+    [InlineData(1000, BudgetUsage.NearLimit)]
+    [InlineData(1001, BudgetUsage.Exceeded)]
+    public void Plan_is_near_its_limit_from_eighty_percent_and_exceeded_only_above_the_whole_amount(int spent, BudgetUsage expected)
+    {
+        var plan = CreatePlan();
+
+        var usage = plan.Usage(spent);
+
+        usage.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Remaining_amount_falls_below_zero_once_the_budget_is_exceeded()
+    {
+        var plan = CreatePlan();
+
+        var remaining = plan.Remaining(Amount + 50);
+
+        remaining.Should().Be(-50);
+    }
+
+    [Theory]
+    [InlineData(100, false)]
+    [InlineData(101, true)]
+    public void Purchase_exceeds_the_plan_only_when_it_takes_the_spent_amount_above_the_budget(int amount, bool expected)
+    {
+        var plan = CreatePlan();
+
+        var exceeded = plan.WouldBeExceededBy(amount, 900, StartsOn);
+
+        exceeded.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Purchase_on_a_day_outside_the_period_never_exceeds_the_plan()
+    {
+        var plan = CreatePlan();
+
+        var exceeded = plan.WouldBeExceededBy(5000, 0, EndsOn.AddDays(1));
+
+        exceeded.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void Plan_has_ended_only_once_its_last_day_is_over(int daysAfterEnd, bool expected)
+    {
+        var plan = CreatePlan();
+
+        var hasEnded = plan.HasEndedBefore(EndsOn.AddDays(daysAfterEnd));
+
+        hasEnded.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Plan_that_has_not_started_yet_has_not_ended()
+    {
+        var plan = CreatePlan();
+
+        var hasEnded = plan.HasEndedBefore(StartsOn.AddDays(-30));
+
+        hasEnded.Should().BeFalse();
+    }
+
+    private static BudgetPeriod Period()
+    {
+        return new BudgetPeriod(StartsOn, EndsOn);
+    }
+
+    private static BudgetPlan CreatePlan()
+    {
+        return new BudgetPlan(WellKnownUsers.Explorer, "Leto", Amount, Period());
+    }
+}
