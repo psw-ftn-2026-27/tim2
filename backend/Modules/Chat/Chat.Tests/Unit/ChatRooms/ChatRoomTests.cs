@@ -70,6 +70,17 @@ public class ChatRoomTests
     }
 
     [Fact]
+    public void A_participant_can_delete_their_own_message()
+    {
+        var room = ClubRoom();
+        var message = room.Write(Member, "Zdravo", Access, DateTime.UtcNow);
+
+        var delete = () => room.EnsureCanDelete(message, Member, Access);
+
+        delete.Should().NotThrow();
+    }
+
+    [Fact]
     public void A_participant_cannot_delete_another_participants_message()
     {
         var room = ClubRoom();
