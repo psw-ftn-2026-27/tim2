@@ -334,10 +334,9 @@ public sealed class TraitorGame : AggregateRoot
     // A lock on a point stops everyone, the traitor too, from opening and answering the task there.
     private void EnsurePointIsNotLocked(Guid quizId, DateTime now)
     {
-        var activeLock = Locks().ActiveLock(quizId, now);
-        if (activeLock is not null)
+        if (Locks().ActiveLock(quizId, now) is not null)
         {
-            throw new DomainException($"This point is locked until {activeLock.EndsAt:HH:mm:ss} UTC.");
+            throw new DomainException("This point is locked now.");
         }
     }
 
