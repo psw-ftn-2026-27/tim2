@@ -1,0 +1,488 @@
+diff --git a/backend/Modules/Exploration/Exploration.Application/TourExecution/TourExecutionService.cs b/backend/Modules/Exploration/Exploration.Application/TourExecution/TourExecutionService.cs
+index 958fa276..4e2a4449 100644
+--- a/backend/Modules/Exploration/Exploration.Application/TourExecution/TourExecutionService.cs
++++ b/backend/Modules/Exploration/Exploration.Application/TourExecution/TourExecutionService.cs
+@@ -43,7 +43,7 @@ public sealed class TourExecutionService
+         var location = position is null ? null : new Location(position.Latitude, position.Longitude);
+         var activeSession = await _sessionRepository.GetActiveByTouristAsync(touristId);
+ 
+-        var session = _tourStarting.Start(touristId, tourId, isPurchased, location, activeSession);
++        var session = _tourStarting.Start(touristId, tourId, isPurchased, location, activeSession, DateTime.UtcNow);
+ 
+         // A resumed session is already stored, so only a new one is added.
+         if (session != activeSession)
+diff --git a/backend/Modules/Exploration/Exploration.Domain/TourSessions/TourSession.cs b/backend/Modules/Exploration/Exploration.Domain/TourSessions/TourSession.cs
+index 93185333..b318004a 100644
+--- a/backend/Modules/Exploration/Exploration.Domain/TourSessions/TourSession.cs
++++ b/backend/Modules/Exploration/Exploration.Domain/TourSessions/TourSession.cs
+@@ -36,13 +36,15 @@ public sealed class TourSession : AggregateRoot
+         StartPosition = null!;
+     }
+ 
+-    public TourSession(Guid touristId, Guid tourId, Location startPosition)
++    // The current time is a parameter, so a session can start at a known time, also one more than
++    // ResumeWindow ago.
++    public TourSession(Guid touristId, Guid tourId, Location startPosition, DateTime now)
+         : base(Guid.NewGuid())
+     {
+         TouristId = touristId;
+         TourId = tourId;
+         Status = TourSessionStatus.Active;
+-        StartedAt = DateTime.UtcNow;
++        StartedAt = now;
+         StartPosition = startPosition;
+         AccumulatedActiveDuration = TimeSpan.Zero;
+     }
+diff --git a/backend/Modules/Exploration/Exploration.Domain/TourSessions/TourStarting.cs b/backend/Modules/Exploration/Exploration.Domain/TourSessions/TourStarting.cs
+index 17ebb4b3..3e95e188 100644
+--- a/backend/Modules/Exploration/Exploration.Domain/TourSessions/TourStarting.cs
++++ b/backend/Modules/Exploration/Exploration.Domain/TourSessions/TourStarting.cs
+@@ -7,7 +7,8 @@ public sealed class TourStarting
+ {
+     // Returns the session the tourist continues in: the active one for the same tour, or a new one.
+     // Only an active session resumes or blocks the start; a completed or abandoned one is ignored.
+-    public TourSession Start(Guid touristId, Guid tourId, bool isPurchased, Location? position, TourSession? activeSession)
++    public TourSession Start(Guid touristId, Guid tourId, bool isPurchased, Location? position, TourSession? activeSession,
++        DateTime now)
+     {
+         if (!isPurchased)
+         {
+@@ -28,7 +29,7 @@ public sealed class TourStarting
+             throw new DomainException("Another tour is active. Leave it before you start this one.");
+         }
+ 
+-        return new TourSession(touristId, tourId, position);
++        return new TourSession(touristId, tourId, position, now);
+     }
+ 
+     // The rules that need the tourist's other sessions live here, and the rules of the session itself in
+diff --git a/backend/Modules/Exploration/Exploration.Tests/Integration/Seeds/TourSessionSeed.cs b/backend/Modules/Exploration/Exploration.Tests/Integration/Seeds/TourSessionSeed.cs
+index b49f71cb..14ad4177 100644
+--- a/backend/Modules/Exploration/Exploration.Tests/Integration/Seeds/TourSessionSeed.cs
++++ b/backend/Modules/Exploration/Exploration.Tests/Integration/Seeds/TourSessionSeed.cs
+@@ -30,26 +30,27 @@ internal static class TourSessionSeed
+     public static readonly TourSession EighthExplorersCompletedCastle;
+     public static readonly TourSession EighthExplorersCompletedBridges;
+     public static readonly TourSession EighthExplorersActiveLakesideWithTwoRecordedPositions;
++    public static readonly TourSession SeventhExplorersLakesideAbandonedEightDaysAgo;
+ 
+     static TourSessionSeed()
+     {
+         ExplorersActiveFortressUnderground = new(WellKnownUsers.Explorer,
+-            TourSeed.PublishedModeratelyPricedFortress.Id, new Location(45.2671, 19.8335));
++            TourSeed.PublishedModeratelyPricedFortress.Id, new Location(45.2671, 19.8335), DateTime.UtcNow);
+ 
+         SecondExplorersActiveKnezMihailovaWithFirstKeyPointReached = new(WellKnownUsers.SecondExplorer,
+-            TourSeed.ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition.Id, new Location(44.8164, 20.4600));
++            TourSeed.ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition.Id, new Location(44.8164, 20.4600), DateTime.UtcNow);
+         SecondExplorersActiveKnezMihailovaWithFirstKeyPointReached.CompleteKeyPoint(
+             TourSeed.ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition.KeyPoints[0].Id, false, DateTime.UtcNow);
+ 
+         BuyersCompletedKalemegdan = new(TourPurchaseSeed.Buyer,
+-            TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Id, new Location(44.8231, 20.4504));
++            TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Id, new Location(44.8231, 20.4504), DateTime.UtcNow);
+         BuyersCompletedKalemegdan.CompleteKeyPoint(TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.KeyPoints[0].Id, false, DateTime.UtcNow);
+         BuyersCompletedKalemegdan.CompleteKeyPoint(TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.KeyPoints[1].Id, true, DateTime.UtcNow);
+ 
+         // The Zrenjanin runs check at set minutes after their start, so the durations kept at their key points
+         // differ from the times between arrivals.
+         FourthExplorersCompletedZrenjanin = new(WellKnownUsers.FourthExplorer,
+-            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906));
++            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906), DateTime.UtcNow);
+         FourthExplorersCompletedZrenjanin.RecordActivity(new Location(45.3816, 20.3906), FourthExplorersCompletedZrenjanin.StartedAt.AddMinutes(2));
+         FourthExplorersCompletedZrenjanin.CompleteKeyPoint(TourSeed.ArchivedZrenjaninWithMixedSessions.KeyPoints[0].Id, false, FourthExplorersCompletedZrenjanin.StartedAt.AddMinutes(2));
+         FourthExplorersCompletedZrenjanin.RecordActivity(new Location(45.3797, 20.3885), FourthExplorersCompletedZrenjanin.StartedAt.AddMinutes(5));
+@@ -58,7 +59,7 @@ internal static class TourSessionSeed
+         FourthExplorersCompletedZrenjanin.CompleteKeyPoint(TourSeed.ArchivedZrenjaninWithMixedSessions.KeyPoints[2].Id, true, FourthExplorersCompletedZrenjanin.StartedAt.AddMinutes(6));
+ 
+         FifthExplorersCompletedZrenjanin = new(WellKnownUsers.FifthExplorer,
+-            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906));
++            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906), DateTime.UtcNow);
+         FifthExplorersCompletedZrenjanin.RecordActivity(new Location(45.3816, 20.3906), FifthExplorersCompletedZrenjanin.StartedAt.AddMinutes(1));
+         FifthExplorersCompletedZrenjanin.CompleteKeyPoint(TourSeed.ArchivedZrenjaninWithMixedSessions.KeyPoints[0].Id, false, FifthExplorersCompletedZrenjanin.StartedAt.AddMinutes(1));
+         FifthExplorersCompletedZrenjanin.RecordActivity(new Location(45.3797, 20.3885), FifthExplorersCompletedZrenjanin.StartedAt.AddMinutes(4));
+@@ -67,13 +68,13 @@ internal static class TourSessionSeed
+         FifthExplorersCompletedZrenjanin.CompleteKeyPoint(TourSeed.ArchivedZrenjaninWithMixedSessions.KeyPoints[2].Id, true, FifthExplorersCompletedZrenjanin.StartedAt.AddMinutes(9));
+ 
+         SixthExplorersZrenjaninAbandonedAfterFirstKeyPoint = new(WellKnownUsers.SixthExplorer,
+-            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906));
++            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906), DateTime.UtcNow);
+         SixthExplorersZrenjaninAbandonedAfterFirstKeyPoint.RecordActivity(new Location(45.3816, 20.3906), SixthExplorersZrenjaninAbandonedAfterFirstKeyPoint.StartedAt.AddMinutes(3));
+         SixthExplorersZrenjaninAbandonedAfterFirstKeyPoint.CompleteKeyPoint(TourSeed.ArchivedZrenjaninWithMixedSessions.KeyPoints[0].Id, false, SixthExplorersZrenjaninAbandonedAfterFirstKeyPoint.StartedAt.AddMinutes(3));
+         SixthExplorersZrenjaninAbandonedAfterFirstKeyPoint.Abandon(SixthExplorersZrenjaninAbandonedAfterFirstKeyPoint.StartedAt.AddMinutes(4));
+ 
+         SeventhExplorersZrenjaninAbandonedAfterSecondKeyPoint = new(WellKnownUsers.SeventhExplorer,
+-            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906));
++            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906), DateTime.UtcNow);
+         SeventhExplorersZrenjaninAbandonedAfterSecondKeyPoint.RecordActivity(new Location(45.3816, 20.3906), SeventhExplorersZrenjaninAbandonedAfterSecondKeyPoint.StartedAt.AddMinutes(2));
+         SeventhExplorersZrenjaninAbandonedAfterSecondKeyPoint.CompleteKeyPoint(TourSeed.ArchivedZrenjaninWithMixedSessions.KeyPoints[0].Id, false, SeventhExplorersZrenjaninAbandonedAfterSecondKeyPoint.StartedAt.AddMinutes(2));
+         SeventhExplorersZrenjaninAbandonedAfterSecondKeyPoint.RecordActivity(new Location(45.3797, 20.3885), SeventhExplorersZrenjaninAbandonedAfterSecondKeyPoint.StartedAt.AddMinutes(3));
+@@ -81,30 +82,30 @@ internal static class TourSessionSeed
+         SeventhExplorersZrenjaninAbandonedAfterSecondKeyPoint.Abandon(SeventhExplorersZrenjaninAbandonedAfterSecondKeyPoint.StartedAt.AddMinutes(5));
+ 
+         EighthExplorersZrenjaninAbandonedBeforeFirstKeyPoint = new(WellKnownUsers.EighthExplorer,
+-            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906));
++            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906), DateTime.UtcNow);
+         EighthExplorersZrenjaninAbandonedBeforeFirstKeyPoint.Abandon(DateTime.UtcNow);
+ 
+         FourthExplorersActiveZrenjaninWithFirstKeyPointReached = new(WellKnownUsers.FourthExplorer,
+-            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906));
++            TourSeed.ArchivedZrenjaninWithMixedSessions.Id, new Location(45.3816, 20.3906), DateTime.UtcNow);
+         FourthExplorersActiveZrenjaninWithFirstKeyPointReached.CompleteKeyPoint(TourSeed.ArchivedZrenjaninWithMixedSessions.KeyPoints[0].Id, false, DateTime.UtcNow);
+ 
+         FifthExplorersActiveSuboticaWithFirstKeyPointReached = new(WellKnownUsers.FifthExplorer,
+-            TourSeed.ArchivedSuboticaWithOnlyActiveSessions.Id, new Location(46.1003, 19.6656));
++            TourSeed.ArchivedSuboticaWithOnlyActiveSessions.Id, new Location(46.1003, 19.6656), DateTime.UtcNow);
+         FifthExplorersActiveSuboticaWithFirstKeyPointReached.CompleteKeyPoint(TourSeed.ArchivedSuboticaWithOnlyActiveSessions.KeyPoints[0].Id, false, DateTime.UtcNow);
+ 
+         SixthExplorersActiveSubotica = new(WellKnownUsers.SixthExplorer,
+-            TourSeed.ArchivedSuboticaWithOnlyActiveSessions.Id, new Location(46.1003, 19.6656));
++            TourSeed.ArchivedSuboticaWithOnlyActiveSessions.Id, new Location(46.1003, 19.6656), DateTime.UtcNow);
+ 
+         SeventhExplorersVrsacAbandonedBeforeFirstKeyPoint = new(WellKnownUsers.SeventhExplorer,
+-            TourSeed.ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.Id, new Location(45.1206, 21.3003));
++            TourSeed.ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.Id, new Location(45.1206, 21.3003), DateTime.UtcNow);
+         SeventhExplorersVrsacAbandonedBeforeFirstKeyPoint.Abandon(DateTime.UtcNow);
+ 
+         EighthExplorersVrsacAbandonedBeforeFirstKeyPoint = new(WellKnownUsers.EighthExplorer,
+-            TourSeed.ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.Id, new Location(45.1206, 21.3003));
++            TourSeed.ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.Id, new Location(45.1206, 21.3003), DateTime.UtcNow);
+         EighthExplorersVrsacAbandonedBeforeFirstKeyPoint.Abandon(DateTime.UtcNow);
+ 
+         FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached = new(WellKnownUsers.FourthExplorer,
+-            TourSeed.PublishedMonasteries.Id, new Location(45.1185, 19.9473));
++            TourSeed.PublishedMonasteries.Id, new Location(45.1185, 19.9473), DateTime.UtcNow);
+         FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached.RecordActivity(new Location(45.1185, 19.9473), DateTime.UtcNow);
+         FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached.CompleteKeyPoint(TourSeed.PublishedMonasteries.KeyPoints[0].Id, false, DateTime.UtcNow);
+         FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached.CompleteKeyPoint(TourSeed.PublishedMonasteries.KeyPoints[1].Id, false, DateTime.UtcNow);
+@@ -112,14 +113,14 @@ internal static class TourSessionSeed
+         FourthExplorersRecentlyActiveMonasteriesWithTwoOfThreeKeyPointsReached.Abandon(DateTime.UtcNow);
+ 
+         FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached = new(WellKnownUsers.FifthExplorer,
+-            TourSeed.PublishedLakeside.Id, new Location(46.1005, 19.7633));
++            TourSeed.PublishedLakeside.Id, new Location(46.1005, 19.7633), DateTime.UtcNow);
+         FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached.RecordActivity(new Location(46.1005, 19.7633), DateTime.UtcNow);
+         FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached.CompleteKeyPoint(TourSeed.PublishedLakeside.KeyPoints[0].Id, false, DateTime.UtcNow);
+         // Left (not active), because this tourist already has an active run of another tour and a tourist has at most one active run.
+         FifthExplorersRecentlyActiveLakesideWithOneOfTwoKeyPointsReached.Abandon(DateTime.UtcNow);
+ 
+         SixthExplorersOlderCompletedAvala = new(WellKnownUsers.SixthExplorer,
+-            TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id, new Location(44.8176, 20.4600));
++            TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id, new Location(44.8176, 20.4600), DateTime.UtcNow);
+         SixthExplorersOlderCompletedAvala.RecordActivity(new Location(44.8176, 20.4600), DateTime.UtcNow);
+         SixthExplorersOlderCompletedAvala.CompleteKeyPoint(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.KeyPoints[0].Id, false, DateTime.UtcNow);
+         SixthExplorersOlderCompletedAvala.CompleteKeyPoint(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.KeyPoints[1].Id, false, DateTime.UtcNow);
+@@ -128,20 +129,20 @@ internal static class TourSessionSeed
+         // The latest run must start strictly after the older one, so the order by StartedAt is certain.
+         Thread.Sleep(10);
+         SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached = new(WellKnownUsers.SixthExplorer,
+-            TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id, new Location(44.8176, 20.4600));
++            TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id, new Location(44.8176, 20.4600), DateTime.UtcNow);
+         SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached.RecordActivity(new Location(44.8176, 20.4600), DateTime.UtcNow);
+         SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached.CompleteKeyPoint(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.KeyPoints[0].Id, false, DateTime.UtcNow);
+         // Left (not active), because this tourist already has an active run of another tour and a tourist has at most one active run.
+         SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached.Abandon(DateTime.UtcNow);
+ 
+         BuyersOlderAbandonedSkadarlija = new(TourPurchaseSeed.Buyer,
+-            TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Id, new Location(44.8150, 20.4600));
++            TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Id, new Location(44.8150, 20.4600), DateTime.UtcNow);
+         BuyersOlderAbandonedSkadarlija.Abandon(DateTime.UtcNow);
+ 
+         // The latest run must start strictly after the older one, so the order by StartedAt is certain.
+         Thread.Sleep(10);
+         BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions = new(TourPurchaseSeed.Buyer,
+-            TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Id, new Location(44.8150, 20.4600));
++            TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Id, new Location(44.8150, 20.4600), DateTime.UtcNow);
+         BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions.RecordActivity(new Location(44.8150, 20.4600), DateTime.UtcNow);
+         BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions.CompleteKeyPoint(
+             TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.KeyPoints[0].Id, false, DateTime.UtcNow);
+@@ -150,13 +151,13 @@ internal static class TourSessionSeed
+ 
+         // The eighth explorer's runs feed the tourist's own statistics: completed runs of tours with tags that tie,
+         // next to an active run and the abandoned runs above, whose tags must not count.
+-        EighthExplorersCompletedVineyards = new(WellKnownUsers.EighthExplorer, TourSeed.PublishedVineyards.Id, new Location(45.2027, 19.9342));
++        EighthExplorersCompletedVineyards = new(WellKnownUsers.EighthExplorer, TourSeed.PublishedVineyards.Id, new Location(45.2027, 19.9342), DateTime.UtcNow);
+         EighthExplorersCompletedVineyards.RecordActivity(new Location(45.2027, 19.9342), EighthExplorersCompletedVineyards.StartedAt.AddMinutes(2));
+         EighthExplorersCompletedVineyards.CompleteKeyPoint(TourSeed.PublishedVineyards.KeyPoints[0].Id, false, EighthExplorersCompletedVineyards.StartedAt.AddMinutes(2));
+         EighthExplorersCompletedVineyards.RecordActivity(new Location(45.1986, 19.9301), EighthExplorersCompletedVineyards.StartedAt.AddMinutes(5));
+         EighthExplorersCompletedVineyards.CompleteKeyPoint(TourSeed.PublishedVineyards.KeyPoints[1].Id, true, EighthExplorersCompletedVineyards.StartedAt.AddMinutes(5));
+ 
+-        EighthExplorersCompletedMonasteries = new(WellKnownUsers.EighthExplorer, TourSeed.PublishedMonasteries.Id, new Location(45.1185, 19.9473));
++        EighthExplorersCompletedMonasteries = new(WellKnownUsers.EighthExplorer, TourSeed.PublishedMonasteries.Id, new Location(45.1185, 19.9473), DateTime.UtcNow);
+         EighthExplorersCompletedMonasteries.RecordActivity(new Location(45.1185, 19.9473), EighthExplorersCompletedMonasteries.StartedAt.AddMinutes(1));
+         EighthExplorersCompletedMonasteries.CompleteKeyPoint(TourSeed.PublishedMonasteries.KeyPoints[0].Id, false, EighthExplorersCompletedMonasteries.StartedAt.AddMinutes(1));
+         EighthExplorersCompletedMonasteries.RecordActivity(new Location(45.1394, 19.8935), EighthExplorersCompletedMonasteries.StartedAt.AddMinutes(3));
+@@ -164,22 +165,27 @@ internal static class TourSessionSeed
+         EighthExplorersCompletedMonasteries.RecordActivity(new Location(45.1478, 19.8017), EighthExplorersCompletedMonasteries.StartedAt.AddMinutes(4));
+         EighthExplorersCompletedMonasteries.CompleteKeyPoint(TourSeed.PublishedMonasteries.KeyPoints[2].Id, true, EighthExplorersCompletedMonasteries.StartedAt.AddMinutes(4));
+ 
+-        EighthExplorersCompletedCastle = new(WellKnownUsers.EighthExplorer, TourSeed.ArchivedCastle.Id, new Location(45.6247, 20.0617));
++        EighthExplorersCompletedCastle = new(WellKnownUsers.EighthExplorer, TourSeed.ArchivedCastle.Id, new Location(45.6247, 20.0617), DateTime.UtcNow);
+         EighthExplorersCompletedCastle.RecordActivity(new Location(45.6247, 20.0617), EighthExplorersCompletedCastle.StartedAt.AddMinutes(3));
+         EighthExplorersCompletedCastle.CompleteKeyPoint(TourSeed.ArchivedCastle.KeyPoints[0].Id, false, EighthExplorersCompletedCastle.StartedAt.AddMinutes(3));
+         EighthExplorersCompletedCastle.RecordActivity(new Location(45.6232, 20.0638), EighthExplorersCompletedCastle.StartedAt.AddMinutes(9));
+         EighthExplorersCompletedCastle.CompleteKeyPoint(TourSeed.ArchivedCastle.KeyPoints[1].Id, true, EighthExplorersCompletedCastle.StartedAt.AddMinutes(9));
+ 
+-        EighthExplorersCompletedBridges = new(WellKnownUsers.EighthExplorer, TourSeed.PublishedBridgesWithTwoKeyPoints.Id, new Location(45.2526, 19.8650));
++        EighthExplorersCompletedBridges = new(WellKnownUsers.EighthExplorer, TourSeed.PublishedBridgesWithTwoKeyPoints.Id, new Location(45.2526, 19.8650), DateTime.UtcNow);
+         EighthExplorersCompletedBridges.RecordActivity(new Location(45.2526, 19.8650), EighthExplorersCompletedBridges.StartedAt.AddMinutes(2));
+         EighthExplorersCompletedBridges.CompleteKeyPoint(TourSeed.PublishedBridgesWithTwoKeyPoints.KeyPoints[0].Id, false, EighthExplorersCompletedBridges.StartedAt.AddMinutes(2));
+         EighthExplorersCompletedBridges.RecordActivity(new Location(45.2390, 19.8290), EighthExplorersCompletedBridges.StartedAt.AddMinutes(4));
+         EighthExplorersCompletedBridges.CompleteKeyPoint(TourSeed.PublishedBridgesWithTwoKeyPoints.KeyPoints[1].Id, true, EighthExplorersCompletedBridges.StartedAt.AddMinutes(4));
+ 
+-        EighthExplorersActiveLakesideWithTwoRecordedPositions = new(WellKnownUsers.EighthExplorer, TourSeed.PublishedLakeside.Id, new Location(46.1005, 19.7633));
++        EighthExplorersActiveLakesideWithTwoRecordedPositions = new(WellKnownUsers.EighthExplorer, TourSeed.PublishedLakeside.Id, new Location(46.1005, 19.7633), DateTime.UtcNow);
+         EighthExplorersActiveLakesideWithTwoRecordedPositions.RecordActivity(new Location(46.1005, 19.7633), EighthExplorersActiveLakesideWithTwoRecordedPositions.StartedAt.AddMinutes(1));
+         EighthExplorersActiveLakesideWithTwoRecordedPositions.CompleteKeyPoint(TourSeed.PublishedLakeside.KeyPoints[0].Id, false, EighthExplorersActiveLakesideWithTwoRecordedPositions.StartedAt.AddMinutes(1));
+         EighthExplorersActiveLakesideWithTwoRecordedPositions.RecordActivity(new Location(46.0990, 19.7650), EighthExplorersActiveLakesideWithTwoRecordedPositions.StartedAt.AddMinutes(2));
++
++        // Resumable in every way but its age: the latest run of its tour, of a tourist with no active run,
++        // abandoned more than ResumeWindow ago.
++        SeventhExplorersLakesideAbandonedEightDaysAgo = new(WellKnownUsers.SeventhExplorer, TourSeed.PublishedLakeside.Id, new Location(46.1005, 19.7633), DateTime.UtcNow.AddDays(-8));
++        SeventhExplorersLakesideAbandonedEightDaysAgo.Abandon(SeventhExplorersLakesideAbandonedEightDaysAgo.StartedAt.AddMinutes(3));
+     }
+ 
+     public static TourSession[] All =>
+@@ -193,6 +199,7 @@ internal static class TourSessionSeed
+         SixthExplorersOlderCompletedAvala, SixthExplorersLatestRecentlyActiveAvalaWithOneOfThreeKeyPointsReached,
+         BuyersOlderAbandonedSkadarlija, BuyersLatestRecentlyAbandonedSkadarlijaWithFirstKeyPointReachedAndTwoRecordedPositions,
+         EighthExplorersCompletedVineyards, EighthExplorersCompletedMonasteries, EighthExplorersCompletedCastle,
+-        EighthExplorersCompletedBridges, EighthExplorersActiveLakesideWithTwoRecordedPositions
++        EighthExplorersCompletedBridges, EighthExplorersActiveLakesideWithTwoRecordedPositions,
++        SeventhExplorersLakesideAbandonedEightDaysAgo
+     ];
+ }
+diff --git a/backend/Modules/Exploration/Exploration.Tests/Integration/TourSessionHistory/TourSessionHistoryQueryTests.cs b/backend/Modules/Exploration/Exploration.Tests/Integration/TourSessionHistory/TourSessionHistoryQueryTests.cs
+index bacae5c9..808ab0f1 100644
+--- a/backend/Modules/Exploration/Exploration.Tests/Integration/TourSessionHistory/TourSessionHistoryQueryTests.cs
++++ b/backend/Modules/Exploration/Exploration.Tests/Integration/TourSessionHistory/TourSessionHistoryQueryTests.cs
+@@ -65,6 +65,18 @@ public class TourSessionHistoryQueryTests : BaseIntegrationTest
+         details!.CanResume.Should().BeFalse();
+     }
+ 
++    [Fact]
++    public async Task Details_of_the_latest_session_of_a_tour_abandoned_more_than_seven_days_ago_do_not_offer_resuming_it()
++    {
++        var expired = TourSessionSeed.SeventhExplorersLakesideAbandonedEightDaysAgo;
++        var client = Factory.CreateClientFor(expired.TouristId, "explorer");
++
++        var details = await client.GetFromJsonAsync<TourSessionDetailsDto>($"/api/exploration/tour-sessions/{expired.Id}", JsonOptions);
++
++        details!.Status.Should().Be(TourSessionStatus.Abandoned);
++        details.CanResume.Should().BeFalse();
++    }
++
+     [Fact]
+     public async Task Details_of_an_abandoned_session_show_reached_key_points_with_their_arrival_time_and_the_rest_as_missed()
+     {
+diff --git a/backend/Modules/Exploration/Exploration.Tests/Unit/TourReviews/TourReviewWritingTests.cs b/backend/Modules/Exploration/Exploration.Tests/Unit/TourReviews/TourReviewWritingTests.cs
+index 66d76289..461802b1 100644
+--- a/backend/Modules/Exploration/Exploration.Tests/Unit/TourReviews/TourReviewWritingTests.cs
++++ b/backend/Modules/Exploration/Exploration.Tests/Unit/TourReviews/TourReviewWritingTests.cs
+@@ -29,7 +29,7 @@ public class TourReviewWritingTests
+ 
+     private static TourSession CreateRecentlyActiveSession(Tour tour, int completedKeyPointCount)
+     {
+-        var session = new TourSession(Tourist, tour.Id, Position);
++        var session = new TourSession(Tourist, tour.Id, Position, DateTime.UtcNow);
+         session.RecordActivity(Position, DateTime.UtcNow);
+         foreach (var keyPoint in tour.KeyPoints.Take(completedKeyPointCount))
+         {
+diff --git a/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/KeyPointArrivalTests.cs b/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/KeyPointArrivalTests.cs
+index 54537707..2a25c784 100644
+--- a/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/KeyPointArrivalTests.cs
++++ b/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/KeyPointArrivalTests.cs
+@@ -24,7 +24,7 @@ public class KeyPointArrivalTests
+ 
+     private static TourSession CreateActiveSession(Tour tour)
+     {
+-        return new TourSession(WellKnownUsers.Explorer, tour.Id, FirstKeyPointLocation);
++        return new TourSession(WellKnownUsers.Explorer, tour.Id, FirstKeyPointLocation, DateTime.UtcNow);
+     }
+ 
+     [Theory]
+diff --git a/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/TourSessionTests.cs b/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/TourSessionTests.cs
+index 2fb7a504..6882644b 100644
+--- a/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/TourSessionTests.cs
++++ b/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/TourSessionTests.cs
+@@ -16,7 +16,7 @@ public class TourSessionTests
+     [Fact]
+     public void Session_that_is_not_active_cannot_be_abandoned()
+     {
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), new Location(45.2671, 19.8335));
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), new Location(45.2671, 19.8335), DateTime.UtcNow);
+         session.Abandon(DateTime.UtcNow);
+ 
+         var abandoning = () => session.Abandon(DateTime.UtcNow);
+@@ -27,7 +27,7 @@ public class TourSessionTests
+     [Fact]
+     public void Arrival_cannot_be_checked_on_a_session_that_is_not_active()
+     {
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), new Location(45.2671, 19.8335));
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), new Location(45.2671, 19.8335), DateTime.UtcNow);
+         session.Abandon(DateTime.UtcNow);
+ 
+         var checking = () => session.RecordActivity(new Location(45.2672, 19.8336), DateTime.UtcNow);
+@@ -40,7 +40,7 @@ public class TourSessionTests
+     {
+         var firstPosition = new Location(45.2671, 19.8335);
+         var secondPosition = new Location(45.2690, 19.8360);
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), firstPosition);
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), firstPosition, DateTime.UtcNow);
+         session.RecordActivity(firstPosition, DateTime.UtcNow);
+ 
+         session.RecordActivity(secondPosition, DateTime.UtcNow);
+@@ -55,7 +55,7 @@ public class TourSessionTests
+         var firstPosition = new Location(45.2671, 19.8335);
+         var secondPosition = new Location(45.2690, 19.8360);
+         var thirdPosition = new Location(45.2710, 19.8400);
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), firstPosition);
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), firstPosition, DateTime.UtcNow);
+         session.RecordActivity(firstPosition, DateTime.UtcNow);
+         session.RecordActivity(secondPosition, DateTime.UtcNow);
+ 
+@@ -69,7 +69,7 @@ public class TourSessionTests
+     public void Resumed_session_is_active_again_and_keeps_its_reached_key_points_recorded_positions_and_traveled_distance()
+     {
+         var keyPointId = Guid.NewGuid();
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition, DateTime.UtcNow);
+         session.RecordActivity(FirstPosition, DateTime.UtcNow);
+         session.RecordActivity(SecondPosition, DateTime.UtcNow);
+         session.CompleteKeyPoint(keyPointId, false, DateTime.UtcNow);
+@@ -110,7 +110,7 @@ public class TourSessionTests
+     [Fact]
+     public void Completed_session_cannot_be_resumed()
+     {
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition, DateTime.UtcNow);
+         session.CompleteKeyPoint(Guid.NewGuid(), true, DateTime.UtcNow);
+ 
+         var resuming = () => session.Resume(ResumePosition, DateTime.UtcNow);
+@@ -121,7 +121,7 @@ public class TourSessionTests
+     [Fact]
+     public void Resume_position_does_not_add_to_the_traveled_distance_and_the_next_recorded_position_is_measured_from_it()
+     {
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition, DateTime.UtcNow);
+         session.RecordActivity(FirstPosition, DateTime.UtcNow);
+         session.Abandon(DateTime.UtcNow);
+         session.Resume(ResumePosition, DateTime.UtcNow);
+@@ -134,7 +134,7 @@ public class TourSessionTests
+     [Fact]
+     public void First_check_after_starting_adds_the_whole_gap_since_the_start_when_it_is_shorter_than_5_minutes()
+     {
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition, DateTime.UtcNow);
+ 
+         session.RecordActivity(FirstPosition, session.StartedAt.AddMinutes(3));
+ 
+@@ -144,7 +144,7 @@ public class TourSessionTests
+     [Fact]
+     public void Gap_of_8_days_between_two_checks_adds_only_5_minutes_to_the_duration()
+     {
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition, DateTime.UtcNow);
+         var firstCheck = session.StartedAt.AddMinutes(1);
+         session.RecordActivity(FirstPosition, firstCheck);
+ 
+@@ -157,7 +157,7 @@ public class TourSessionTests
+     public void Reached_key_point_keeps_the_duration_of_the_session_so_far_without_the_pause_before_resuming()
+     {
+         var keyPointId = Guid.NewGuid();
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition, DateTime.UtcNow);
+         session.RecordActivity(FirstPosition, session.StartedAt.AddMinutes(2));
+         session.Abandon(session.StartedAt.AddMinutes(4));
+         var resumedAt = session.AbandonedAt!.Value.AddDays(1);
+@@ -173,7 +173,7 @@ public class TourSessionTests
+     [Fact]
+     public void Duration_of_an_abandoned_and_resumed_session_adds_each_gap_between_checks_up_to_5_minutes_without_the_pause_before_resuming()
+     {
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition, DateTime.UtcNow);
+         session.RecordActivity(FirstPosition, session.StartedAt.AddMinutes(2));
+         session.Abandon(session.StartedAt.AddMinutes(10));
+         var resumedAt = session.AbandonedAt!.Value.AddDays(2);
+@@ -186,7 +186,7 @@ public class TourSessionTests
+ 
+     private static TourSession CreateAbandonedSession()
+     {
+-        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
++        var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition, DateTime.UtcNow);
+         session.Abandon(DateTime.UtcNow);
+         return session;
+     }
+diff --git a/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/TourStartingTests.cs b/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/TourStartingTests.cs
+index f2f7c971..30aeff3f 100644
+--- a/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/TourStartingTests.cs
++++ b/backend/Modules/Exploration/Exploration.Tests/Unit/TourSessions/TourStartingTests.cs
+@@ -18,7 +18,7 @@ public class TourStartingTests
+ 
+     private static TourSession CreateAbandonedSession(Guid tourId)
+     {
+-        var session = new TourSession(Tourist, tourId, Position);
++        var session = new TourSession(Tourist, tourId, Position, DateTime.UtcNow);
+         session.Abandon(DateTime.UtcNow);
+         return session;
+     }
+@@ -26,7 +26,7 @@ public class TourStartingTests
+     [Fact]
+     public void Tour_that_is_not_purchased_cannot_be_started()
+     {
+-        var starting = () => _tourStarting.Start(Tourist, Tour, false, Position, null);
++        var starting = () => _tourStarting.Start(Tourist, Tour, false, Position, null, DateTime.UtcNow);
+ 
+         starting.Should().Throw<DomainException>();
+     }
+@@ -34,7 +34,7 @@ public class TourStartingTests
+     [Fact]
+     public void Tour_cannot_be_started_without_the_tourists_position()
+     {
+-        var starting = () => _tourStarting.Start(Tourist, Tour, true, null, null);
++        var starting = () => _tourStarting.Start(Tourist, Tour, true, null, null, DateTime.UtcNow);
+ 
+         starting.Should().Throw<DomainException>();
+     }
+@@ -42,9 +42,9 @@ public class TourStartingTests
+     [Fact]
+     public void Starting_a_tour_that_is_already_active_returns_the_existing_session()
+     {
+-        var activeSession = new TourSession(Tourist, Tour, Position);
++        var activeSession = new TourSession(Tourist, Tour, Position, DateTime.UtcNow);
+ 
+-        var session = _tourStarting.Start(Tourist, Tour, true, Position, activeSession);
++        var session = _tourStarting.Start(Tourist, Tour, true, Position, activeSession, DateTime.UtcNow);
+ 
+         session.Should().BeSameAs(activeSession);
+     }
+@@ -52,9 +52,9 @@ public class TourStartingTests
+     [Fact]
+     public void Starting_another_tour_while_one_is_active_is_rejected()
+     {
+-        var activeSession = new TourSession(Tourist, OtherTour, Position);
++        var activeSession = new TourSession(Tourist, OtherTour, Position, DateTime.UtcNow);
+ 
+-        var starting = () => _tourStarting.Start(Tourist, Tour, true, Position, activeSession);
++        var starting = () => _tourStarting.Start(Tourist, Tour, true, Position, activeSession, DateTime.UtcNow);
+ 
+         starting.Should().Throw<DomainException>();
+     }
+@@ -64,7 +64,7 @@ public class TourStartingTests
+     {
+         var abandonedSession = CreateAbandonedSession(Tour);
+ 
+-        var session = _tourStarting.Start(Tourist, Tour, true, Position, abandonedSession);
++        var session = _tourStarting.Start(Tourist, Tour, true, Position, abandonedSession, DateTime.UtcNow);
+ 
+         session.Should().NotBeSameAs(abandonedSession);
+         session.Status.Should().Be(TourSessionStatus.Active);
+@@ -88,7 +88,7 @@ public class TourStartingTests
+     public void Resuming_is_rejected_while_the_tourist_has_another_active_session()
+     {
+         var abandonedSession = CreateAbandonedSession(Tour);
+-        var activeSession = new TourSession(Tourist, OtherTour, Position);
++        var activeSession = new TourSession(Tourist, OtherTour, Position, DateTime.UtcNow);
+ 
+         var resuming = () => _tourStarting.Resume(abandonedSession, abandonedSession, activeSession, true, Position, DateTime.UtcNow);
+ 
