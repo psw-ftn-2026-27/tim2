@@ -10,7 +10,7 @@ import { UnreadNotifications } from './unread-notifications';
 // The host's mirror of the Notifications DTOs, kept next to the page like core/home's type.
 export interface NotificationDto {
   id: string;
-  type: 'GiftCard' | 'WalletDeposit' | 'TourPurchase' | 'Challenge' | 'PriceDrop';
+  type: 'GiftCard' | 'WalletDeposit' | 'TourPurchase' | 'Challenge' | 'PriceDrop' | 'Budget';
   title: string;
   text: string;
   link: string | null;
@@ -23,7 +23,7 @@ export interface UnreadNotificationCountDto {
 }
 
 export interface NotificationTypeSettingDto {
-  type: 'GiftCard' | 'WalletDeposit' | 'TourPurchase' | 'Challenge' | 'PriceDrop';
+  type: 'GiftCard' | 'WalletDeposit' | 'TourPurchase' | 'Challenge' | 'PriceDrop' | 'Budget';
   isTurnedOn: boolean;
 }
 
@@ -34,6 +34,7 @@ const typeLabels: Record<NotificationTypeSettingDto['type'], string> = {
   TourPurchase: 'Tour purchase',
   Challenge: 'Challenge',
   PriceDrop: 'Price drop',
+  Budget: 'Budget plan',
 };
 
 const pageSize = 20;

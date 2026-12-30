@@ -139,6 +139,41 @@ public class BudgetPlanTests
         hasEnded.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(700, 100, BudgetUsage.NearLimit)]
+    [InlineData(700, 301, BudgetUsage.Exceeded)]
+    [InlineData(900, 101, BudgetUsage.Exceeded)]
+    public void Purchase_that_takes_the_plan_to_a_threshold_reaches_it(int spentBefore, int price, BudgetUsage reached)
+    {
+        var usage = CreatePlan().UsageReachedBy([Purchase(StartsOn, spentBefore)], [Purchase(StartsOn.AddDays(1), price)]);
+
+        usage.Should().Be(reached);
+    }
+
+    [Theory]
+    [InlineData(100, 100)]
+    [InlineData(800, 100)]
+    [InlineData(1100, 50)]
+    public void Purchase_that_leaves_the_status_as_it_was_reaches_nothing(int spentBefore, int price)
+    {
+        var usage = CreatePlan().UsageReachedBy([Purchase(StartsOn, spentBefore)], [Purchase(StartsOn.AddDays(1), price)]);
+
+        usage.Should().BeNull();
+    }
+
+    [Fact]
+    public void Purchase_outside_the_period_reaches_nothing()
+    {
+        var usage = CreatePlan().UsageReachedBy([Purchase(StartsOn, 700)], [Purchase(EndsOn.AddDays(1), 500)]);
+
+        usage.Should().BeNull();
+    }
+
+    private static BudgetPurchase Purchase(DateOnly day, int price)
+    {
+        return new BudgetPurchase(day.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc), price);
+    }
+
     private static BudgetPeriod Period()
     {
         return new BudgetPeriod(StartsOn, EndsOn);

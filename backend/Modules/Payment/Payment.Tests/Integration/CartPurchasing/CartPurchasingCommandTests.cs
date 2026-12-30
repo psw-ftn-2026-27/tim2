@@ -92,6 +92,40 @@ public class CartPurchasingCommandTests : BaseIntegrationTest
         galleryPurchases.Should().ContainSingle(token => token.RefundedAt == null);
     }
 
+    // The third explorer's Weekend plan is already near its limit and the cart takes it over its amount;
+    // the roomy plan stays within its budget, and the past and the upcoming plans do not hold today.
+    [Fact]
+    public async Task Purchasing_the_cart_tells_the_buyer_of_each_plan_it_takes_over_a_threshold()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var plan = BudgetPlanSeed.ThirdExplorerNearlySpentPlan;
+        var before = await NotificationsOfAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var received = (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer))
+            .Where(notification => before.All(old => old.Id != notification.Id));
+        received.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Type = "Budget",
+            Title = "Budget plan exceeded",
+            Link = $"/payment/budget-plans/{plan.Id}",
+        });
+    }
+
+    [Fact]
+    public async Task Rejected_purchase_tells_the_buyer_of_no_plan()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var before = await NotificationsOfAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsJsonAsync("/api/payment/shopping/cart/purchase", new PurchaseCartDto(null, "NO-SUCH-COUPON"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer)).Should().HaveSameCount(before);
+    }
+
     [Fact]
     public async Task Purchasing_a_tour_on_an_active_discount_charges_the_discounted_price_and_records_it_as_the_price_paid()
     {

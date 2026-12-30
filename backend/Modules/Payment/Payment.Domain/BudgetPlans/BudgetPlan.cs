@@ -68,6 +68,18 @@ public sealed class BudgetPlan : AggregateRoot
         return Amount - spent;
     }
 
+    // The status a new purchase moved the plan up to: near the limit or over the budget. Null when the
+    // purchase falls outside the period or leaves the status as it was, so each threshold is reported
+    // once, by the purchase that crosses it. One that crosses both reports only Exceeded.
+    public BudgetUsage? UsageReachedBy(IEnumerable<BudgetPurchase> earlierPurchases, IEnumerable<BudgetPurchase> newPurchases)
+    {
+        var spentBefore = Spent(earlierPurchases);
+        var spentAfter = spentBefore + Spent(newPurchases);
+        var usage = Usage(spentAfter);
+
+        return usage > Usage(spentBefore) ? usage : null;
+    }
+
     public BudgetUsage Usage(int spent)
     {
         if (spent > Amount)
