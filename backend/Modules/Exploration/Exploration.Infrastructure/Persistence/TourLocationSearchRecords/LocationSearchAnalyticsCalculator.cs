@@ -1,6 +1,5 @@
 using Exploration.Application.TourLocationSearchAnalytics;
 using Exploration.Domain.Locations;
-using Exploration.Domain.SearchPeriods;
 using Exploration.Domain.SearchZones;
 using Exploration.Domain.TourLocationSearchRecords;
 
@@ -16,8 +15,10 @@ internal static class LocationSearchAnalyticsCalculator
     // The rows reach a little beyond the area, so that a zone whose middle is in the area counts all its searches.
     // A search belongs to the area by its center point alone, whatever its own radius (P1).
     public static LocationSearchAnalyticsDto CalculateForArea(SearchArea area, List<LocationSearchRow> nearby,
-        List<SearchZone> coveredZones)
+        List<ZoneTourRow> zoneTours)
     {
+        var coveredZones = zoneTours.Where(CoversItsZone).Select(SourceZoneOf).Distinct().ToList();
+
         var inArea = nearby.Where(search => IsInArea(area, search.Latitude, search.Longitude)).ToList();
 
         return new LocationSearchAnalyticsDto(
@@ -30,10 +31,16 @@ internal static class LocationSearchAnalyticsCalculator
     }
 
     // The rows may reach a little beyond the zone; the zone itself decides which of them it holds (P2).
+    // The zone tours are those created from this zone; when several cover it, the earliest publication splits
+    // the searches (P5).
     public static ZoneDetailsDto CalculateForZone(SearchZone zone, List<LocationSearchRow> nearby, SearchPeriod period,
-        DateTime? firstCoveringPublishedAt)
+        List<ZoneTourRow> zoneTours)
     {
         var inZone = nearby.Where(search => ZoneOf(search) == zone).ToList();
+        var firstCoveringPublishedAt = zoneTours
+            .Where(CoversItsZone)
+            .Select(tour => (DateTime?)tour.PublishedAt)
+            .Min();
 
         return new ZoneDetailsDto(
             inZone.Count,
@@ -166,6 +173,20 @@ internal static class LocationSearchAnalyticsCalculator
     {
         var daysSinceMonday = ((int)day.DayOfWeek + 6) % 7;
         return day.AddDays(-daysSinceMonday);
+    }
+
+    // The rows hold only tours created from a zone and published in the period; such a tour covers its zone when at
+    // least one of its current key points lies in that zone (P1, P3).
+    private static bool CoversItsZone(ZoneTourRow tour)
+    {
+        var sourceZone = SourceZoneOf(tour);
+        return tour.KeyPoints.Any(keyPoint =>
+            new SearchZone(new Location(keyPoint.Latitude, keyPoint.Longitude)) == sourceZone);
+    }
+
+    private static SearchZone SourceZoneOf(ZoneTourRow tour)
+    {
+        return new SearchZone(tour.Row, tour.Column);
     }
 
     private static SearchZone ZoneOf(LocationSearchRow search)

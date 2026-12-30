@@ -1,5 +1,4 @@
 using Exploration.Domain.Locations;
-using Exploration.Domain.SearchPeriods;
 using Exploration.Domain.SearchZones;
 using Shared.Domain.Exceptions;
 using Shared.Domain;
@@ -233,21 +232,6 @@ public sealed class Tour : AggregateRoot
 
         Status = TourStatus.Published;
         ArchivedAt = null;
-    }
-
-    // A tour covers a zone when it was created from that zone, was published during the period,
-    // and at least one of its current key points lies in the zone. A tour that was later archived still counts,
-    // because it was published during the period.
-    public bool CoversZone(SearchZone zone, SearchPeriod period)
-    {
-        if (SourceZone != zone || PublishedAt is null)
-        {
-            return false;
-        }
-
-        var publishedOn = DateOnly.FromDateTime(PublishedAt.Value);
-        return publishedOn >= period.From && publishedOn <= period.To
-            && _keyPoints.Any(keyPoint => new SearchZone(keyPoint.Location) == zone);
     }
 
     // A changed list has no path yet, so its length waits for a new calculation; fewer than two points have no path at all.

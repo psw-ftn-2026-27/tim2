@@ -1,6 +1,6 @@
 using Shared.Domain.Exceptions;
 
-namespace Exploration.Domain.SearchPeriods;
+namespace Exploration.Domain.TourLocationSearchRecords;
 
 // Whole UTC days, from the first day to the last day, both included (P3).
 // A period may not end before it starts, and it lasts at most one year, so the weekly trend stays short.

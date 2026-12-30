@@ -221,6 +221,44 @@ public class TourLocationSearchAnalyticsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Zone_with_a_key_point_of_a_published_tour_not_created_from_it_has_no_coverage()
+    {
+        var keyPoint = TourSeed.PublishedBridgesWithTwoKeyPoints.KeyPoints[0];
+        var zone = new SearchZone(keyPoint.Location);
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var details = await client.GetFromJsonAsync<ZoneDetailsDto>(
+            $"{ZonesUrl}/{zone.Row}/{zone.Column}?{PeriodAroundToday()}", JsonOptions);
+
+        details!.Coverage.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Zone_of_a_draft_tour_with_a_key_point_in_it_has_no_coverage()
+    {
+        var zone = TourSeed.DraftNisFortressFromItsZoneWithAKeyPointInIt.SourceZone!;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var details = await client.GetFromJsonAsync<ZoneDetailsDto>(
+            $"{ZonesUrl}/{zone.Row}/{zone.Column}?{PeriodAroundToday()}", JsonOptions);
+
+        details!.Coverage.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Zone_of_a_tour_published_after_the_period_has_no_coverage()
+    {
+        var zone = TourSeed.FirstPublishedSmederevoFortressFromItsZone.SourceZone!;
+        var yesterday = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var details = await client.GetFromJsonAsync<ZoneDetailsDto>(
+            $"{ZonesUrl}/{zone.Row}/{zone.Column}?from={yesterday.AddDays(-30):O}&to={yesterday:O}", JsonOptions);
+
+        details!.Coverage.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Area_with_a_radius_that_is_not_positive_is_rejected()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
