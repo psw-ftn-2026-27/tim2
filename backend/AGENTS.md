@@ -405,6 +405,7 @@ is added.
   (which registers the module's `DbContext` on its own schema via `AddModuleDbContext`)
   and `Add<Name>Controllers(IMvcBuilder)` in `Api`. Notifications' `Api` extension also
   registers its live delivery (SignalR), and `Host.Api` maps its hub at `/hubs/notifications`.
+  Chat does the same with its hub at `/hubs/chat`.
 - EF mapping configuration is one static class per aggregate, `<Aggregate>Configuration`,
   exposing a `Configure<Aggregates>(this ModelBuilder)` extension and holding one private
   method per mapped type. `OnModelCreating` calls one extension per aggregate; inner

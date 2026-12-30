@@ -97,6 +97,7 @@
                           <span class="badge">Following</span>
                         }
                       }
+                      <a class="button" [routerLink]="['/chat/direct', user.userId]">Message</a>
                     </div>
                   </td>
                 </tr>
@@ -218,6 +219,7 @@
                             }
                           }
                         }
+                        <a class="button" [routerLink]="['/chat/direct', follower.userId]">Message</a>
                         <button
                           class="button button--danger"
                           type="button"
@@ -278,6 +280,7 @@
                     <td>{{ user.email }}</td>
                     <td>
                       <div class="row">
+                        <a class="button" [routerLink]="['/chat/direct', user.userId]">Message</a>
                         <button
                           class="button button--danger"
                           type="button"

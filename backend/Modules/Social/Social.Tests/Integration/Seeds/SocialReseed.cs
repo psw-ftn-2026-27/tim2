@@ -13,6 +13,9 @@ public static class SocialReseed
     // Owned by SecondExplorer, with Explorer and ThirdExplorer as its other members.
     public static Guid PhotographersClubId => ClubSeed.PhotographersWithTwoMembers.Id;
 
+    // Owned by Explorer, nobody has joined it.
+    public static Guid ClubWithoutMembersId => ClubSeed.HikingClub.Id;
+
     public static void Apply(ExplorerApiFactory factory)
     {
         factory.Reseed<SocialDbContext>(SocialSeed.All);

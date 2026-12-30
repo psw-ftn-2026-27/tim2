@@ -1,5 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using Chat.Api;
+using Chat.Infrastructure;
 using Exploration.Api;
 using Exploration.Infrastructure;
 using Games.Api;
@@ -34,6 +36,7 @@ builder.Services.AddControllers()
     .AddPaymentControllers()
     .AddPositionsControllers()
     .AddNotificationsControllers()
+    .AddChatControllers()
     .AddImagesControllers();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -62,7 +65,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
-// SignalR pushes notifications live; enums go out as strings, the same as in controller responses.
+// SignalR pushes notifications and chat changes live; enums go out as strings, the same as in controller responses.
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -74,6 +77,7 @@ builder.Services
     .AddPaymentModule(builder.Configuration)
     .AddPositionsModule(builder.Configuration)
     .AddNotificationsModule(builder.Configuration)
+    .AddChatModule(builder.Configuration)
     .AddImagesModule(builder.Configuration);
 
 var app = builder.Build();
@@ -94,6 +98,8 @@ app.UseAuthorization();
 app.MapControllers();
 // The live notifications connection of module Notifications.
 app.MapHub<NotificationHub>("/hubs/notifications");
+// The connection of an open chat page, module Chat.
+app.MapHub<ChatHub>("/hubs/chat");
 
 app.Run();
 
