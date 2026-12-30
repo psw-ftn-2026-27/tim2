@@ -1,0 +1,291 @@
+diff --git a/backend/Modules/Games/Games.Application/SocialChallengeSolving/SocialChallengeProgressDto.cs b/backend/Modules/Games/Games.Application/SocialChallengeSolving/SocialChallengeProgressDto.cs
+index ed24f4b5..86578117 100644
+--- a/backend/Modules/Games/Games.Application/SocialChallengeSolving/SocialChallengeProgressDto.cs
++++ b/backend/Modules/Games/Games.Application/SocialChallengeSolving/SocialChallengeProgressDto.cs
+@@ -3,13 +3,15 @@ using Games.Application.Locations;
+ namespace Games.Application.SocialChallengeSolving;
+ 
+ // ParticipantCount and LastCheckedAt describe the run the player is in, as the last check left it.
++// Name, Location, RangeInMeters and CompletionMessage are null while the challenge is a draft, because its new content
++// is not published yet. RequiredParticipants is then filled only in the InRun state, where the player waits for it.
+ // The result fields (CompletionMessage, EarnedXp, SolvedAt) are filled only in the Solved state.
+ public sealed record SocialChallengeProgressDto(
+     Guid ChallengeId,
+-    string Name,
++    string? Name,
+     LocationDto? Location,
+-    int RangeInMeters,
+-    int RequiredParticipants,
++    int? RangeInMeters,
++    int? RequiredParticipants,
+     int ParticipantCount,
+     DateTime? LastCheckedAt,
+     SocialChallengeProgressState State,
+diff --git a/backend/Modules/Games/Games.Infrastructure/Persistence/SocialChallengeRuns/SocialChallengeRunReadRepository.cs b/backend/Modules/Games/Games.Infrastructure/Persistence/SocialChallengeRuns/SocialChallengeRunReadRepository.cs
+index 3016a56e..9b98f36b 100644
+--- a/backend/Modules/Games/Games.Infrastructure/Persistence/SocialChallengeRuns/SocialChallengeRunReadRepository.cs
++++ b/backend/Modules/Games/Games.Infrastructure/Persistence/SocialChallengeRuns/SocialChallengeRunReadRepository.cs
+@@ -2,6 +2,7 @@ using Games.Application.Locations;
+ using Games.Application.SocialChallengeRuns;
+ using Games.Application.SocialChallengeSolving;
+ using Games.Domain.SocialChallengeRuns;
++using Games.Domain.SocialChallenges;
+ using Microsoft.EntityFrameworkCore;
+ 
+ namespace Games.Infrastructure.Persistence.SocialChallengeRuns;
+@@ -26,6 +27,12 @@ internal sealed class SocialChallengeRunReadRepository : ISocialChallengeRunRead
+             return null;
+         }
+ 
++        var progress = await ReadProgressAsync(challengeId, challenge, playerId, now);
++        return challenge.Status == SocialChallengeStatus.Draft ? WithoutDraftContent(progress) : progress;
++    }
++
++    private async Task<SocialChallengeProgressDto> ReadProgressAsync(Guid challengeId, ChallengeRow challenge, Guid playerId, DateTime now)
++    {
+         var solvedRun = await FindSolvedRunAsync(challengeId, playerId);
+         if (solvedRun is not null)
+         {
+@@ -44,6 +51,25 @@ internal sealed class SocialChallengeRunReadRepository : ISocialChallengeRunRead
+         return ToProgress(challengeId, challenge, latestRun, state);
+     }
+ 
++    // A repeated challenge keeps its ID, so a player can still ask for it while its new content is being prepared.
++    // A player with a run of their own sees only that run; for everyone else the draft does not exist.
++    private static SocialChallengeProgressDto? WithoutDraftContent(SocialChallengeProgressDto progress)
++    {
++        if (progress.State == SocialChallengeProgressState.NotInRun)
++        {
++            return null;
++        }
++
++        return progress with
++        {
++            Name = null,
++            Location = null,
++            RangeInMeters = null,
++            RequiredParticipants = progress.State == SocialChallengeProgressState.InRun ? progress.RequiredParticipants : null,
++            CompletionMessage = null
++        };
++    }
++
+     private async Task<ChallengeRow?> FindChallengeAsync(Guid challengeId)
+     {
+         return await _dbContext.SocialChallenges
+@@ -51,6 +77,7 @@ internal sealed class SocialChallengeRunReadRepository : ISocialChallengeRunRead
+             .Where(challenge => challenge.Id == challengeId)
+             .Select(challenge => new ChallengeRow
+             {
++                Status = challenge.Status,
+                 Name = challenge.Name,
+                 Location = challenge.Location == null
+                     ? null
+@@ -135,6 +162,7 @@ internal sealed class SocialChallengeRunReadRepository : ISocialChallengeRunRead
+ 
+     private sealed class ChallengeRow
+     {
++        public SocialChallengeStatus Status { get; init; }
+         public string Name { get; init; } = null!;
+         public LocationDto? Location { get; init; }
+         public int RangeInMeters { get; init; }
+diff --git a/backend/Modules/Games/Games.Tests/Integration/Seeds/SocialChallengeRunSeed.cs b/backend/Modules/Games/Games.Tests/Integration/Seeds/SocialChallengeRunSeed.cs
+index 9f2c4592..2ed1b539 100644
+--- a/backend/Modules/Games/Games.Tests/Integration/Seeds/SocialChallengeRunSeed.cs
++++ b/backend/Modules/Games/Games.Tests/Integration/Seeds/SocialChallengeRunSeed.cs
+@@ -22,6 +22,8 @@ internal static class SocialChallengeRunSeed
+     public static readonly SocialChallengeRun SynagogueEveningSolvedForFinishedGame;
+     public static readonly SocialChallengeRun LibraryGatheringSolvedForFailedOffer;
+     public static readonly SocialChallengeRun LibraryGatheringSolvedYesterdayForEndedOffer;
++    public static readonly SocialChallengeRun RepeatedParkReadingSolvedBeforeTheDraft;
++    public static readonly SocialChallengeRun RepeatedParkReadingStillActive;
+ 
+     static SocialChallengeRunSeed()
+     {
+@@ -221,6 +223,21 @@ internal static class SocialChallengeRunSeed
+             SocialChallengeSeed.PublishedLibraryGatheringOffersTraitor.Xp,
+             SocialChallengeSeed.PublishedLibraryGatheringOffersTraitor.RequiredParticipants,
+             DateTime.UtcNow.AddDays(-1));
++
++        // Both runs started while the challenge was published; it is a draft with new content now.
++        RepeatedParkReadingSolvedBeforeTheDraft = new(
++            SocialChallengeSeed.DraftParkReadingRepeatedWithNewContent.Id,
++            WellKnownUsers.Explorer,
++            new DateTime(2026, 11, 12, 10, 0, 0, DateTimeKind.Utc),
++            new DateTime(2026, 11, 12, 12, 0, 0, DateTimeKind.Utc));
++        RepeatedParkReadingSolvedBeforeTheDraft.Join(WellKnownUsers.SecondExplorer, new DateTime(2026, 11, 12, 10, 1, 0, DateTimeKind.Utc));
++        RepeatedParkReadingSolvedBeforeTheDraft.Solve(35, 2, new DateTime(2026, 11, 12, 10, 2, 0, DateTimeKind.Utc));
++
++        RepeatedParkReadingStillActive = new(
++            SocialChallengeSeed.DraftParkReadingRepeatedWithNewContent.Id,
++            WellKnownUsers.ThirdExplorer,
++            DateTime.UtcNow,
++            DateTime.UtcNow.AddHours(3));
+     }
+ 
+     public static SocialChallengeRun[] All =>
+@@ -229,6 +246,7 @@ internal static class SocialChallengeRunSeed
+         MarketVisitSolvedWithXpHistoryPlayer, RiverbankSolvedWithoutXpHistoryPlayer, SynagogueMeetupWithFourPlayersAwaitingCheck,
+         QuayMeetupWithFourPlayersAwaitingCheck, SynagogueEveningSolvedForOfferAwaitingThirdExplorer, SynagogueEveningSolvedForOfferAwaitingExplorer,
+         SynagogueEveningSolvedForGameInProgress, SynagogueEveningSolvedForGameWithEndedTaskPhase, SynagogueEveningSolvedForGameInVoting,
+-        SynagogueEveningSolvedForGameInVotingWithTwoVotesMissing, SynagogueEveningSolvedForFinishedGame, LibraryGatheringSolvedForFailedOffer, LibraryGatheringSolvedYesterdayForEndedOffer
++        SynagogueEveningSolvedForGameInVotingWithTwoVotesMissing, SynagogueEveningSolvedForFinishedGame, LibraryGatheringSolvedForFailedOffer, LibraryGatheringSolvedYesterdayForEndedOffer,
++        RepeatedParkReadingSolvedBeforeTheDraft, RepeatedParkReadingStillActive
+     ];
+ }
+diff --git a/backend/Modules/Games/Games.Tests/Integration/Seeds/SocialChallengeSeed.cs b/backend/Modules/Games/Games.Tests/Integration/Seeds/SocialChallengeSeed.cs
+index 54d9125a..e1fd9fe9 100644
+--- a/backend/Modules/Games/Games.Tests/Integration/Seeds/SocialChallengeSeed.cs
++++ b/backend/Modules/Games/Games.Tests/Integration/Seeds/SocialChallengeSeed.cs
+@@ -27,6 +27,8 @@ internal static class SocialChallengeSeed
+     public static readonly SocialChallenge PublishedSynagogueEveningOffersTraitor;
+     public static readonly SocialChallenge PublishedLibraryGatheringOffersTraitor;
+ 
++    public static readonly SocialChallenge DraftParkReadingRepeatedWithNewContent;
++
+     static SocialChallengeSeed()
+     {
+         PublishedParkPicnic = new("Piknik u Dunavskom parku", new TimeOnly(16, 0), TimeSpan.FromHours(2), 6, false, 100, 40, "Uživali ste u pikniku zajedno.", new Location(45.2575, 19.8510));
+@@ -88,7 +90,14 @@ internal static class SocialChallengeSeed
+ 
+         PublishedLibraryGatheringOffersTraitor = new("Okupljanje kod biblioteke", new TimeOnly(15, 0), TimeSpan.FromHours(2), 4, true, 50, 30, "Okupili ste se kod biblioteke.", new Location(45.2500, 19.8450));
+         PublishedLibraryGatheringOffersTraitor.Publish();
++
++        // Published at the Synagogue, then repeated and moved to the fortress, but not published again.
++        DraftParkReadingRepeatedWithNewContent = new("Zajedničko čitanje", new TimeOnly(11, 0), TimeSpan.FromHours(2), 2, false, 50, 35, "Čitali ste zajedno.", new Location(45.2559, 19.8413));
++        DraftParkReadingRepeatedWithNewContent.Publish();
++        DraftParkReadingRepeatedWithNewContent.Retire();
++        DraftParkReadingRepeatedWithNewContent.Repeat();
++        DraftParkReadingRepeatedWithNewContent.Update("Tajni susret na tvrđavi", new TimeOnly(20, 0), TimeSpan.FromHours(1), 3, false, 70, 90, "Otkrili ste tajnu tvrđave.", new Location(45.2525, 19.8620));
+     }
+ 
+-    public static SocialChallenge[] All => [DraftMorningRun, DraftNightGathering, DraftSquareMeetup, PublishedParkPicnic, RetiredBridgeWalk, ArchivedMarketVisit, PublishedSquareGatheringOpenNow, PublishedCathedralMeetupOpenNow, PublishedPromenadeWalkOpenNow, PublishedEveningConcertClosedNow, RepublishedRiverbankWithMoreXp, PublishedFortressGatheringOffersTraitor, PublishedSynagogueMeetupOffersTraitor, PublishedQuayMeetupOffersTraitorWithoutQuizzesAround, PublishedSynagogueEveningOffersTraitor, PublishedLibraryGatheringOffersTraitor];
++    public static SocialChallenge[] All => [DraftMorningRun, DraftNightGathering, DraftSquareMeetup, PublishedParkPicnic, RetiredBridgeWalk, ArchivedMarketVisit, PublishedSquareGatheringOpenNow, PublishedCathedralMeetupOpenNow, PublishedPromenadeWalkOpenNow, PublishedEveningConcertClosedNow, RepublishedRiverbankWithMoreXp, PublishedFortressGatheringOffersTraitor, PublishedSynagogueMeetupOffersTraitor, PublishedQuayMeetupOffersTraitorWithoutQuizzesAround, PublishedSynagogueEveningOffersTraitor, PublishedLibraryGatheringOffersTraitor, DraftParkReadingRepeatedWithNewContent];
+ }
+diff --git a/backend/Modules/Games/Games.Tests/Integration/SocialChallengeSolving/SocialChallengeSolvingQueryTests.cs b/backend/Modules/Games/Games.Tests/Integration/SocialChallengeSolving/SocialChallengeSolvingQueryTests.cs
+index 27815fb2..b2861f5a 100644
+--- a/backend/Modules/Games/Games.Tests/Integration/SocialChallengeSolving/SocialChallengeSolvingQueryTests.cs
++++ b/backend/Modules/Games/Games.Tests/Integration/SocialChallengeSolving/SocialChallengeSolvingQueryTests.cs
+@@ -1,5 +1,7 @@
++using System.Net;
+ using System.Net.Http.Json;
+ using FluentAssertions;
++using Games.Application.Locations;
+ using Games.Application.SocialChallengeSolving;
+ using Games.Tests.Integration.Seeds;
+ using Shared.Tests;
+@@ -69,4 +71,60 @@ public class SocialChallengeSolvingQueryTests : BaseIntegrationTest
+         progress!.State.Should().Be(SocialChallengeProgressState.Expired);
+         progress.EarnedXp.Should().BeNull();
+     }
++
++    [Fact]
++    public async Task Draft_does_not_exist_for_a_player_who_was_never_in_its_run()
++    {
++        var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
++        var draft = SocialChallengeSeed.DraftParkReadingRepeatedWithNewContent;
++
++        var response = await client.GetAsync($"/api/games/challenges/{draft.Id}/progress");
++
++        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
++    }
++
++    [Fact]
++    public async Task Player_who_solved_a_repeated_challenge_keeps_the_result_without_the_draft_content()
++    {
++        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
++        var seeded = SocialChallengeRunSeed.RepeatedParkReadingSolvedBeforeTheDraft;
++
++        var progress = await client.GetFromJsonAsync<SocialChallengeProgressDto>(
++            $"/api/games/challenges/{seeded.ChallengeId}/progress", JsonOptions);
++
++        progress.Should().Be(new SocialChallengeProgressDto(
++            seeded.ChallengeId, null, null, null, null, 2, progress!.LastCheckedAt,
++            SocialChallengeProgressState.Solved, null, seeded.EarnedXp, seeded.SolvedAt));
++    }
++
++    [Fact]
++    public async Task Player_in_a_run_that_outlives_the_repeat_stays_in_it_without_the_draft_content()
++    {
++        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
++        var seeded = SocialChallengeRunSeed.RepeatedParkReadingStillActive;
++        var draft = SocialChallengeSeed.DraftParkReadingRepeatedWithNewContent;
++
++        var progress = await client.GetFromJsonAsync<SocialChallengeProgressDto>(
++            $"/api/games/challenges/{seeded.ChallengeId}/progress", JsonOptions);
++
++        progress.Should().Be(new SocialChallengeProgressDto(
++            seeded.ChallengeId, null, null, null, draft.RequiredParticipants, 1, progress!.LastCheckedAt,
++            SocialChallengeProgressState.InRun, null, null, null));
++        progress.LastCheckedAt.Should().NotBeNull();
++    }
++
++    [Fact]
++    public async Task Published_challenge_shows_its_content_to_a_player_who_is_not_in_a_run()
++    {
++        var client = Factory.CreateClientFor(WellKnownUsers.FifthExplorer, "explorer");
++        var published = SocialChallengeSeed.PublishedPromenadeWalkOpenNow;
++
++        var progress = await client.GetFromJsonAsync<SocialChallengeProgressDto>(
++            $"/api/games/challenges/{published.Id}/progress", JsonOptions);
++
++        progress.Should().Be(new SocialChallengeProgressDto(
++            published.Id, published.Name, new LocationDto(published.Location!.Latitude, published.Location.Longitude),
++            published.RangeInMeters, published.RequiredParticipants, 0, null,
++            SocialChallengeProgressState.NotInRun, null, null, null));
++    }
+ }
+diff --git a/frontend/src/app/modules/games/api/games-api-types.ts b/frontend/src/app/modules/games/api/games-api-types.ts
+index a19f1bed..0c3e72ae 100644
+--- a/frontend/src/app/modules/games/api/games-api-types.ts
++++ b/frontend/src/app/modules/games/api/games-api-types.ts
+@@ -205,10 +205,10 @@ export type SocialChallengeProgressState = 'InRun' | 'NotInRun' | 'Expired' | 'S
+ 
+ export interface SocialChallengeProgressDto {
+   challengeId: string;
+-  name: string;
++  name: string | null;
+   location: LocationDto | null;
+-  rangeInMeters: number;
+-  requiredParticipants: number;
++  rangeInMeters: number | null;
++  requiredParticipants: number | null;
+   participantCount: number;
+   lastCheckedAt: string | null;
+   state: SocialChallengeProgressState;
+diff --git a/frontend/src/app/modules/games/social-challenge-solving/solve-social-challenge/solve-social-challenge.html b/frontend/src/app/modules/games/social-challenge-solving/solve-social-challenge/solve-social-challenge.html
+index ba0a54d2..1b1698da 100644
+--- a/frontend/src/app/modules/games/social-challenge-solving/solve-social-challenge/solve-social-challenge.html
++++ b/frontend/src/app/modules/games/social-challenge-solving/solve-social-challenge/solve-social-challenge.html
+@@ -9,7 +9,7 @@
+     } @else {
+       @if (progress.value(); as current) {
+         <header class="page-header">
+-          <h1>{{ current.name }}</h1>
++          <h1>{{ current.name ?? 'Social challenge' }}</h1>
+         </header>
+ 
+         @switch (current.state) {
+@@ -44,7 +44,9 @@
+           @case ('Solved') {
+             <section class="card stack">
+               <h2>Result</h2>
+-              <p>{{ current.completionMessage }}</p>
++              @if (current.completionMessage) {
++                <p>{{ current.completionMessage }}</p>
++              }
+               <p>Earned: <span class="amount">{{ current.earnedXp }} XP</span></p>
+               @if (current.solvedAt) {
+                 <p class="meta">Solved at {{ formatTime(current.solvedAt) }}</p>
+diff --git a/frontend/src/app/modules/games/social-challenge-solving/solve-social-challenge/solve-social-challenge.ts b/frontend/src/app/modules/games/social-challenge-solving/solve-social-challenge/solve-social-challenge.ts
+index fef42306..193a796a 100644
+--- a/frontend/src/app/modules/games/social-challenge-solving/solve-social-challenge/solve-social-challenge.ts
++++ b/frontend/src/app/modules/games/social-challenge-solving/solve-social-challenge/solve-social-challenge.ts
+@@ -52,7 +52,7 @@ export class SolveSocialChallenge {
+       return [];
+     }
+     return [
+-      { latitude: progress.location.latitude, longitude: progress.location.longitude, name: progress.name },
++      { latitude: progress.location.latitude, longitude: progress.location.longitude, name: progress.name ?? 'Social challenge' },
+     ];
+   });
+ 
