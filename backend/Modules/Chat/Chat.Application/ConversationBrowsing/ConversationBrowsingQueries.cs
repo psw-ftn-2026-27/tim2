@@ -29,7 +29,7 @@ public sealed class ConversationBrowsingQueries
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var clubs = await _socialApi.GetClubsByParticipantAsync(userId);
+        var clubs = await _socialApi.GetClubsByMemberAsync(userId);
         var clubKeys = clubs.Select(club => ChatRoom.ClubKey(club.ClubId)).ToList();
         var lastMessages = (await _readRepository.GetLastMessagesAsync(clubKeys, userId))
             .ToDictionary(message => message.RoomKey);
@@ -78,7 +78,7 @@ public sealed class ConversationBrowsingQueries
 
     public async Task<UnreadCountDto> GetUnreadCountAsync(Guid userId)
     {
-        var clubs = await _socialApi.GetClubsByParticipantAsync(userId);
+        var clubs = await _socialApi.GetClubsByMemberAsync(userId);
         var clubKeys = clubs.Select(club => ChatRoom.ClubKey(club.ClubId)).ToList();
         var unread = await _readRepository.CountUnreadAsync(clubKeys, userId);
 

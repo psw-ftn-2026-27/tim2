@@ -30,6 +30,7 @@ internal static class PeakConquestRegistrationSeed
         RegisteredAt.AddDays(2));
 
     public static readonly PeakConquestRegistration WithdrawnPhotographersWithOneFormerMember;
+    public static readonly PeakConquestRegistration WithdrawnPhotographersWithoutOwner;
 
     static PeakConquestRegistrationSeed()
     {
@@ -40,10 +41,19 @@ internal static class PeakConquestRegistrationSeed
             [WellKnownUsers.SecondExplorer, WellKnownUsers.ThirdExplorer, WellKnownUsers.FourthExplorer],
             RegisteredAt.AddDays(3));
         WithdrawnPhotographersWithOneFormerMember.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published);
+
+        // The owner was not chosen here. The club withdrew it before it registered again as PhotographersForPublished.
+        WithdrawnPhotographersWithoutOwner = new(
+            PeakConquestSeed.PublishedWithRegisteredPhotographers.Id,
+            SocialReseed.PhotographersClubId,
+            [WellKnownUsers.Explorer, WellKnownUsers.ThirdExplorer, WellKnownUsers.FourthExplorer],
+            RegisteredAt.AddDays(-1));
+        WithdrawnPhotographersWithoutOwner.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published);
     }
 
     public static PeakConquestRegistration[] All =>
     [
-        PhotographersForPublished, PhotographersForRetiredWithOneFormerMember, PhotographersForArchived, WithdrawnPhotographersWithOneFormerMember
+        PhotographersForPublished, PhotographersForRetiredWithOneFormerMember, PhotographersForArchived, WithdrawnPhotographersWithOneFormerMember,
+        WithdrawnPhotographersWithoutOwner
     ];
 }

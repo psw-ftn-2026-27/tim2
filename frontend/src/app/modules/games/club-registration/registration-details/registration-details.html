@@ -37,52 +37,56 @@
           </ul>
         </section>
 
-        @if (withdrawError()) {
-          <p class="error">{{ withdrawError() }}</p>
-        }
+        <app-peak-challenge-list [challenges]="current.challenges" />
 
-        @if (current.state === 'Active') {
-          @if (confirmingWithdraw()) {
-            @if (current.conquestStatus === 'Published') {
-              <p>
-                Withdrawing ends this registration and cannot be undone. The club can register again
-                only while the peak conquest is published, and it then starts from the first challenge.
-              </p>
-            } @else {
-              <p>
-                Withdrawing cannot be undone. This peak conquest is retired, so the club will not be
-                able to register for it again.
-              </p>
-            }
-            <div class="row">
-              <button
-                class="button button--danger"
-                type="button"
-                [disabled]="busy()"
-                (click)="withdraw(current)"
-              >
-                Confirm withdraw
-              </button>
-              <button class="button" type="button" [disabled]="busy()" (click)="cancelWithdraw()">
-                Cancel
-              </button>
-            </div>
-          } @else {
-            <div class="row">
-              <button
-                class="button button--danger"
-                type="button"
-                [disabled]="busy()"
-                (click)="askToWithdraw()"
-              >
-                Withdraw
-              </button>
-            </div>
+        @if (current.isOwner) {
+          @if (withdrawError()) {
+            <p class="error">{{ withdrawError() }}</p>
           }
-        } @else if (current.state === 'Withdrawn' && current.conquestStatus === 'Published') {
-          <p>
-            <a [routerLink]="['/games/play/peak-conquests', current.conquestId]">See the peak conquest</a>
-          </p>
+
+          @if (current.state === 'Active') {
+            @if (confirmingWithdraw()) {
+              @if (current.conquestStatus === 'Published') {
+                <p>
+                  Withdrawing ends this registration and cannot be undone. The club can register again
+                  only while the peak conquest is published, and it then starts from the first challenge.
+                </p>
+              } @else {
+                <p>
+                  Withdrawing cannot be undone. This peak conquest is retired, so the club will not be
+                  able to register for it again.
+                </p>
+              }
+              <div class="row">
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="withdraw(current)"
+                >
+                  Confirm withdraw
+                </button>
+                <button class="button" type="button" [disabled]="busy()" (click)="cancelWithdraw()">
+                  Cancel
+                </button>
+              </div>
+            } @else {
+              <div class="row">
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="askToWithdraw()"
+                >
+                  Withdraw
+                </button>
+              </div>
+            }
+          } @else if (current.state === 'Withdrawn' && current.conquestStatus === 'Published') {
+            <p>
+              <a [routerLink]="['/games/play/peak-conquests', current.conquestId]">See the peak conquest</a>
+            </p>
+          }
         }
       }
     } @else if (notFound()) {

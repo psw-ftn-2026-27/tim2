@@ -60,6 +60,7 @@ public static class SocialModuleExtensions
         services.AddScoped<FollowerManagingService>();
         services.AddScoped<FollowerManagingQueries>();
         services.AddScoped<PeopleDiscoveryQueries>();
+
         services.AddScoped<ISocialApi, SocialApi>();
 
         return services;

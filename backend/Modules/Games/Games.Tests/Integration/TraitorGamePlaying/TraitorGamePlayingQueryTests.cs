@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Games.Application.TraitorGamePlaying;
 using Games.Domain.TraitorGames;
@@ -50,11 +51,38 @@ public class TraitorGamePlayingQueryTests : BaseIntegrationTest
         var game = await response.Content.ReadFromJsonAsync<TraitorGameDto>(JsonOptions);
         game!.IsTraitor.Should().BeFalse();
         game.Tasks.Select(task => task.QuizId).Should().BeEquivalentTo([QuizSeed.RetiredSynagogueGarden.Id, QuizSeed.PublishedSynagogue.Id]);
-        game.Players.Should().HaveSameCount(seeded.Players).And.Contain("second-explorer");
+        game.Players.Select(player => player.PlayerId).Should().BeEquivalentTo(seeded.Players.Select(player => player.PlayerId));
+        game.Players.Should().Contain(new TraitorPlayerDto(WellKnownUsers.SecondExplorer, "second-explorer"));
+        CountOf(seeded.TraitorId!.Value, body).Should().Be(1);
         body.Should().NotContain("@")
-            .And.NotContain(seeded.TraitorId!.Value.ToString())
             .And.NotContain(QuizSeed.PublishedFreedomSquare.Id.ToString())
             .And.NotContain(QuizSeed.PublishedNameOfMaryChurch.Id.ToString());
+    }
+
+    // SecondExplorer voted for SixthExplorer. Every other ID is there only once, in the list of players, so it marks
+    // neither someone else's vote nor the traitor.
+    [Fact]
+    public async Task Game_view_during_the_voting_holds_the_players_own_vote_and_the_counts_and_neither_other_votes_nor_the_traitor()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var seeded = TraitorGameSeed.SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer;
+
+        var response = await client.GetAsync($"/api/games/traitor-games/{seeded.Id}");
+
+        var body = await response.Content.ReadAsStringAsync();
+        var game = await response.Content.ReadFromJsonAsync<TraitorGameDto>(JsonOptions);
+        game!.Status.Should().Be(TraitorGameStatus.Voting);
+        game.IsInTaskPhase.Should().BeFalse();
+        game.Voting!.EndsAt.Should().BeCloseTo(seeded.VotingEndsAt()!.Value, TimeSpan.FromMilliseconds(1));
+        game.Voting.VotedCount.Should().Be(3);
+        game.Voting.PlayerCount.Should().Be(4);
+        game.Voting.VotedForPlayerId.Should().Be(WellKnownUsers.SixthExplorer);
+        game.Players.Where(player => player.PlayerId != WellKnownUsers.SixthExplorer).Should().OnlyContain(player => CountOf(player.PlayerId, body) == 1);
+    }
+
+    private static int CountOf(Guid id, string body)
+    {
+        return Regex.Matches(body, id.ToString()).Count;
     }
 
     [Fact]

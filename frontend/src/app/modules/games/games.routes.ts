@@ -28,6 +28,7 @@ import { PersonalGoalList } from './personal-goals/personal-goal-list/personal-g
 import { PersonalGoalHistory } from './personal-goals/personal-goal-history/personal-goal-history';
 import { BadgeList } from './treasure-hunt-badges/badge-list/badge-list';
 import { TraitorGame } from './traitor-game-playing/traitor-game/traitor-game';
+import { TraitorGameStatistics } from './traitor-game-statistics-viewing/traitor-game-statistics/traitor-game-statistics';
 
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome },
@@ -55,6 +56,7 @@ export const gamesRoutes: Routes = [
   { path: 'play/peak-conquest-registrations', component: RegistrationList },
   { path: 'play/peak-conquest-registrations/:id', component: RegistrationDetails },
   { path: 'play/traitor/:id', component: TraitorGame },
+  { path: 'traitor-statistics', component: TraitorGameStatistics },
   { path: 'xp-history', component: XpHistoryList },
   { path: 'goals', component: PersonalGoalList },
   { path: 'goals/history', component: PersonalGoalHistory },

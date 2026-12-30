@@ -7,6 +7,6 @@ public interface ISocialApi
 
     Task<List<ClubSummary>> GetClubsByOwnerAsync(Guid ownerId);
 
-    // The clubs the user owns or is a member of.
-    Task<List<ClubSummary>> GetClubsByParticipantAsync(Guid userId);
+    // The clubs the user is a member of now, including the ones the user owns.
+    Task<List<ClubSummary>> GetClubsByMemberAsync(Guid userId);
 }

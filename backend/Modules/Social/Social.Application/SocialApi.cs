@@ -32,9 +32,9 @@ public sealed class SocialApi : ISocialApi
         return clubs.Select(club => ToSummary(club.Id, club.Name, club.OwnerId, club.MemberIds)).ToList();
     }
 
-    public async Task<List<ClubSummary>> GetClubsByParticipantAsync(Guid userId)
+    public async Task<List<ClubSummary>> GetClubsByMemberAsync(Guid userId)
     {
-        var clubs = await _clubReadRepository.GetWithMembersByParticipantAsync(userId);
+        var clubs = await _clubReadRepository.GetWithMembersByMemberAsync(userId);
 
         return clubs.Select(club => ToSummary(club.Id, club.Name, club.OwnerId, club.MemberIds)).ToList();
     }

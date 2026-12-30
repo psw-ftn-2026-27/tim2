@@ -183,6 +183,43 @@ public class TraitorGameTests
         isReady.Should().Be(expected);
     }
 
+    // Four of the five players can still confirm the offer: one declined, and those who did not accept are pending.
+    private static TraitorGame CreateOfferWithOneDeclined(int acceptedCount)
+    {
+        var players = CreatePlayers(5);
+        var game = CreateOffer(players);
+        game.Decline(players[4], Now.AddSeconds(5));
+        players.Take(acceptedCount).ToList().ForEach(player => game.Accept(player, Now.AddSeconds(10)));
+        return game;
+    }
+
+    [Theory]
+    [InlineData(3, -1)]
+    [InlineData(4, 0)]
+    public void Offer_stays_open_before_its_end_without_four_confirmations_and_at_its_end_with_them(int acceptedCount, int secondsAfterEnd)
+    {
+        var game = CreateOfferWithOneDeclined(acceptedCount);
+
+        game.FailIfCannotStart(game.OfferEndsAt.AddSeconds(secondsAfterEnd));
+
+        game.Status.Should().Be(TraitorGameStatus.Offered);
+        game.FailureReason.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(60)]
+    [InlineData(61)]
+    public void Ended_offer_without_four_confirmations_fails_for_lack_of_players_however_late_the_check_comes(int secondsAfterEnd)
+    {
+        var game = CreateOfferWithOneDeclined(3);
+
+        game.FailIfCannotStart(game.OfferEndsAt.AddSeconds(secondsAfterEnd));
+
+        game.Status.Should().Be(TraitorGameStatus.Failed);
+        game.FailureReason.Should().Be(TraitorGameFailureReason.NotEnoughPlayers);
+    }
+
     [Theory]
     [InlineData(4, 4)]
     [InlineData(4, 7)]
@@ -314,15 +351,15 @@ public class TraitorGameTests
     }
 
     [Theory]
-    [InlineData(0, true)]
-    [InlineData(1, false)]
-    public void Game_in_progress_is_active_until_its_voting_ends(int secondsAfterLimit, bool expected)
+    [InlineData(-1, true)]
+    [InlineData(0, false)]
+    public void Game_in_progress_is_active_until_its_voting_ends(int secondsAfterEnd, bool expected)
     {
         var players = CreatePlayers(4);
         var game = CreateOfferAcceptedByAll(players);
         game.Start(players, players[0], CreatePoints(4), Now.AddSeconds(20));
 
-        var isActive = game.IsActiveAt(game.TasksEndAt!.Value + Settings.VotingDuration + TimeSpan.FromSeconds(secondsAfterLimit));
+        var isActive = game.IsActiveAt(game.TasksEndAt!.Value + Settings.VotingDuration + TimeSpan.FromSeconds(secondsAfterEnd));
 
         isActive.Should().Be(expected);
     }
@@ -439,5 +476,250 @@ public class TraitorGameTests
         game.AnswerTask(TaskPlayers[0], TaskPoints[0].QuizId, new TraitorTaskAnswer(0, isCorrect), DuringTasks);
 
         game.LastTaskAnsweredAt.Should().Be(DuringTasks);
+    }
+
+    // TaskPlayers[1] is the traitor.
+    private static readonly DateTime PlannedTasksEnd = StartedAt + Settings.TaskPhaseDuration;
+
+    private static TraitorGame CreateGameWithADeclinedPlayer(Guid declinedPlayer)
+    {
+        var game = CreateOffer([.. TaskPlayers, declinedPlayer]);
+        game.Decline(declinedPlayer, Now.AddSeconds(5));
+        foreach (var player in TaskPlayers)
+        {
+            game.Accept(player, Now.AddSeconds(10));
+        }
+        game.Start(TaskPlayers, TaskPlayers[1], TaskPoints, StartedAt);
+        return game;
+    }
+
+    private static void AnswerAllTasks(TraitorGame game, IEnumerable<Guid> players, DateTime now)
+    {
+        foreach (var player in game.Players.Where(player => players.Contains(player.PlayerId)))
+        {
+            foreach (var task in player.Tasks)
+            {
+                game.AnswerTask(player.PlayerId, task.QuizId, new TraitorTaskAnswer(0, true), now);
+            }
+        }
+    }
+
+    private static TraitorGame CreateGameInVoting()
+    {
+        var game = CreateGameInTaskPhase();
+        game.StartVotingIfDue(PlannedTasksEnd);
+        return game;
+    }
+
+    // Everyone votes for the first player, who votes for the second one.
+    private static void VoteAll(TraitorGame game, IEnumerable<Guid> voters, DateTime now)
+    {
+        foreach (var voter in voters)
+        {
+            game.CastVote(voter, voter == TaskPlayers[0] ? TaskPlayers[1] : TaskPlayers[0], now);
+        }
+    }
+
+    [Theory]
+    [InlineData(-1, TraitorGameStatus.InProgress)]
+    [InlineData(0, TraitorGameStatus.Voting)]
+    public void Voting_starts_only_once_the_task_phase_has_ended(int secondsAfterEnd, TraitorGameStatus expected)
+    {
+        var game = CreateGameInTaskPhase();
+
+        game.StartVotingIfDue(PlannedTasksEnd.AddSeconds(secondsAfterEnd));
+
+        game.Status.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Voting_starts_at_the_last_answer_when_everyone_answered_early_and_the_check_comes_later()
+    {
+        var game = CreateGameInTaskPhase();
+        AnswerAllTasks(game, TaskPlayers, DuringTasks);
+
+        game.StartVotingIfDue(DuringTasks.AddMinutes(2));
+
+        game.Status.Should().Be(TraitorGameStatus.Voting);
+        game.VotingStartedAt.Should().Be(DuringTasks);
+        game.VotingEndsAt().Should().Be(DuringTasks + Settings.VotingDuration);
+    }
+
+    [Fact]
+    public void Voting_does_not_start_early_while_the_traitor_has_not_answered()
+    {
+        var game = CreateGameInTaskPhase();
+        AnswerAllTasks(game, TaskPlayers.Where(player => player != game.TraitorId), DuringTasks);
+
+        game.StartVotingIfDue(DuringTasks.AddMinutes(2));
+
+        game.Status.Should().Be(TraitorGameStatus.InProgress);
+    }
+
+    [Fact]
+    public void Player_who_declined_the_offer_does_not_hold_back_an_early_start_of_the_voting()
+    {
+        var game = CreateGameWithADeclinedPlayer(Guid.NewGuid());
+        AnswerAllTasks(game, TaskPlayers, DuringTasks);
+
+        game.StartVotingIfDue(DuringTasks);
+
+        game.Status.Should().Be(TraitorGameStatus.Voting);
+    }
+
+    // Some of the tasks are answered, so the last answer is not mistaken for the end of the phase.
+    [Fact]
+    public void Check_long_after_the_task_phase_starts_the_voting_at_the_planned_end_of_the_phase()
+    {
+        var game = CreateGameInTaskPhase();
+        AnswerAllTasks(game, [TaskPlayers[0]], DuringTasks);
+
+        game.StartVotingIfDue(PlannedTasksEnd.AddHours(5));
+
+        game.VotingStartedAt.Should().Be(PlannedTasksEnd);
+    }
+
+    [Fact]
+    public void Vote_before_the_voting_ends_is_recorded()
+    {
+        var game = CreateGameInVoting();
+        var votedAt = game.VotingEndsAt()!.Value.AddSeconds(-1);
+
+        game.CastVote(TaskPlayers[0], TaskPlayers[2], votedAt);
+
+        game.Players.Single(player => player.PlayerId == TaskPlayers[0]).Vote.Should().Be(new TraitorVote(TaskPlayers[2]));
+        game.LastVotedAt.Should().Be(votedAt);
+    }
+
+    [Fact]
+    public void Vote_during_the_task_phase_is_rejected()
+    {
+        var game = CreateGameInTaskPhase();
+
+        var vote = () => game.CastVote(TaskPlayers[0], TaskPlayers[2], DuringTasks);
+
+        vote.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Vote_for_oneself_is_rejected()
+    {
+        var game = CreateGameInVoting();
+
+        var vote = () => game.CastVote(TaskPlayers[0], TaskPlayers[0], PlannedTasksEnd.AddSeconds(10));
+
+        vote.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Second_vote_of_the_same_player_is_rejected_and_the_first_one_stays()
+    {
+        var game = CreateGameInVoting();
+        game.CastVote(TaskPlayers[0], TaskPlayers[2], PlannedTasksEnd.AddSeconds(10));
+
+        var vote = () => game.CastVote(TaskPlayers[0], TaskPlayers[3], PlannedTasksEnd.AddSeconds(20));
+
+        vote.Should().Throw<DomainException>();
+        game.Players.Single(player => player.PlayerId == TaskPlayers[0]).Vote.Should().Be(new TraitorVote(TaskPlayers[2]));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Vote_at_the_end_of_the_voting_or_later_is_rejected(int secondsAfterEnd)
+    {
+        var game = CreateGameInVoting();
+
+        var vote = () => game.CastVote(TaskPlayers[0], TaskPlayers[2], game.VotingEndsAt()!.Value.AddSeconds(secondsAfterEnd));
+
+        vote.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Vote_for_a_player_who_declined_the_offer_is_rejected()
+    {
+        var declinedPlayer = Guid.NewGuid();
+        var game = CreateGameWithADeclinedPlayer(declinedPlayer);
+        game.StartVotingIfDue(PlannedTasksEnd);
+
+        var vote = () => game.CastVote(TaskPlayers[0], declinedPlayer, PlannedTasksEnd.AddSeconds(10));
+
+        vote.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(3, TraitorGameStatus.Voting)]
+    [InlineData(4, TraitorGameStatus.Finished)]
+    public void Voting_finishes_early_only_when_everyone_who_plays_has_voted(int voterCount, TraitorGameStatus expected)
+    {
+        var game = CreateGameWithADeclinedPlayer(Guid.NewGuid());
+        game.StartVotingIfDue(PlannedTasksEnd);
+        VoteAll(game, TaskPlayers.Take(voterCount), PlannedTasksEnd.AddSeconds(10));
+
+        game.FinishVotingIfDue(PlannedTasksEnd.AddSeconds(10));
+
+        game.Status.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(-1, TraitorGameStatus.Voting)]
+    [InlineData(0, TraitorGameStatus.Finished)]
+    public void Voting_without_all_votes_finishes_exactly_at_its_end(int secondsAfterEnd, TraitorGameStatus expected)
+    {
+        var game = CreateGameInVoting();
+
+        game.FinishVotingIfDue(game.VotingEndsAt()!.Value.AddSeconds(secondsAfterEnd));
+
+        game.Status.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Second_finish_of_the_voting_changes_nothing()
+    {
+        var game = CreateGameInVoting();
+        VoteAll(game, TaskPlayers, PlannedTasksEnd.AddSeconds(10));
+        game.FinishVotingIfDue(PlannedTasksEnd.AddSeconds(10));
+
+        game.FinishVotingIfDue(PlannedTasksEnd.AddHours(5));
+
+        game.Status.Should().Be(TraitorGameStatus.Finished);
+        game.VotingStartedAt.Should().Be(PlannedTasksEnd);
+        game.LastVotedAt.Should().Be(PlannedTasksEnd.AddSeconds(10));
+    }
+
+    [Fact]
+    public void Check_of_the_voting_by_a_player_who_declined_the_offer_is_rejected()
+    {
+        var declinedPlayer = Guid.NewGuid();
+        var game = CreateGameWithADeclinedPlayer(declinedPlayer);
+
+        var check = () => game.EnsureIsPlaying(declinedPlayer);
+
+        check.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(0, false)]
+    public void Game_in_voting_is_active_until_the_voting_ends_even_when_it_is_not_finished_yet(int secondsAfterEnd, bool expected)
+    {
+        var game = CreateGameInVoting();
+
+        var isActive = game.IsActiveAt(game.VotingEndsAt()!.Value.AddSeconds(secondsAfterEnd));
+
+        isActive.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(0, false)]
+    public void Game_where_everyone_answered_early_is_active_until_its_voting_would_end_without_any_check(int secondsAfterEnd, bool expected)
+    {
+        var game = CreateGameInTaskPhase();
+        AnswerAllTasks(game, TaskPlayers, DuringTasks);
+
+        var isActive = game.IsActiveAt(DuringTasks + Settings.VotingDuration + TimeSpan.FromSeconds(secondsAfterEnd));
+
+        isActive.Should().Be(expected);
     }
 }
