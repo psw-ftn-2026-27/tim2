@@ -34,7 +34,7 @@ public sealed class TraitorGameVotingQueries
             .Where(player => player.Response == TraitorGameResponse.Accepted)
             .Select(player => new TraitorRevealedVoteDto(player.PlayerId, player.Vote?.VotedForPlayerId))
             .ToList();
-        var startedLocks = game.StartedLocks(DateTime.UtcNow);
+        var startedLocks = game.Locks().StartedLocks(DateTime.UtcNow);
         var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(startedLocks.Select(pointLock => pointLock.QuizId).ToList());
         var locks = startedLocks
             .OrderBy(pointLock => pointLock.StartsAt)

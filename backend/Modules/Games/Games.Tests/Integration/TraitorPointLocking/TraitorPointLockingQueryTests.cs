@@ -24,7 +24,7 @@ public class TraitorPointLockingQueryTests : BaseIntegrationTest
 
         var options = await client.GetFromJsonAsync<TraitorLockOptionsDto>($"/api/games/traitor-games/{seeded.Id}/lock-options", JsonOptions);
 
-        options!.RemainingLocks.Should().Be(seeded.RemainingLocks());
+        options!.RemainingLocks.Should().Be(seeded.Locks().RemainingLocks());
         options.Points.Select(point => point.QuizId).Should().BeEquivalentTo(
             seeded.Players.SelectMany(player => player.Tasks).Select(task => task.QuizId).Distinct());
         var free = options.Points.Single(point => point.QuizId == QuizSeed.RetiredSynagogueGarden.Id);

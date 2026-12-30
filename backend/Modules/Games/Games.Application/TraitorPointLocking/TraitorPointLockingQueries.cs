@@ -45,8 +45,8 @@ public sealed class TraitorPointLockingQueries
             .Select(quizId =>
             {
                 var quiz = quizzes.FirstOrDefault(quiz => quiz.QuizId == quizId);
-                var pendingOrActiveLock = game.PendingOrActiveLock(quizId, now);
-                var refusal = game.LockRefusalReason(quizId, now);
+                var pendingOrActiveLock = game.Locks().PendingOrActiveLock(quizId, now);
+                var refusal = game.Locks().LockRefusalReason(quizId, now);
                 return new TraitorLockPointDto(
                     quizId,
                     quiz?.Name,
@@ -54,12 +54,12 @@ public sealed class TraitorPointLockingQueries
                     MetersToRange(playerLocation, quiz?.Location),
                     pendingOrActiveLock?.StartsAt,
                     pendingOrActiveLock?.EndsAt,
-                    game.ActiveLock(quizId, now) is not null,
+                    game.Locks().ActiveLock(quizId, now) is not null,
                     refusal is null ? null : TraitorLockRefusalMessage.For(refusal.Value));
             })
             .OrderBy(point => point.Name)
             .ToList();
-        return new TraitorLockOptionsDto(game.RemainingLocks(), points);
+        return new TraitorLockOptionsDto(game.Locks().RemainingLocks(), points);
     }
 
     // How much closer the traitor must come to the point, rounded up so that 0 means within its range; the same

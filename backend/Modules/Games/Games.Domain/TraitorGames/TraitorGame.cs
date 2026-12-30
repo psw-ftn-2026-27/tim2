@@ -194,7 +194,7 @@ public sealed class TraitorGame : AggregateRoot
         {
             throw new DomainException("You are outside the range of this point. Come closer to lock it.");
         }
-        var refusal = LockRefusalReason(quizId, now);
+        var refusal = Locks().LockRefusalReason(quizId, now);
         if (refusal is not null)
         {
             throw new DomainException(TraitorLockRefusalMessage.For(refusal.Value));
@@ -223,53 +223,11 @@ public sealed class TraitorGame : AggregateRoot
         return _players.SelectMany(player => player.Tasks).Select(task => task.QuizId).Distinct().ToList();
     }
 
-    // The lock on the point that is pending or lasts now; empty when there is none.
-    public TraitorPointLock? PendingOrActiveLock(Guid quizId, DateTime now)
+    // Made anew on every call: a lock or an answer changes the locks and the end of the task phase, so a copy kept
+    // from before such a change would answer from the old state.
+    public TraitorGameLocks Locks()
     {
-        return _pointLocks.FirstOrDefault(pointLock => pointLock.QuizId == quizId && pointLock.IsPendingOrActive(now));
-    }
-
-    // Empty when nothing stands in the way. A lock that never started still counts as used.
-    public TraitorLockRefusal? LockRefusalReason(Guid quizId, DateTime now)
-    {
-        if (_pointLocks.Count >= Settings.LockCount)
-        {
-            return TraitorLockRefusal.NoLocksLeft;
-        }
-        if (PendingOrActiveLock(quizId, now) is not null)
-        {
-            return TraitorLockRefusal.PointLockedOrPending;
-        }
-        // The actual end of the phase, so once everyone has answered no lock can start any more.
-        var startsBeforeTaskPhaseEnds = now + Settings.LockDelay < TaskPhaseEnd();
-        if (!startsBeforeTaskPhaseEnds)
-        {
-            return TraitorLockRefusal.TooLate;
-        }
-        return null;
-    }
-
-    public int RemainingLocks()
-    {
-        return Settings.LockCount - _pointLocks.Count;
-    }
-
-    // The locks everyone may see: those that have started. A lock that had not started by the end of the task phase,
-    // also when the phase ended early, does not count.
-    public IReadOnlyList<TraitorPointLock> StartedLocks(DateTime now)
-    {
-        return LocksStartedInTaskPhase().Where(pointLock => pointLock.StartsAt <= now).ToList();
-    }
-
-    // Empty when no lock on the point lasts now. Once the task phase has ended, also early, no lock lasts any more,
-    // even when its end has not passed.
-    public TraitorPointLock? ActiveLock(Guid quizId, DateTime now)
-    {
-        if (!(now < TaskPhaseEnd()))
-        {
-            return null;
-        }
-        return _pointLocks.FirstOrDefault(pointLock => pointLock.QuizId == quizId && pointLock.IsActive(now));
+        return new TraitorGameLocks(_pointLocks, Settings, TaskPhaseEnd());
     }
 
     // The planned end of the voting; empty until the voting starts.
@@ -330,7 +288,7 @@ public sealed class TraitorGame : AggregateRoot
     public TraitorGameOutcome? Outcome()
     {
         return Status == TraitorGameStatus.Finished
-            ? new TraitorGameOutcome(AcceptedPlayers().ToList(), TraitorId!.Value, LocksStartedInTaskPhase().ToList())
+            ? new TraitorGameOutcome(AcceptedPlayers().ToList(), TraitorId!.Value, Locks().StartedInTaskPhase())
             : null;
     }
 
@@ -403,16 +361,11 @@ public sealed class TraitorGame : AggregateRoot
     // A lock on a point stops everyone, the traitor too, from opening and answering the task there.
     private void EnsurePointIsNotLocked(Guid quizId, DateTime now)
     {
-        var activeLock = ActiveLock(quizId, now);
+        var activeLock = Locks().ActiveLock(quizId, now);
         if (activeLock is not null)
         {
             throw new DomainException($"This point is locked until {activeLock.EndsAt:HH:mm:ss} UTC.");
         }
-    }
-
-    private IEnumerable<TraitorPointLock> LocksStartedInTaskPhase()
-    {
-        return _pointLocks.Where(pointLock => pointLock.StartsAt < TaskPhaseEnd());
     }
 
     // The task phase ends with the last answer when everyone who plays has answered all of their tasks, and otherwise

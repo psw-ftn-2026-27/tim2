@@ -80,7 +80,7 @@ public sealed class TraitorGamePlayingQueries
     // The same for every player, the traitor too.
     private async Task<List<TraitorStartedLockDto>> GetStartedLocksAsync(TraitorGame game, DateTime now)
     {
-        var startedLocks = game.StartedLocks(now);
+        var startedLocks = game.Locks().StartedLocks(now);
         var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(startedLocks.Select(pointLock => pointLock.QuizId).ToList());
         return startedLocks
             .OrderBy(pointLock => pointLock.StartsAt)
@@ -93,7 +93,7 @@ public sealed class TraitorGamePlayingQueries
                     quiz?.Location,
                     pointLock.StartsAt,
                     pointLock.EndsAt,
-                    game.ActiveLock(pointLock.QuizId, now) is not null);
+                    game.Locks().ActiveLock(pointLock.QuizId, now) is not null);
             })
             .ToList();
     }

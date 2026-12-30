@@ -114,7 +114,7 @@ public class TraitorPointLockingTests
         LockAlone(game, 0, DuringTasks);
         LockAlone(game, 1, DuringTasks);
 
-        var refusal = game.LockRefusalReason(Points[2].QuizId, DuringTasks.AddMinutes(5));
+        var refusal = game.Locks().LockRefusalReason(Points[2].QuizId, DuringTasks.AddMinutes(5));
 
         refusal.Should().Be(TraitorLockRefusal.NoLocksLeft);
     }
@@ -130,7 +130,7 @@ public class TraitorPointLockingTests
         var game = CreateGameInTaskPhase();
         LockAlone(game, 0, DuringTasks);
 
-        var refusal = game.LockRefusalReason(Points[0].QuizId, DuringTasks.AddSeconds(secondsAfterActivation));
+        var refusal = game.Locks().LockRefusalReason(Points[0].QuizId, DuringTasks.AddSeconds(secondsAfterActivation));
 
         refusal.Should().Be(expected);
     }
@@ -144,7 +144,7 @@ public class TraitorPointLockingTests
         var game = CreateGameInTaskPhase();
         var activatedAt = PlannedTasksEnd - Settings.LockDelay + TimeSpan.FromSeconds(secondsAfterStartAtEnd);
 
-        var refusal = game.LockRefusalReason(Points[0].QuizId, activatedAt);
+        var refusal = game.Locks().LockRefusalReason(Points[0].QuizId, activatedAt);
 
         refusal.Should().Be(expected);
     }
@@ -155,7 +155,7 @@ public class TraitorPointLockingTests
         var game = CreateGameInTaskPhase();
         AnswerAllTasks(game, DuringTasks);
 
-        var refusal = game.LockRefusalReason(Points[0].QuizId, DuringTasks.AddSeconds(1));
+        var refusal = game.Locks().LockRefusalReason(Points[0].QuizId, DuringTasks.AddSeconds(1));
 
         refusal.Should().Be(TraitorLockRefusal.TooLate);
     }
@@ -230,7 +230,7 @@ public class TraitorPointLockingTests
         var game = CreateGameInTaskPhase();
         LockAlone(game, 0, DuringTasks);
 
-        var startedLocks = game.StartedLocks(DuringTasks.AddSeconds(secondsAfterActivation));
+        var startedLocks = game.Locks().StartedLocks(DuringTasks.AddSeconds(secondsAfterActivation));
 
         startedLocks.Any().Should().Be(expectedStarted);
     }
@@ -244,10 +244,10 @@ public class TraitorPointLockingTests
         LockAlone(game, 3, DuringTasks.AddSeconds(150));
         AnswerAllTasks(game, DuringTasks.AddSeconds(200));
 
-        var startedLocks = game.StartedLocks(DuringTasks.AddMinutes(5));
+        var startedLocks = game.Locks().StartedLocks(DuringTasks.AddMinutes(5));
 
         startedLocks.Select(pointLock => pointLock.QuizId).Should().Equal(Points[2].QuizId);
-        game.RemainingLocks().Should().Be(0);
+        game.Locks().RemainingLocks().Should().Be(0);
     }
 
     // The lock starts a second before the planned end of the task phase and would last two more minutes.
@@ -260,7 +260,7 @@ public class TraitorPointLockingTests
         var game = CreateGameInTaskPhase();
         LockAlone(game, 0, PlannedTasksEnd.AddSeconds(-61));
 
-        var activeLock = game.ActiveLock(Points[0].QuizId, PlannedTasksEnd.AddSeconds(secondsAfterTasksEnd));
+        var activeLock = game.Locks().ActiveLock(Points[0].QuizId, PlannedTasksEnd.AddSeconds(secondsAfterTasksEnd));
 
         (activeLock is not null).Should().Be(expectedActive);
     }
