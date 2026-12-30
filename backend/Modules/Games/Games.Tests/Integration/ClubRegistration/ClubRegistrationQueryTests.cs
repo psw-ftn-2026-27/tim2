@@ -50,6 +50,19 @@ public class ClubRegistrationQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Owner_sees_that_the_club_has_already_completed_the_conquest()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var conquest = PeakConquestSeed.PublishedCompletedBySailors;
+
+        var club = await client.GetFromJsonAsync<ClubForRegistrationDto>(
+            $"{Url}/clubs/{SocialReseed.SailorsClubId}?conquestId={conquest.Id}", JsonOptions);
+
+        club!.HasCompletedConquest.Should().BeTrue();
+        club.ActiveRegistrationId.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Member_who_does_not_own_the_club_does_not_get_its_members()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");

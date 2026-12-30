@@ -138,6 +138,19 @@ public class PeakChallengeSolverTests
         joining.Should().Throw<DomainException>();
     }
 
+    [Fact]
+    public void Player_who_has_already_joined_the_attempt_cannot_join_it_again()
+    {
+        var conquest = CreateConquest(2);
+        var registration = CreateRegistration(conquest);
+        JoinCurrent(conquest, registration, _firstPlayer, Now);
+
+        var joiningAgain = () => JoinCurrent(conquest, registration, _firstPlayer, Now.AddSeconds(5));
+
+        joiningAgain.Should().Throw<DomainException>();
+        registration.JoinedPlayers(FullRoster(), Now.AddSeconds(5)).Should().Equal(_firstPlayer);
+    }
+
     // Nobody else has checked since, so the player is still written in the attempt when joining again.
     [Fact]
     public void Player_whose_check_is_late_can_join_again_at_once()
