@@ -6,12 +6,14 @@ namespace Exploration.Tests.Integration.Seeds;
 
 /// <summary>
 /// Belgrade center holds the hidden first key points of two published tours: Avala, whose author is
-/// Explorer, and Skadarlija, which ThirdExplorer has bought (see TourPurchaseSeed).
+/// Explorer and which SixthExplorer has bought, and Skadarlija, which ThirdExplorer has bought (see
+/// TourPurchaseSeed). Avala starts closest to the center, then Skadarlija, then Kalemegdan with a visible start.
 /// </summary>
 internal static class PreferredRegionsSeed
 {
     public static readonly PreferredRegions ExplorersBelgradeAndFruskaGora;
     public static readonly PreferredRegions BuyersBelgrade;
+    public static readonly PreferredRegions SixthExplorersBelgrade;
 
     static PreferredRegionsSeed()
     {
@@ -21,7 +23,10 @@ internal static class PreferredRegionsSeed
 
         BuyersBelgrade = new(TourPurchaseSeed.Buyer);
         BuyersBelgrade.AddRegion("Stari grad", new RegionArea(new Location(44.8176, 20.4569), 3));
+
+        SixthExplorersBelgrade = new(WellKnownUsers.SixthExplorer);
+        SixthExplorersBelgrade.AddRegion("Beograd", new RegionArea(new Location(44.8176, 20.4569), 3));
     }
 
-    public static PreferredRegions[] All => [ExplorersBelgradeAndFruskaGora, BuyersBelgrade];
+    public static PreferredRegions[] All => [ExplorersBelgradeAndFruskaGora, BuyersBelgrade, SixthExplorersBelgrade];
 }

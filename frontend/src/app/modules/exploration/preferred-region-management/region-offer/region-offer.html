@@ -1,0 +1,88 @@
+<div class="stack">
+  <div class="figures">
+    <div class="card">
+      <p class="meta">Tours</p>
+      <p class="figure">{{ offer().tourCount }}</p>
+    </div>
+    @if (offer().tourCount > 0) {
+      <div class="card">
+        <p class="meta">Price range</p>
+        <p class="figure">
+          <span class="amount">{{ priceRange() }}</span>
+        </p>
+      </div>
+      <div class="card">
+        <p class="meta">Average length</p>
+        <p class="figure">{{ offer().averageLengthKm?.toFixed(1) }} km</p>
+      </div>
+      <div class="card">
+        <p class="meta">Published in the last 30 days</p>
+        <p class="figure">{{ offer().recentTourCount }}</p>
+      </div>
+      @if (offer().matchingTourCount !== null) {
+        <div class="card">
+          <p class="meta">Match your preferences</p>
+          <p class="figure">{{ offer().matchingTourCount }}</p>
+        </div>
+      }
+    }
+  </div>
+
+  @if (offer().tourCount === 0) {
+    <p>There are no tours in this region yet.</p>
+  } @else {
+    @if (hasNoPreferences()) {
+      <p>
+        You have not set your preferences yet.
+        <a routerLink="/exploration/preferences">Set your preferences</a>
+        to see how many tours match them and the average tour times.
+      </p>
+    } @else {
+      @if (offer().missingCriteria.length > 0) {
+        <p>
+          Your preferences are missing {{ missingCriteria() }}.
+          <a routerLink="/exploration/preferences">Complete your preferences</a>
+          to see how many tours match them.
+        </p>
+      }
+
+      <h3>Average tour time</h3>
+      @if (isTransportMissing()) {
+        <p>Choose a type of transport in your preferences to see the average tour time.</p>
+      } @else {
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Transport</th>
+              <th scope="col">Average time</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (time of offer().averageTimes; track time.transport) {
+              <tr>
+                <td>{{ time.transport }}</td>
+                <td>
+                  @if (time.minutes === null) {
+                    <span class="meta">No data for this type of transport.</span>
+                  } @else {
+                    {{ time.minutes.toFixed(0) }} min
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+
+    <h3>Tour nearest to the centre</h3>
+    @if (offer().nearestTour; as nearestTour) {
+      <p>
+        <a [routerLink]="['/exploration/tours', nearestTour.id]">{{ nearestTour.name }}</a
+        >, {{ nearestTour.distanceKm.toFixed(1) }} km from the centre
+      </p>
+    } @else {
+      <p>The start locations of all tours in this region are hidden.</p>
+    }
+  }
+</div>

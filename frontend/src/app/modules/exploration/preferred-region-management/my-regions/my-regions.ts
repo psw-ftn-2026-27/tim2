@@ -7,14 +7,19 @@ import { LoginRequired } from '../../../../core/auth/login-required/login-requir
 import { PageResult } from '../../../../shared/api/page-result';
 import { MapLocation, MapView } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { PreferredRegionDto, TourInRegionDto } from '../../api/exploration-api-types';
+import {
+  PreferredRegionDto,
+  RegionOfferDto,
+  TourInRegionDto,
+} from '../../api/exploration-api-types';
 import { PreferredRegionManagement } from '../preferred-region-management';
 import { EMPTY_REGION, regionCircle, regionFormSchema, toRegionData } from '../region-form-schema';
+import { RegionOffer } from '../region-offer/region-offer';
 
 const pageSize = 10;
 
 @Component({
-  imports: [FormField, LoginRequired, MapView, RouterLink],
+  imports: [FormField, LoginRequired, MapView, RegionOffer, RouterLink],
   selector: 'app-my-regions',
   styleUrl: './my-regions.scss',
   templateUrl: './my-regions.html',
@@ -45,6 +50,17 @@ export class MyRegions {
     }
     return `/api/exploration/preferred-regions/${regionId}/tours?page=${this.page()}&pageSize=${pageSize}`;
   });
+
+  // Covers all tours of the shown region, so it does not depend on the page of the tour list.
+  protected readonly offer = httpResource<RegionOfferDto>(() => {
+    const regionId = this.shownRegionId();
+    return regionId === null ? undefined : `/api/exploration/preferred-regions/${regionId}/offer`;
+  });
+
+  // The offer then shows the only message about the empty region, so the tour list is left out.
+  protected readonly isRegionEmpty = computed(
+    () => !this.offer.isLoading() && this.offer.hasValue() && this.offer.value().tourCount === 0,
+  );
 
   // The centre of every region, labelled with its row number, and the tours of the shown region.
   protected readonly locations = computed<MapLocation[]>(() => {
@@ -162,6 +178,7 @@ export class MyRegions {
       if (this.shownRegionId() === regionId) {
         this.page.set(1);
         this.tours.reload();
+        this.offer.reload();
       }
     } catch (failure) {
       this.saveError.set(serverMessage(failure, 'Could not save the region.'));
