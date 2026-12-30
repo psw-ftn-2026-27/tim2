@@ -1,9 +1,9 @@
 using Games.Application.Locations;
 
-namespace Games.Application.PeakConquestBrowsing;
+namespace Games.Application.PeakConquests;
 
 // Has no completion message, because players see it only after they solve the challenge. End is computed from Start and Duration.
-public sealed record PublishedPeakChallengeDto(
+public sealed record PlayerPeakChallengeDto(
     Guid Id,
     int Number,
     string Name,

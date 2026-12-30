@@ -17,6 +17,7 @@ public sealed class ClubRegistrationQueries
     private const int MaximumIdsPerIdentityCall = 100;
 
     private readonly IPeakConquestRepository _conquestRepository;
+    private readonly IPeakConquestReadRepository _conquestReadRepository;
     private readonly IPeakConquestRegistrationRepository _registrationRepository;
     private readonly IPeakConquestRegistrationReadRepository _registrationReadRepository;
     private readonly ISocialApi _socialApi;
@@ -24,12 +25,14 @@ public sealed class ClubRegistrationQueries
 
     public ClubRegistrationQueries(
         IPeakConquestRepository conquestRepository,
+        IPeakConquestReadRepository conquestReadRepository,
         IPeakConquestRegistrationRepository registrationRepository,
         IPeakConquestRegistrationReadRepository registrationReadRepository,
         ISocialApi socialApi,
         IIdentityApi identityApi)
     {
         _conquestRepository = conquestRepository;
+        _conquestReadRepository = conquestReadRepository;
         _registrationRepository = registrationRepository;
         _registrationReadRepository = registrationReadRepository;
         _socialApi = socialApi;
@@ -65,15 +68,17 @@ public sealed class ClubRegistrationQueries
             missingBadges is null ? null : new MissingBadgesDto(missingBadges.Count, missingBadges.Difficulty));
     }
 
-    // Only the clubs the user owns now are asked for, so the registrations of a deleted club are no longer shown.
+    // Only the clubs the user is a member of now are asked for, so the registrations of a deleted club, or of one the
+    // user has left, are not shown.
     public async Task<PageResult<RegistrationSummaryDto>> GetRegistrationsAsync(Guid userId, int page, int pageSize)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var clubs = await _socialApi.GetClubsByOwnerAsync(userId);
+        var clubs = await _socialApi.GetClubsByMemberAsync(userId);
+        var ownedClubIds = clubs.Where(club => ToRoster(club).IsOwnedBy(userId)).Select(club => club.ClubId).ToList();
         var clubNames = clubs.ToDictionary(club => club.ClubId, club => club.Name);
-        var stored = await _registrationReadRepository.GetByClubsAsync(clubNames.Keys.ToList(), page, pageSize);
+        var stored = await _registrationReadRepository.GetVisibleToAsync(userId, clubNames.Keys.ToList(), ownedClubIds, page, pageSize);
         var registrations = await _registrationRepository.GetByIdsAsync(stored.Items.Select(row => row.Id).ToList());
         var registrationsById = registrations.ToDictionary(registration => registration.Id);
         var items = stored.Items
@@ -97,14 +102,15 @@ public sealed class ClubRegistrationQueries
         }
         var club = await GetClubAsync(stored.ClubId);
         var roster = ToRoster(club);
-        roster.EnsureOwnedBy(userId);
-
         // A conquest with a registration cannot be deleted, so both of them exist.
         var registration = (await _registrationRepository.GetByIdAsync(registrationId))!;
+        registration.EnsureVisibleTo(roster, userId);
+
         var minimumTeamSize = (await _conquestRepository.GetByIdAsync(stored.ConquestId))!.MinimumTeamSize();
         var isActive = registration.IsActive(stored.ConquestStatus);
         var currentParticipants = registration.CurrentParticipants(roster);
         var emails = await GetEmailsAsync(registration.ParticipantIds);
+        var challenges = await _conquestReadRepository.GetChallengesAsync(stored.ConquestId);
         return new RegistrationDto(
             stored.Id,
             stored.ConquestId,
@@ -115,13 +121,15 @@ public sealed class ClubRegistrationQueries
             stored.RegisteredAt,
             minimumTeamSize,
             isActive && currentParticipants.Count < minimumTeamSize,
+            roster.IsOwnedBy(userId),
             registration.ParticipantIds
                 .Select(participantId => new RegistrationParticipantDto(
                     participantId,
                     emails.GetValueOrDefault(participantId, UnknownPlayer),
                     currentParticipants.Contains(participantId)))
                 .OrderBy(participant => participant.Email)
-                .ToList());
+                .ToList(),
+            challenges);
     }
 
     private async Task<ClubSummary> GetClubAsync(Guid clubId)

@@ -336,7 +336,7 @@ export interface PublishedPeakConquestSummaryDto {
   challengeCount: number;
 }
 
-export interface PublishedPeakChallengeDto {
+export interface PlayerPeakChallengeDto {
   id: string;
   number: number;
   name: string;
@@ -355,7 +355,7 @@ export interface PublishedPeakConquestDto {
   description: string;
   difficulty: PeakConquestDifficulty;
   minimumTeamSize: number;
-  challenges: PublishedPeakChallengeDto[];
+  challenges: PlayerPeakChallengeDto[];
 }
 
 export interface OwnedClubDto {
@@ -415,7 +415,9 @@ export interface RegistrationDto {
   registeredAt: string;
   minimumTeamSize: number;
   hasTooFewMembers: boolean;
+  isOwner: boolean;
   participants: RegistrationParticipantDto[];
+  challenges: PlayerPeakChallengeDto[];
 }
 
 export type TreasureHuntProgressPhase = 'NotStarted' | 'InProgress' | 'Completed' | 'Expired';

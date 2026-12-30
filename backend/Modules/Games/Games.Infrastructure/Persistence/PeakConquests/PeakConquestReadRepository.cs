@@ -98,54 +98,55 @@ internal sealed class PeakConquestReadRepository : IPeakConquestReadRepository
         return new PageResult<PublishedPeakConquestSummaryDto>(items, totalCount);
     }
 
-    // The completion messages are left out, because players see them only after solving. The end of a window is computed
-    // in memory, as above. Every challenge of a published conquest has a location.
     public async Task<StoredPublishedPeakConquestDto?> GetPublishedByIdAsync(Guid id)
     {
         var row = await _dbContext.PeakConquests
             .Where(conquest => conquest.Id == id && conquest.Status == PeakConquestStatus.Published)
-            .Select(conquest => new
-            {
-                conquest.Id,
-                conquest.Name,
-                conquest.Description,
-                conquest.Difficulty,
-                Challenges = conquest.Challenges
-                    .OrderBy(challenge => challenge.Number)
-                    .Select(challenge => new
-                    {
-                        challenge.Id,
-                        challenge.Number,
-                        challenge.Content.Name,
-                        challenge.Content.Window.Start,
-                        challenge.Content.Window.Duration,
-                        challenge.Content.RequiredParticipants,
-                        challenge.Content.RangeInMeters,
-                        challenge.Content.Xp,
-                        Location = new LocationDto(challenge.Content.Location!.Latitude, challenge.Content.Location.Longitude)
-                    })
-                    .ToList()
-            })
+            .Select(conquest => new { conquest.Id, conquest.Name, conquest.Description, conquest.Difficulty })
             .FirstOrDefaultAsync();
         if (row is null)
         {
             return null;
         }
 
-        var challenges = row.Challenges
-            .Select(challenge => new PublishedPeakChallengeDto(
+        return new StoredPublishedPeakConquestDto(row.Id, row.Name, row.Description, row.Difficulty, await GetChallengesAsync(id));
+    }
+
+    // The completion messages are left out, because players see them only after solving. The end of a window is computed
+    // in memory, as above. Every challenge of a conquest that was ever published has a location.
+    public async Task<List<PlayerPeakChallengeDto>> GetChallengesAsync(Guid conquestId)
+    {
+        var rows = await _dbContext.PeakConquests
+            .Where(conquest => conquest.Id == conquestId)
+            .SelectMany(conquest => conquest.Challenges)
+            .OrderBy(challenge => challenge.Number)
+            .Select(challenge => new
+            {
                 challenge.Id,
                 challenge.Number,
-                challenge.Name,
-                challenge.Start,
-                challenge.Duration,
-                new TimeWindow(challenge.Start, challenge.Duration).End(),
-                challenge.RequiredParticipants,
-                challenge.RangeInMeters,
-                challenge.Xp,
-                challenge.Location))
+                challenge.Content.Name,
+                challenge.Content.Window.Start,
+                challenge.Content.Window.Duration,
+                challenge.Content.RequiredParticipants,
+                challenge.Content.RangeInMeters,
+                challenge.Content.Xp,
+                Location = new LocationDto(challenge.Content.Location!.Latitude, challenge.Content.Location.Longitude)
+            })
+            .ToListAsync();
+
+        return rows
+            .Select(row => new PlayerPeakChallengeDto(
+                row.Id,
+                row.Number,
+                row.Name,
+                row.Start,
+                row.Duration,
+                new TimeWindow(row.Start, row.Duration).End(),
+                row.RequiredParticipants,
+                row.RangeInMeters,
+                row.Xp,
+                row.Location))
             .ToList();
-        return new StoredPublishedPeakConquestDto(row.Id, row.Name, row.Description, row.Difficulty, challenges);
     }
 
     private static PeakConquestDto ToDto(PeakConquestRow row)
