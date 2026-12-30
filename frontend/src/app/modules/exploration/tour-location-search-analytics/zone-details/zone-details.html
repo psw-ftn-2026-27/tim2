@@ -1,0 +1,81 @@
+<div class="stack">
+  <div class="card">
+    <p class="meta">Searches in the zone</p>
+    <p class="figure">{{ details().searchCount }}</p>
+  </div>
+
+  <div class="dashboard">
+    <div class="card stack">
+      <h3>Most common difficulties</h3>
+      @if (details().mostCommonDifficulties.length === 0) {
+        <p class="meta">No search in this zone chose a difficulty.</p>
+      } @else {
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Difficulty</th>
+              <th scope="col">Searches</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of details().mostCommonDifficulties; track item.difficulty) {
+              <tr>
+                <td>{{ item.difficulty }}</td>
+                <td>{{ item.searchCount }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    <div class="card stack">
+      <h3>Most common tags</h3>
+      @if (details().mostCommonTags.length === 0) {
+        <p class="meta">No search in this zone chose a tag.</p>
+      } @else {
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Tag</th>
+              <th scope="col">Searches</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of details().mostCommonTags; track item.tag) {
+              <tr>
+                <td>{{ item.tag }}</td>
+                <td>{{ item.searchCount }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </div>
+
+  <div class="card stack">
+    <h3>Searches per week</h3>
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Week from</th>
+          <th scope="col">Searches</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (week of details().weeks; track week.weekStart) {
+          <tr>
+            <td class="week">{{ formatWeek(week.weekStart) }}</td>
+            <td>
+              <div class="bar-cell">
+                <span class="bar" [style.width.%]="barWidth(week.searchCount)"></span>
+                <span>{{ week.searchCount }}</span>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
