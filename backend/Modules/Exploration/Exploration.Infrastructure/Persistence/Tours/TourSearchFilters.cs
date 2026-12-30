@@ -31,7 +31,8 @@ internal static class TourSearchFilters
             .Any(isInArea));
     }
 
-    // Only the first key point counts, even when it is hidden before purchase.
+    // Only the first key point counts, even when it is hidden before purchase. The rule is the one in
+    // RegionArea.Contains, repeated here so that it runs in the database; a change here must be made there too.
     public static IQueryable<Tour> ByFirstKeyPoint(IQueryable<Tour> tours, RegionArea area)
     {
         var isInArea = IsInCircle(area.Center, area.RadiusKm);

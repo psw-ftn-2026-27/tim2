@@ -43,7 +43,7 @@ public sealed class TourRecommender
     // of a tourist do not overlap. A hidden first key point counts too.
     private static Dictionary<Guid, string> FindRegionNames(Tour tour, List<PreferredRegions> regions)
     {
-        var start = tour.KeyPoints.Single(keyPoint => keyPoint.Order == 1).Location;
+        var start = tour.GetStart();
 
         var names = new Dictionary<Guid, string>();
         foreach (var touristRegions in regions)

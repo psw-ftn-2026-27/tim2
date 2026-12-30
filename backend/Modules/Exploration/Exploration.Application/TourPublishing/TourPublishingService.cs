@@ -43,8 +43,8 @@ public sealed class TourPublishingService
 
         tour.Publish();
 
-        var preferences = await _preferenceRepository.GetAllAsync();
-        var regions = await _regionsRepository.GetAllAsync();
+        var preferences = await _preferenceRepository.GetAllByDifficultyAsync(tour.Difficulty);
+        var regions = await _regionsRepository.GetAllThatMayContainAsync(tour.GetStart());
         List<SurveyAnswer> answers = tour.SourceSurveyId is null
             ? []
             : await _answerRepository.GetAllBySurveyAsync(tour.SourceSurveyId.Value);

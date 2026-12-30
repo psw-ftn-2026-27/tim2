@@ -36,7 +36,8 @@ public sealed record RegionArea
         return distanceKm < RadiusKm + other.RadiusKm;
     }
 
-    // A location on the edge is in the area.
+    // A location on the edge is in the area. TourSearchFilters.ByFirstKeyPoint applies the same rule in the database,
+    // so a change here must be made there too.
     public bool Contains(Location location)
     {
         return Center.DistanceInMetersTo(location) / MetersPerKilometer <= RadiusKm;
