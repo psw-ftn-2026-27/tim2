@@ -136,12 +136,13 @@ public sealed class TraitorGame : AggregateRoot
 
     // An offer is active for a player who accepted it until a minute after its end, and a started game until its
     // voting ends, even when no check has moved it to the voting or finished it yet. A finished, failed or cancelled
-    // game is not, nor is a started game for a player who left it.
+    // game is not, nor is a started game for a player who left it, nor one whose traitor is gone, even before a check
+    // has cancelled it.
     public bool IsActiveFor(Guid playerId, DateTime now)
     {
         return Status == TraitorGameStatus.Offered
             ? Offer().IsActiveAt(now)
-            : IsBeingPlayed(now) && IsPlaying(playerId);
+            : Timeline().IsBeingPlayed(now) && !Timeline().IsTraitorGoneAt(now) && IsPlaying(playerId);
     }
 
     // Tasks are opened and answered only while the game is in progress and its task phase has not ended.
@@ -238,24 +239,25 @@ public sealed class TraitorGame : AggregateRoot
     // from before such a change would answer from the old state.
     public TraitorGameLocks Locks()
     {
-        return new TraitorGameLocks(_pointLocks, Settings, TaskPhaseEnd());
+        return new TraitorGameLocks(_pointLocks, Settings, Timeline().TaskPhaseEnd());
     }
 
     // The planned end of the voting; empty until the voting starts.
     public DateTime? VotingEndsAt()
     {
-        return VotingStartedAt + Settings.VotingDuration;
+        return Timeline().VotingEndsAt();
     }
 
     // Any player's check may be the one that starts the voting, so a call that comes too early or again changes nothing.
     public void StartVotingIfDue(DateTime now)
     {
-        if (Status != TraitorGameStatus.InProgress || now < TaskPhaseEnd())
+        var taskPhaseEnd = Timeline().TaskPhaseEnd();
+        if (Status != TraitorGameStatus.InProgress || now < taskPhaseEnd)
         {
             return;
         }
 
-        VotingStartedAt = TaskPhaseEnd();
+        VotingStartedAt = taskPhaseEnd;
         Status = TraitorGameStatus.Voting;
     }
 
@@ -263,7 +265,7 @@ public sealed class TraitorGame : AggregateRoot
     // sense, so their leaving cancels it; without anyone else it goes on.
     public void Leave(Guid playerId, DateTime now)
     {
-        if (!IsBeingPlayed(now))
+        if (!Timeline().IsBeingPlayed(now))
         {
             throw new DomainException("This Traitor game is not in progress.");
         }
@@ -284,10 +286,10 @@ public sealed class TraitorGame : AggregateRoot
     // back too late does not erase their own absence. Returns whether the game is cancelled, now or before.
     public bool CancelIfTraitorGone(DateTime now)
     {
-        var absenceEnd = TraitorAbsenceEnd();
-        if (now > absenceEnd && absenceEnd < VotingEnd())
+        var timeline = Timeline();
+        if (timeline.IsTraitorGoneAt(now))
         {
-            Cancel(absenceEnd.Value);
+            Cancel(timeline.TraitorGoneAt()!.Value);
         }
         return Status == TraitorGameStatus.Cancelled;
     }
@@ -326,7 +328,7 @@ public sealed class TraitorGame : AggregateRoot
     // Like the start of the voting, it is safe to repeat.
     public void FinishVotingIfDue(DateTime now)
     {
-        if (Status == TraitorGameStatus.Voting && now >= VotingEnd())
+        if (Status == TraitorGameStatus.Voting && now >= Timeline().VotingEnd())
         {
             Status = TraitorGameStatus.Finished;
         }
@@ -413,54 +415,14 @@ public sealed class TraitorGame : AggregateRoot
         }
     }
 
-    // The task phase ends once everyone still in the game has answered all of their tasks, with the last answer or the
-    // last leaving, and otherwise at its planned end. The time does not depend on when a check comes, and it no longer
-    // changes once the voting has started, so a player who leaves later does not move it.
-    private DateTime? TaskPhaseEnd()
+    // Made anew on every call, like the offer and the locks, so it always answers from the current state.
+    private TraitorGameTimeline Timeline()
     {
-        if (VotingStartedAt is not null)
-        {
-            return VotingStartedAt;
-        }
-
-        var everyoneAnswered = PlayersInGame().All(player => player.HasAnsweredAllTasks());
-        return everyoneAnswered ? Later(LastTaskAnsweredAt, LastLeftAt) : TasksEndAt;
+        return new TraitorGameTimeline(this);
     }
 
-    // The voting ends once everyone still in the game has voted, with the last vote or the last leaving, and at its
-    // planned end at the latest. Before the voting starts, the planned end follows from the end of the task phase.
-    private DateTime? VotingEnd()
-    {
-        var plannedEnd = TaskPhaseEnd() + Settings.VotingDuration;
-        var everyoneVoted = PlayersInGame().All(player => player.Vote is not null);
-        var lastChange = Later(LastVotedAt, LastLeftAt);
-        return everyoneVoted && lastChange < plannedEnd ? lastChange : plannedEnd;
-    }
-
-    // When the traitor counts as gone. Empty when their absence does not matter, because they voted or the game is not
-    // being played, and in a game started before the presence was recorded, until the traitor's first check.
-    private DateTime? TraitorAbsenceEnd()
-    {
-        if (Status is not (TraitorGameStatus.InProgress or TraitorGameStatus.Voting))
-        {
-            return null;
-        }
-
-        var traitor = GetPlayer(TraitorId!.Value);
-        return traitor.Vote is null ? traitor.LastSeenAt + Settings.TraitorAbsenceLimit : null;
-    }
-
-    private bool IsBeingPlayed(DateTime now)
-    {
-        return Status is (TraitorGameStatus.InProgress or TraitorGameStatus.Voting) && now < VotingEnd();
-    }
-
-    private static DateTime? Later(DateTime? first, DateTime? second)
-    {
-        return second is null || first > second ? first : second;
-    }
-
-    private IEnumerable<TraitorGamePlayer> PlayersInGame()
+    // The players who accepted the offer and have not left; the timeline reads them too.
+    internal IEnumerable<TraitorGamePlayer> PlayersInGame()
     {
         return AcceptedPlayers().Where(player => player.LeftAt is null);
     }

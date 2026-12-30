@@ -613,6 +613,7 @@ export interface TraitorOfferDto {
   response: TraitorGameResponse;
   offerEndsAt: string;
   gameDurationInMinutes: number;
+  traitorAbsenceLimitInMinutes: number;
   acceptedPlayers: string[];
   missingPlayers: number;
   failureReason: TraitorGameFailureReason | null;
@@ -651,6 +652,7 @@ export interface TraitorGameDto {
   players: TraitorPlayerDto[];
   tasksEndAt: string | null;
   isInTaskPhase: boolean;
+  traitorAbsenceLimitInMinutes: number | null;
   voting: TraitorVotingDto | null;
   startedLocks: TraitorStartedLockDto[];
 }

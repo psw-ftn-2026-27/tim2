@@ -9,5 +9,6 @@ public sealed record TraitorOfferStateDto(
     TraitorGameStatus Status,
     DateTime OfferEndsAt,
     TimeSpan GameDuration,
+    TimeSpan TraitorAbsenceLimit,
     TraitorGameFailureReason? FailureReason,
     List<TraitorGamePlayerDto> Players);

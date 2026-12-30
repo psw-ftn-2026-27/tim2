@@ -38,6 +38,7 @@ public sealed class TraitorTaskSolvingService
         var game = await GetGameAsync(gameId);
         var now = DateTime.UtcNow;
 
+        game.EnsureIsPlaying(playerId);
         if (!game.CancelIfTraitorGone(now))
         {
             var position = await GetPositionAsync(playerId);
