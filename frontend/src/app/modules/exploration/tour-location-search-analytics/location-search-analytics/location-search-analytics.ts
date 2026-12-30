@@ -4,7 +4,7 @@ import { FormField, SchemaPathTree, form, required, validate } from '@angular/fo
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
-import { MapCircle, MapLocation, MapTone, MapView } from '../../../../shared/map/map';
+import { MapCircle, MapLocation, MapTone, MapView, MapZone } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   LocationSearchAnalyticsDto,
@@ -149,14 +149,15 @@ export class LocationSearchAnalytics {
     this.analytics.hasValue() ? this.analytics.value().highlightedZones : [],
   );
 
-  // Temporary: until shared/map can draw squares, each highlighted zone is a pin in its middle. This
-  // computed and the map's inputs in the template are the only places that know a zone is drawn as a
-  // pin; the selection, the details and the legend work with zones, so squares replace only these.
-  protected readonly zonePins = computed<MapLocation[]>(() =>
+  // Each highlighted zone is drawn as its square, coloured by its number of searches, which is also
+  // written on it, so the colour is never the only sign.
+  protected readonly zoneSquares = computed<MapZone[]>(() =>
     this.highlightedZones().map((zone) => ({
       id: zoneKey(zone),
-      latitude: (zone.southLatitude + zone.northLatitude) / 2,
-      longitude: (zone.westLongitude + zone.eastLongitude) / 2,
+      south: zone.southLatitude,
+      west: zone.westLongitude,
+      north: zone.northLatitude,
+      east: zone.eastLongitude,
       label: String(zone.searchCount),
       tone: zoneTone(zone.searchCount),
       name: `${zone.searchCount} searches, ${zone.averageResultCount.toFixed(1)} results on average`,
@@ -176,8 +177,8 @@ export class LocationSearchAnalytics {
     return `/api/exploration/tour-location-searches/zones/${zone.row}/${zone.column}?${params}`;
   });
 
-  protected selectZone(pin: MapLocation): void {
-    const zone = this.highlightedZones().find((candidate) => zoneKey(candidate) === pin.id);
+  protected selectZone(square: MapZone): void {
+    const zone = this.highlightedZones().find((candidate) => zoneKey(candidate) === square.id);
     this.selectedZone.set(zone ?? null);
   }
 

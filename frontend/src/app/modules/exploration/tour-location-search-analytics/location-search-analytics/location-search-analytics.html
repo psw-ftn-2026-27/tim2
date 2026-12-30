@@ -12,9 +12,9 @@
         [pickLocation]="true"
         [selectedLocation]="selectedLocation()"
         [circle]="area()"
-        [locations]="zonePins()"
+        [zones]="zoneSquares()"
         (locationPicked)="pickLocation($event)"
-        (locationClicked)="selectZone($event)"
+        (zoneClicked)="selectZone($event)"
       />
 
       <form class="card stack filter-form" (submit)="show($event)">
