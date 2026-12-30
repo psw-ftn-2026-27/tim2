@@ -74,9 +74,21 @@ public sealed class PeakConquestSolvingService
             conquest, registration, challengeId, roster, awardedPlayerIds, playerId, position, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
 
+        await NotifySolvedAsync(recipients, conquest, challengeId, registrationId);
+    }
+
+    private async Task NotifySolvedAsync(
+        IReadOnlyList<PeakChallengeParticipant> recipients, PeakConquest conquest, Guid challengeId, Guid registrationId)
+    {
+        // Without recipients nothing was solved, and the challenge from the page may not even belong to this conquest.
+        if (recipients.Count == 0)
+        {
+            return;
+        }
+
+        var challengeName = conquest.Challenges.Single(challenge => challenge.Id == challengeId).Content.Name;
         foreach (var recipient in recipients)
         {
-            var challengeName = conquest.Challenges.Single(challenge => challenge.Id == challengeId).Content.Name;
             await _notificationsApi.SendAsync(
                 recipient.PlayerId,
                 NotificationType.Challenge,

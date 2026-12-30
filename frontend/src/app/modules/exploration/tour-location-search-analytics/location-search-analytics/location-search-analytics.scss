@@ -59,6 +59,11 @@
   background: var(--color-map-low);
 }
 
+// A covered zone that is not highlighted has no tone, so the map draws it in the accent colour.
+.band--covered {
+  background: var(--color-accent);
+}
+
 .legend {
   font-size: var(--font-size-sm);
 }

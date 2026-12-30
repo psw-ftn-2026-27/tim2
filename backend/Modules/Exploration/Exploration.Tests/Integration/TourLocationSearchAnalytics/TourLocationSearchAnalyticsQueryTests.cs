@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.TourLocationSearchAnalytics;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.TourLocationSearchRecords;
 using Exploration.Domain.Tours;
 using Exploration.Tests.Integration.Seeds;
@@ -16,6 +17,19 @@ public class TourLocationSearchAnalyticsQueryTests : BaseIntegrationTest
     private const string ZonesUrl = "/api/exploration/tour-location-searches/zones";
 
     public TourLocationSearchAnalyticsQueryTests(ExplorationApiFactory factory) : base(factory) { }
+
+    // Seeded tours are published when the seeds are built, so the coverage tests ask for a period around today.
+    private static string PeriodAroundToday()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        return $"from={today.AddDays(-7):O}&to={today.AddDays(7):O}";
+    }
+
+    // The database keeps a time to the microsecond.
+    private static DateTime ToDatabasePrecision(DateTime time)
+    {
+        return new DateTime(time.Ticks - time.Ticks % 10, DateTimeKind.Utc);
+    }
 
     [Fact]
     public async Task Area_summary_counts_searches_centered_in_the_area_during_the_period_including_its_borders_and_averages_searches_without_results_too()
@@ -88,8 +102,9 @@ public class TourLocationSearchAnalyticsQueryTests : BaseIntegrationTest
         var analytics = await client.GetFromJsonAsync<LocationSearchAnalyticsDto>(
             $"{AnalyticsUrl}?latitude=43.3209&longitude=21.8958&radiusKm=5&from=2026-05-04&to=2026-05-10", JsonOptions);
 
-        analytics!.HighlightedZones.Should().Equal(new SearchZoneDto(zone.Row, zone.Column, zone.SouthLatitude,
-            zone.NorthLatitude, zone.WestLongitude, zone.EastLongitude, centre.Length, centre.Average(search => search.ResultCount)));
+        analytics!.Zones.Should().Equal(new SearchZoneDto(zone.Row, zone.Column, zone.SouthLatitude,
+            zone.NorthLatitude, zone.WestLongitude, zone.EastLongitude, centre.Length, centre.Average(search => search.ResultCount),
+            true, false));
     }
 
     [Fact]
@@ -113,6 +128,134 @@ public class TourLocationSearchAnalyticsQueryTests : BaseIntegrationTest
         details.Weeks.Should().Equal(mondays.Select(monday => new WeeklySearchCountDto(monday,
             included.Count(search => DateOnly.FromDateTime(search.SearchedAt) >= monday
                 && DateOnly.FromDateTime(search.SearchedAt) < monday.AddDays(7)))));
+    }
+
+    [Fact]
+    public async Task Zones_covered_by_another_authors_tours_are_listed_as_covered_even_below_the_highlight_threshold_or_without_searches()
+    {
+        TourLocationSearchRecord[] searchedZoneSearches =
+        [
+            TourLocationSearchRecordSeed.ValjevoSearchTwoDaysAgoWithOneResult,
+            TourLocationSearchRecordSeed.ValjevoSearchYesterdayWithNoResults
+        ];
+        var searchedZone = TourSeed.SecondExplorersPublishedValjevoFortressFromItsZone.SourceZone!;
+        var zoneWithoutSearches = TourSeed.SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches.SourceZone!;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var analytics = await client.GetFromJsonAsync<LocationSearchAnalyticsDto>(
+            $"{AnalyticsUrl}?latitude=44.2751&longitude=19.8982&radiusKm=5&{PeriodAroundToday()}", JsonOptions);
+
+        analytics!.Zones.Should().BeEquivalentTo(new[]
+        {
+            new SearchZoneDto(searchedZone.Row, searchedZone.Column, searchedZone.SouthLatitude, searchedZone.NorthLatitude,
+                searchedZone.WestLongitude, searchedZone.EastLongitude, searchedZoneSearches.Length,
+                searchedZoneSearches.Average(search => search.ResultCount), false, true),
+            new SearchZoneDto(zoneWithoutSearches.Row, zoneWithoutSearches.Column, zoneWithoutSearches.SouthLatitude,
+                zoneWithoutSearches.NorthLatitude, zoneWithoutSearches.WestLongitude, zoneWithoutSearches.EastLongitude,
+                0, 0, false, true)
+        });
+    }
+
+    [Fact]
+    public async Task Zone_that_is_both_highlighted_and_covered_is_listed_once_with_both_marks()
+    {
+        TourLocationSearchRecord[] searches =
+        [
+            TourLocationSearchRecordSeed.FirstOfTenSabacSearchesTwoDaysAgoWithNoResults,
+            TourLocationSearchRecordSeed.SecondOfTenSabacSearchesTwoDaysAgoWithNoResults,
+            TourLocationSearchRecordSeed.ThirdOfTenSabacSearchesTwoDaysAgoWithNoResults,
+            TourLocationSearchRecordSeed.FourthOfTenSabacSearchesTwoDaysAgoWithNoResults,
+            TourLocationSearchRecordSeed.FifthOfTenSabacSearchesTwoDaysAgoWithNoResults,
+            TourLocationSearchRecordSeed.SixthOfTenSabacSearchesTwoDaysAgoWithNoResults,
+            TourLocationSearchRecordSeed.SeventhOfTenSabacSearchesTwoDaysAgoWithNoResults,
+            TourLocationSearchRecordSeed.EighthOfTenSabacSearchesTwoDaysAgoWithNoResults,
+            TourLocationSearchRecordSeed.NinthOfTenSabacSearchesTwoDaysAgoWithNoResults,
+            TourLocationSearchRecordSeed.TenthOfTenSabacSearchesTwoDaysAgoWithNoResults
+        ];
+        var zone = TourSeed.PublishedSabacFortressFromAHighlightedZone.SourceZone!;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var analytics = await client.GetFromJsonAsync<LocationSearchAnalyticsDto>(
+            $"{AnalyticsUrl}?latitude=44.7553&longitude=19.6923&radiusKm=5&{PeriodAroundToday()}", JsonOptions);
+
+        analytics!.Zones.Should().Equal(new SearchZoneDto(zone.Row, zone.Column, zone.SouthLatitude, zone.NorthLatitude,
+            zone.WestLongitude, zone.EastLongitude, searches.Length, searches.Average(search => search.ResultCount), true, true));
+    }
+
+    [Fact]
+    public async Task Coverage_of_a_zone_covered_by_several_tours_splits_its_searches_at_the_earliest_publication()
+    {
+        TourLocationSearchRecord[] searches =
+        [
+            TourLocationSearchRecordSeed.SmederevoSearchThreeDaysAgo,
+            TourLocationSearchRecordSeed.SmederevoSearchTwoDaysAgo,
+            TourLocationSearchRecordSeed.SmederevoSearchInTwoDays
+        ];
+        var earliestPublishedAt = new[]
+        {
+            TourSeed.FirstPublishedSmederevoFortressFromItsZone.PublishedAt!.Value,
+            TourSeed.SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone.PublishedAt!.Value
+        }.Min();
+        var zone = TourSeed.FirstPublishedSmederevoFortressFromItsZone.SourceZone!;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var details = await client.GetFromJsonAsync<ZoneDetailsDto>(
+            $"{ZonesUrl}/{zone.Row}/{zone.Column}?{PeriodAroundToday()}", JsonOptions);
+
+        details!.Coverage.Should().Be(new ZoneCoverageDto(
+            ToDatabasePrecision(earliestPublishedAt),
+            searches.Count(search => search.SearchedAt < earliestPublishedAt),
+            searches.Count(search => search.SearchedAt >= earliestPublishedAt)));
+    }
+
+    [Fact]
+    public async Task Zone_of_a_published_tour_without_a_key_point_in_it_has_no_coverage()
+    {
+        var zone = TourSeed.PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt.SourceZone!;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var details = await client.GetFromJsonAsync<ZoneDetailsDto>(
+            $"{ZonesUrl}/{zone.Row}/{zone.Column}?{PeriodAroundToday()}", JsonOptions);
+
+        details!.Coverage.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Zone_with_a_key_point_of_a_published_tour_not_created_from_it_has_no_coverage()
+    {
+        var keyPoint = TourSeed.PublishedBridgesWithTwoKeyPoints.KeyPoints[0];
+        var zone = new SearchZone(keyPoint.Location);
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var details = await client.GetFromJsonAsync<ZoneDetailsDto>(
+            $"{ZonesUrl}/{zone.Row}/{zone.Column}?{PeriodAroundToday()}", JsonOptions);
+
+        details!.Coverage.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Zone_of_a_draft_tour_with_a_key_point_in_it_has_no_coverage()
+    {
+        var zone = TourSeed.DraftNisFortressFromItsZoneWithAKeyPointInIt.SourceZone!;
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var details = await client.GetFromJsonAsync<ZoneDetailsDto>(
+            $"{ZonesUrl}/{zone.Row}/{zone.Column}?{PeriodAroundToday()}", JsonOptions);
+
+        details!.Coverage.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Zone_of_a_tour_published_after_the_period_has_no_coverage()
+    {
+        var zone = TourSeed.FirstPublishedSmederevoFortressFromItsZone.SourceZone!;
+        var yesterday = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var details = await client.GetFromJsonAsync<ZoneDetailsDto>(
+            $"{ZonesUrl}/{zone.Row}/{zone.Column}?from={yesterday.AddDays(-30):O}&to={yesterday:O}", JsonOptions);
+
+        details!.Coverage.Should().BeNull();
     }
 
     [Fact]

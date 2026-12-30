@@ -1,5 +1,6 @@
 using Games.Application.PeakConquestRegistrations;
 using Games.Domain.PeakConquestRegistrations;
+using Games.Domain.PeakConquests;
 using Microsoft.EntityFrameworkCore;
 
 namespace Games.Infrastructure.Persistence.PeakConquestRegistrations;
@@ -53,6 +54,19 @@ internal sealed class PeakConquestRegistrationRepository : IPeakConquestRegistra
             .SelectMany(attempt => attempt.Participants)
             .Where(participant => participant.EarnedXp != null)
             .Select(participant => participant.PlayerId)
+            .ToListAsync();
+    }
+
+    // The unique index allows a club one completed registration for a conquest, so no conquest is here twice.
+    public Task<List<PeakConquestDifficulty>> GetCompletedDifficultiesAsync(Guid clubId)
+    {
+        return _dbContext.PeakConquestRegistrations
+            .Where(registration => registration.ClubId == clubId && registration.Status == PeakConquestRegistrationStatus.Completed)
+            .Join(
+                _dbContext.PeakConquests,
+                registration => registration.ConquestId,
+                conquest => conquest.Id,
+                (registration, conquest) => conquest.Difficulty)
             .ToListAsync();
     }
 

@@ -28,6 +28,10 @@ internal static class PeakConquestSeed
     public static readonly PeakConquest PublishedOpenNow;
     public static readonly PeakConquest PublishedOpenNowForTwoClubs;
     public static readonly PeakConquest RetiredWithChallengeSolvedInNovember;
+    public static readonly PeakConquest PublishedCompletedBySailors;
+    public static readonly PeakConquest RetiredCompletedBySailorsAndPhotographers;
+    public static readonly PeakConquest ArchivedCompletedBySailors;
+    public static readonly PeakConquest PublishedMediumForTeamOfTwo;
 
     static PeakConquestSeed()
     {
@@ -121,12 +125,43 @@ internal static class PeakConquestSeed
         RetiredWithChallengeSolvedInNovember.AddChallenge(new SocialChallengeContent("Gudurički vrh", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(45.1300, 21.3900)), createdInNovember.AddMinutes(3));
         RetiredWithChallengeSolvedInNovember.Publish(RetiredWithChallengeSolvedInNovember.LastChangedAt);
         RetiredWithChallengeSolvedInNovember.Retire();
+
+        // The four below need two participants, as many as the sailors' club of module Social has. PeakConquestRegistrationSeed
+        // completes the three easy ones for the sailors.
+        PublishedCompletedBySailors = new("Vrhovi Vlasine", "Objavljeno osvajanje koje je klub završio.", PeakConquestDifficulty.Easy, CreatedAt);
+        PublishedCompletedBySailors.AddChallenge(new SocialChallengeContent("Polazak sa brane", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(42.7400, 22.3300)), CreatedAt.AddMinutes(1));
+        PublishedCompletedBySailors.AddChallenge(new SocialChallengeContent("Predah iznad jezera", new TimeOnly(11, 0), TimeSpan.FromHours(1), 2, 100, 20, "Predahnuli ste.", new Location(42.7300, 22.3500)), CreatedAt.AddMinutes(2));
+        PublishedCompletedBySailors.AddChallenge(new SocialChallengeContent("Veliki Čemernik", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(42.7200, 22.2800)), CreatedAt.AddMinutes(3));
+        PublishedCompletedBySailors.Publish(PublishedCompletedBySailors.LastChangedAt);
+
+        RetiredCompletedBySailorsAndPhotographers = new("Vrhovi Bukulje", "Povučeno osvajanje koje su završila dva kluba.", PeakConquestDifficulty.Easy, CreatedAt);
+        RetiredCompletedBySailorsAndPhotographers.AddChallenge(new SocialChallengeContent("Polazak iz Aranđelovca", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(44.3100, 20.5600)), CreatedAt.AddMinutes(1));
+        RetiredCompletedBySailorsAndPhotographers.AddChallenge(new SocialChallengeContent("Predah kod pećine", new TimeOnly(11, 0), TimeSpan.FromHours(1), 2, 100, 20, "Predahnuli ste.", new Location(44.3000, 20.5400)), CreatedAt.AddMinutes(2));
+        RetiredCompletedBySailorsAndPhotographers.AddChallenge(new SocialChallengeContent("Vrh Bukulje", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(44.2900, 20.5200)), CreatedAt.AddMinutes(3));
+        RetiredCompletedBySailorsAndPhotographers.Publish(RetiredCompletedBySailorsAndPhotographers.LastChangedAt);
+        RetiredCompletedBySailorsAndPhotographers.Retire();
+
+        // Only retired here. An archived conquest cannot be solved any more, so PeakConquestRegistrationSeed archives it after
+        // the sailors have completed it.
+        ArchivedCompletedBySailors = new("Vrhovi Cera", "Arhivirano osvajanje koje je klub ranije završio.", PeakConquestDifficulty.Easy, CreatedAt);
+        ArchivedCompletedBySailors.AddChallenge(new SocialChallengeContent("Polazak iz Tekeriša", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(44.5600, 19.5200)), CreatedAt.AddMinutes(1));
+        ArchivedCompletedBySailors.AddChallenge(new SocialChallengeContent("Predah kod spomenika na Ceru", new TimeOnly(11, 0), TimeSpan.FromHours(1), 2, 100, 20, "Predahnuli ste.", new Location(44.5800, 19.5000)), CreatedAt.AddMinutes(2));
+        ArchivedCompletedBySailors.AddChallenge(new SocialChallengeContent("Vrh Cera", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(44.6000, 19.4800)), CreatedAt.AddMinutes(3));
+        ArchivedCompletedBySailors.Publish(ArchivedCompletedBySailors.LastChangedAt);
+        ArchivedCompletedBySailors.Retire();
+
+        PublishedMediumForTeamOfTwo = new("Vrhovi Besne kobile", "Teže osvajanje za klubove sa bedževima i malom ekipom.", PeakConquestDifficulty.Medium, CreatedAt);
+        PublishedMediumForTeamOfTwo.AddChallenge(new SocialChallengeContent("Polazak iz Vranja", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(42.5500, 21.9000)), CreatedAt.AddMinutes(1));
+        PublishedMediumForTeamOfTwo.AddChallenge(new SocialChallengeContent("Predah na prevoju", new TimeOnly(11, 0), TimeSpan.FromHours(1), 2, 100, 20, "Predahnuli ste.", new Location(42.5400, 22.1000)), CreatedAt.AddMinutes(2));
+        PublishedMediumForTeamOfTwo.AddChallenge(new SocialChallengeContent("Vrh Besne kobile", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(42.5300, 22.2300)), CreatedAt.AddMinutes(3));
+        PublishedMediumForTeamOfTwo.Publish(PublishedMediumForTeamOfTwo.LastChangedAt);
     }
 
     public static PeakConquest[] All =>
     [
         DraftWithoutChallenges, DraftReorderedWithOneMissingLocation, CompleteDraft, DraftWithTwoChallengesWithoutLocation, Published, PublishedMedium, Retired,
         PublishedForTeamOfThree, PublishedWithRegisteredPhotographers, RetiredWithRegisteredPhotographers, ArchivedWithRegisteredPhotographers,
-        PublishedWithWithdrawnPhotographers, PublishedOpenNow, PublishedOpenNowForTwoClubs, RetiredWithChallengeSolvedInNovember
+        PublishedWithWithdrawnPhotographers, PublishedOpenNow, PublishedOpenNowForTwoClubs, RetiredWithChallengeSolvedInNovember,
+        PublishedCompletedBySailors, RetiredCompletedBySailorsAndPhotographers, ArchivedCompletedBySailors, PublishedMediumForTeamOfTwo
     ];
 }

@@ -1,0 +1,21 @@
+// A thin ring for easy, a thick ring for medium and a full circle for hard.
+.image {
+  align-items: center;
+  border: var(--space-1) solid var(--color-accent);
+  border-radius: 50%;
+  color: var(--color-accent);
+  display: flex;
+  font-size: var(--font-size-sm);
+  height: calc(var(--space-6) * 3);
+  justify-content: center;
+  width: calc(var(--space-6) * 3);
+}
+
+.image--medium {
+  border-width: var(--space-3);
+}
+
+.image--hard {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}

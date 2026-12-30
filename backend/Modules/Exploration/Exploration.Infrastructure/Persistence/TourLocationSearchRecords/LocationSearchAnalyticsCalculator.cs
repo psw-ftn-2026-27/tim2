@@ -1,5 +1,6 @@
 using Exploration.Application.TourLocationSearchAnalytics;
 using Exploration.Domain.Locations;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.TourLocationSearchRecords;
 
 namespace Exploration.Infrastructure.Persistence.TourLocationSearchRecords;
@@ -13,8 +14,11 @@ internal static class LocationSearchAnalyticsCalculator
 
     // The rows reach a little beyond the area, so that a zone whose middle is in the area counts all its searches.
     // A search belongs to the area by its center point alone, whatever its own radius (P1).
-    public static LocationSearchAnalyticsDto CalculateForArea(SearchArea area, List<LocationSearchRow> nearby)
+    public static LocationSearchAnalyticsDto CalculateForArea(SearchArea area, List<LocationSearchRow> nearby,
+        List<ZoneTourRow> zoneTours)
     {
+        var coveredZones = zoneTours.Where(CoversItsZone).Select(SourceZoneOf).Distinct().ToList();
+
         var inArea = nearby.Where(search => IsInArea(area, search.Latitude, search.Longitude)).ToList();
 
         return new LocationSearchAnalyticsDto(
@@ -23,19 +27,27 @@ internal static class LocationSearchAnalyticsCalculator
             MostCommonDifficulties(inArea),
             MostCommonTags(inArea),
             MostCommonPriceRanges(inArea),
-            HighlightedZones(area, nearby));
+            Zones(area, nearby, coveredZones));
     }
 
     // The rows may reach a little beyond the zone; the zone itself decides which of them it holds (P2).
-    public static ZoneDetailsDto CalculateForZone(SearchZone zone, List<LocationSearchRow> nearby, SearchPeriod period)
+    // The zone tours are those created from this zone; when several cover it, the earliest publication splits
+    // the searches (P5).
+    public static ZoneDetailsDto CalculateForZone(SearchZone zone, List<LocationSearchRow> nearby, SearchPeriod period,
+        List<ZoneTourRow> zoneTours)
     {
         var inZone = nearby.Where(search => ZoneOf(search) == zone).ToList();
+        var firstCoveringPublishedAt = zoneTours
+            .Where(CoversItsZone)
+            .Select(tour => (DateTime?)tour.PublishedAt)
+            .Min();
 
         return new ZoneDetailsDto(
             inZone.Count,
             MostCommonDifficulties(inZone),
             MostCommonTags(inZone),
-            Weeks(inZone, period));
+            Weeks(inZone, period),
+            Coverage(inZone, firstCoveringPublishedAt));
     }
 
     // Searches with no results count too (P4).
@@ -44,28 +56,34 @@ internal static class LocationSearchAnalyticsCalculator
         return searches.Count == 0 ? null : searches.Average(search => search.ResultCount);
     }
 
+    // The highlighted and the covered zones, each once, whether or not it has searches.
     // Only zones whose middle is in the area are shown, ordered by row and then by column.
-    private static List<SearchZoneDto> HighlightedZones(SearchArea area, List<LocationSearchRow> nearby)
+    private static List<SearchZoneDto> Zones(SearchArea area, List<LocationSearchRow> nearby, List<SearchZone> coveredZones)
     {
-        return nearby
-            .GroupBy(ZoneOf)
-            .Where(zone => IsInArea(area, (zone.Key.SouthLatitude + zone.Key.NorthLatitude) / 2,
-                (zone.Key.WestLongitude + zone.Key.EastLongitude) / 2))
-            .Select(zone => ToZone(zone.Key, zone.ToList()))
-            .Where(IsHighlighted)
+        var searchesByZone = nearby.GroupBy(ZoneOf).ToDictionary(zone => zone.Key, zone => zone.ToList());
+
+        return searchesByZone.Keys
+            .Union(coveredZones)
+            .Where(zone => IsInArea(area, (zone.SouthLatitude + zone.NorthLatitude) / 2,
+                (zone.WestLongitude + zone.EastLongitude) / 2))
+            .Select(zone => ToZone(zone, searchesByZone.GetValueOrDefault(zone, []), coveredZones.Contains(zone)))
+            .Where(zone => zone.IsHighlighted || zone.IsCovered)
             .OrderBy(zone => zone.Row)
             .ThenBy(zone => zone.Column)
             .ToList();
     }
 
     // A zone is highlighted from 10 searches on, when they found fewer than 3 tours on average (P6).
-    private static bool IsHighlighted(SearchZoneDto zone)
+    private static bool IsHighlighted(int searchCount, double averageResultCount)
     {
-        return zone.SearchCount >= HighlightedZoneMinSearchCount && zone.AverageResultCount < HighlightedZoneResultCountLimit;
+        return searchCount >= HighlightedZoneMinSearchCount && averageResultCount < HighlightedZoneResultCountLimit;
     }
 
-    private static SearchZoneDto ToZone(SearchZone zone, List<LocationSearchRow> searches)
+    // A zone without searches, which is shown only when it is covered, has an average of 0.
+    private static SearchZoneDto ToZone(SearchZone zone, List<LocationSearchRow> searches, bool isCovered)
     {
+        var averageResultCount = searches.Count == 0 ? 0 : searches.Average(search => search.ResultCount);
+
         return new SearchZoneDto(
             zone.Row,
             zone.Column,
@@ -74,7 +92,24 @@ internal static class LocationSearchAnalyticsCalculator
             zone.WestLongitude,
             zone.EastLongitude,
             searches.Count,
-            searches.Average(search => search.ResultCount));
+            averageResultCount,
+            IsHighlighted(searches.Count, averageResultCount),
+            isCovered);
+    }
+
+    // The searches before the first publication of a covering tour, and those from it to the end of the period.
+    private static ZoneCoverageDto? Coverage(List<LocationSearchRow> searches, DateTime? firstCoveringPublishedAt)
+    {
+        if (firstCoveringPublishedAt is null)
+        {
+            return null;
+        }
+
+        var publishedAt = firstCoveringPublishedAt.Value;
+        return new ZoneCoverageDto(
+            publishedAt,
+            searches.Count(search => search.SearchedAt < publishedAt),
+            searches.Count(search => search.SearchedAt >= publishedAt));
     }
 
     // Each distinct difficulty counts once per search, and a search without one counts for none (P5).
@@ -138,6 +173,20 @@ internal static class LocationSearchAnalyticsCalculator
     {
         var daysSinceMonday = ((int)day.DayOfWeek + 6) % 7;
         return day.AddDays(-daysSinceMonday);
+    }
+
+    // The rows hold only tours created from a zone and published in the period; such a tour covers its zone when at
+    // least one of its current key points lies in that zone (P1, P3).
+    private static bool CoversItsZone(ZoneTourRow tour)
+    {
+        var sourceZone = SourceZoneOf(tour);
+        return tour.KeyPoints.Any(keyPoint =>
+            new SearchZone(new Location(keyPoint.Latitude, keyPoint.Longitude)) == sourceZone);
+    }
+
+    private static SearchZone SourceZoneOf(ZoneTourRow tour)
+    {
+        return new SearchZone(tour.Row, tour.Column);
     }
 
     private static SearchZone ZoneOf(LocationSearchRow search)

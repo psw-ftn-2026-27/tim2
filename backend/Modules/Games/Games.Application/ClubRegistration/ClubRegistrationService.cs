@@ -35,8 +35,7 @@ public sealed class ClubRegistrationService
         roster.EnsureOwnedBy(userId);
         var conquest = await GetConquestAsync(dto.ConquestId);
         var currentRegistration = await _registrationRepository.GetActiveOrCompletedAsync(dto.ConquestId, dto.ClubId);
-        // Clubs cannot earn badges yet, so every club has none.
-        var badges = new ClubBadges(0, 0);
+        var badges = new ClubBadges(await _registrationRepository.GetCompletedDifficultiesAsync(dto.ClubId));
 
         var registration = _registrar.Register(conquest, roster, badges, currentRegistration, dto.ParticipantIds, DateTime.UtcNow);
         _registrationRepository.Add(registration);
