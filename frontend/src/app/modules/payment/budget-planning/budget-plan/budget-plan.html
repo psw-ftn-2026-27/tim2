@@ -135,8 +135,8 @@
       <section class="stack">
         <h2>Recommended tours you can buy</h2>
         <p class="meta">
-          Tours other explorers bought most that still fit in the
-          <span class="amount">{{ details.plan.remaining }} EC</span> left in this plan, at today's price.
+          Tours that still fit in the <span class="amount">{{ details.plan.remaining }} EC</span> left in this plan,
+          at today's price: first those matching your tour preferences, then those other explorers bought most.
         </p>
 
         @if (error()) {
@@ -155,6 +155,9 @@
             @for (tour of recommendations.tours; track tour.tourId) {
               <article class="card stack recommendation">
                 <h3>{{ tour.name }}</h3>
+                @if (tour.matchesPreferences) {
+                  <p><span class="badge">Matches your preferences</span></p>
+                }
                 <p><span class="amount">{{ tour.price }} EC</span></p>
                 <p class="meta">Bought by {{ tour.purchaseCount }} explorers</p>
                 <p class="meta">
@@ -168,7 +171,7 @@
                 </div>
               </article>
             } @empty {
-              <p class="meta">No recommendations: the plan's period is over, nothing fits in what is left, or you own every popular tour.</p>
+              <p class="meta">No recommendations: the plan's period is over, or nothing you do not own yet fits in what is left.</p>
             }
           </div>
 

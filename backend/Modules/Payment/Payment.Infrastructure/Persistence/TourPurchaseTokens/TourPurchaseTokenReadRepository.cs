@@ -76,16 +76,13 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             .ToListAsync();
     }
 
-    public Task<List<PopularTourDto>> GetMostPurchasedAsync(IReadOnlyList<Guid> excludedTourIds, int count)
+    // Only the tours someone still owns are listed; a tour missing from the result was never bought.
+    public Task<List<PopularTourDto>> GetPurchaseCountsAsync(IReadOnlyList<Guid> tourIds)
     {
         return _dbContext.TourPurchaseTokens
             .Unrefunded()
-            .Where(token => !excludedTourIds.Contains(token.TourId))
+            .Where(token => tourIds.Contains(token.TourId))
             .GroupBy(token => token.TourId)
-            // Ordered before the projection: EF cannot order by a property of a DTO built in a constructor.
-            .OrderByDescending(group => group.Count())
-            .ThenBy(group => group.Key)
-            .Take(count)
             .Select(group => new PopularTourDto(group.Key, group.Count()))
             .ToListAsync();
     }

@@ -15,5 +15,5 @@ public interface ITourPurchaseTokenReadRepository
     Task<List<BudgetPurchaseDto>> GetUnrefundedForBudgetAsync(Guid buyerId);
 
     // The tours with the most purchases that are not refunded, leaving out the given tours.
-    Task<List<PopularTourDto>> GetMostPurchasedAsync(IReadOnlyList<Guid> excludedTourIds, int count);
+    Task<List<PopularTourDto>> GetPurchaseCountsAsync(IReadOnlyList<Guid> tourIds);
 }

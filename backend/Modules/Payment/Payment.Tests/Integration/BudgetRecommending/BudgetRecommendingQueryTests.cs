@@ -9,9 +9,10 @@ using Xunit;
 
 namespace Payment.Tests.Integration.BudgetRecommending;
 
-// The third explorer owns Skadarlija, Kalemegdan and the Fortress and has the Synagogue in the cart.
-// Of the other tours, Bridges was bought three times, Avala (2000 EC) and Lakeside (free) once each;
-// the Mountain and the Gallery were bought only by explorers who refunded them.
+// The third explorer owns Skadarlija, Kalemegdan and the Fortress, has the Synagogue and the Gallery in
+// the cart and prefers tours about lakes, which only Lakeside (free) is. Of the other tours, Bridges was
+// bought three times, Avala (2000 EC) once; the Mountain (3000 EC) was bought only by an explorer who
+// refunded it, so like the free Park walk, which nobody bought, it counts as never bought.
 public class BudgetRecommendingQueryTests : BaseIntegrationTest
 {
     private const string Url = "/api/payment/budget-plans";
@@ -19,18 +20,48 @@ public class BudgetRecommendingQueryTests : BaseIntegrationTest
     public BudgetRecommendingQueryTests(PaymentApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task Most_bought_tours_the_tourist_neither_owns_nor_has_in_the_cart_are_recommended_first_then_the_cheaper()
+    public async Task Tour_matching_the_tourists_preferences_comes_first_then_the_most_bought()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
 
         var recommendations = await client.GetFromJsonAsync<BudgetRecommendationsDto>(RecommendationsUrl(BudgetPlanSeed.ThirdExplorerRoomyPlan.Id), JsonOptions);
 
-        recommendations!.Tours.Select(tour => tour.TourId).Should().Equal(
-            TourSeed.PublishedBridgesWithTwoKeyPoints.Id,
+        recommendations!.Tours.Take(3).Select(tour => tour.TourId).Should().Equal(
             TourSeed.PublishedLakeside.Id,
+            TourSeed.PublishedBridgesWithTwoKeyPoints.Id,
             TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id);
+        recommendations.Tours[0].MatchesPreferences.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Tours_nobody_owns_are_recommended_after_the_bought_ones_cheaper_first()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var recommendations = await client.GetFromJsonAsync<BudgetRecommendationsDto>(RecommendationsUrl(BudgetPlanSeed.ThirdExplorerRoomyPlan.Id), JsonOptions);
+
+        var neverBought = recommendations!.Tours.Skip(3).ToList();
+        neverBought.Select(tour => tour.TourId).Should().Contain(TourSeed.PublishedFreeParkWalk.Id);
+        neverBought.Should().OnlyContain(tour => tour.PurchaseCount == 0 && !tour.MatchesPreferences);
+        neverBought.Select(tour => tour.Price).Should().BeInAscendingOrder();
+    }
+
+    [Fact]
+    public async Task Tours_the_tourist_owns_has_in_the_cart_or_made_are_not_recommended()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var recommendations = await client.GetFromJsonAsync<BudgetRecommendationsDto>(RecommendationsUrl(BudgetPlanSeed.ThirdExplorerRoomyPlan.Id), JsonOptions);
+
+        recommendations!.Tours.Select(tour => tour.TourId).Should().NotIntersectWith([
+            TourSeed.PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade.Id,
+            TourSeed.PublishedKalemegdanWithVisibleKeyPointInBelgrade.Id,
+            TourSeed.PublishedModeratelyPricedFortress.Id,
+            TourSeed.PublishedSynagogueWithSecretOnVisibleKeyPoint.Id,
+            TourSeed.PublishedCheapGallery.Id]);
+    }
+
+    // 180 EC are left in the nearly spent plan.
     [Fact]
     public async Task Tour_that_does_not_fit_in_what_is_left_is_not_recommended()
     {
@@ -38,20 +69,21 @@ public class BudgetRecommendingQueryTests : BaseIntegrationTest
 
         var recommendations = await client.GetFromJsonAsync<BudgetRecommendationsDto>(RecommendationsUrl(BudgetPlanSeed.ThirdExplorerNearlySpentPlan.Id), JsonOptions);
 
-        recommendations!.Tours.Select(tour => tour.TourId).Should().Equal(
-            TourSeed.PublishedBridgesWithTwoKeyPoints.Id,
-            TourSeed.PublishedLakeside.Id);
+        recommendations!.Tours.Select(tour => tour.TourId).Should().NotContain(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id);
+        recommendations.Tours.Should().OnlyContain(tour => tour.Price <= 180);
     }
 
     [Fact]
-    public async Task Combination_holds_recommended_tours_that_fit_in_what_is_left_together()
+    public async Task Combination_starts_with_the_preferred_tour_and_fits_in_what_is_left_together()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var remaining = BudgetPlanSeed.ThirdExplorerRoomyPlan.Amount - BudgetPlanSeed.ThirdExplorerSpentToday;
 
         var recommendations = await client.GetFromJsonAsync<BudgetRecommendationsDto>(RecommendationsUrl(BudgetPlanSeed.ThirdExplorerRoomyPlan.Id), JsonOptions);
 
-        recommendations!.Combination.Select(tour => tour.TourId).Should().Equal(recommendations.Tours.Select(tour => tour.TourId));
-        recommendations.CombinationTotal.Should().Be(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Price);
+        recommendations!.Combination[0].TourId.Should().Be(TourSeed.PublishedLakeside.Id);
+        recommendations.Combination.Select(tour => tour.TourId).Should().BeSubsetOf(recommendations.Tours.Select(tour => tour.TourId));
+        recommendations.CombinationTotal.Should().Be(recommendations.Combination.Sum(tour => tour.Price)).And.BeLessThanOrEqualTo(remaining);
     }
 
     // Nothing is spent in a plan that has not started, so all of its 1000 EC are left: Avala (2000 EC) does not fit.
@@ -62,9 +94,8 @@ public class BudgetRecommendingQueryTests : BaseIntegrationTest
 
         var recommendations = await client.GetFromJsonAsync<BudgetRecommendationsDto>(RecommendationsUrl(BudgetPlanSeed.ThirdExplorerUpcomingPlan.Id), JsonOptions);
 
-        recommendations!.Tours.Select(tour => tour.TourId).Should().Equal(
-            TourSeed.PublishedBridgesWithTwoKeyPoints.Id,
-            TourSeed.PublishedLakeside.Id);
+        recommendations!.Tours.Select(tour => tour.TourId).Should().Contain(TourSeed.PublishedFreeParkWalk.Id)
+            .And.NotContain(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id);
     }
 
     [Fact]
