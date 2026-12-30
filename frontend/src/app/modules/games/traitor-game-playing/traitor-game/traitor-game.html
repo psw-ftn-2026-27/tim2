@@ -46,7 +46,7 @@
             </p>
             <p>Solve your tasks like everyone else, so you look like part of the team. Your answers do not count for it.</p>
             @if (canLeave()) {
-              <p>If you leave this page for more than 2 minutes before you vote, the game is cancelled.</p>
+              <p>If you leave this page for more than {{ current.traitorAbsenceLimitInMinutes }} minutes before you vote, the game is cancelled.</p>
             }
           } @else {
             <p>You are on the <strong>team</strong>.</p>

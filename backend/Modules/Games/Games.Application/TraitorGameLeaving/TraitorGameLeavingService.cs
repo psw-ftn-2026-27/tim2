@@ -25,6 +25,7 @@ public sealed class TraitorGameLeavingService
         var now = DateTime.UtcNow;
 
         // The leaving may be what the others were waiting for, so the start and the end of the voting are checked after it.
+        game.EnsureIsPlaying(playerId);
         if (!game.CancelIfTraitorGone(now))
         {
             game.StartVotingIfDue(now);

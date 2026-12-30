@@ -23,6 +23,7 @@ public sealed class TraitorGameVotingService
         var game = await GetGameAsync(gameId);
         var now = DateTime.UtcNow;
 
+        game.EnsureIsPlaying(playerId);
         if (!game.CancelIfTraitorGone(now))
         {
             game.StartVotingIfDue(now);
@@ -37,9 +38,9 @@ public sealed class TraitorGameVotingService
         var game = await GetGameAsync(gameId);
         var now = DateTime.UtcNow;
 
+        game.EnsureIsPlaying(playerId);
         if (!game.CancelIfTraitorGone(now))
         {
-            game.EnsureIsPlaying(playerId);
             game.RecordPresence(playerId, now);
             game.StartVotingIfDue(now);
             game.FinishVotingIfDue(now);

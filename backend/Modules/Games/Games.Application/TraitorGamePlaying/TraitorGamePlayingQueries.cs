@@ -65,6 +65,7 @@ public sealed class TraitorGamePlayingQueries
             Players = AcceptedPlayers(game, await GetNamesAsync(game)),
             TasksEndAt = game.TasksEndAt,
             IsInTaskPhase = game.IsInTaskPhase(now),
+            TraitorAbsenceLimitInMinutes = (int)game.Settings.TraitorAbsenceLimit.TotalMinutes,
             Voting = VotingFor(game, playerId),
             StartedLocks = await GetStartedLocksAsync(game, now)
         };

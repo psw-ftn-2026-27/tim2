@@ -38,6 +38,7 @@ public sealed class TraitorGameOfferingQueries
             asking.Response,
             offer.OfferEndsAt,
             (int)offer.GameDuration.TotalMinutes,
+            (int)offer.TraitorAbsenceLimit.TotalMinutes,
             acceptedPlayers,
             Math.Max(0, TraitorGame.MinimumPlayers - acceptedPlayers.Count),
             offer.FailureReason,

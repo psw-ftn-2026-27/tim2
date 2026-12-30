@@ -20,6 +20,7 @@ public sealed record TraitorGameDto
     public List<TraitorPlayerDto> Players { get; init; } = [];
     public DateTime? TasksEndAt { get; init; }
     public bool IsInTaskPhase { get; init; }
+    public int? TraitorAbsenceLimitInMinutes { get; init; }
     public TraitorVotingDto? Voting { get; init; }
     public List<TraitorStartedLockDto> StartedLocks { get; init; } = [];
 }

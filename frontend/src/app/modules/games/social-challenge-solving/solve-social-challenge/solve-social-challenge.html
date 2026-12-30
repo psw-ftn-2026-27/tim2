@@ -101,6 +101,7 @@
                     }
                     @case ('InProgress') {
                       <p>The game has started.</p>
+                      <p>Open the game within {{ traitor.traitorAbsenceLimitInMinutes }} minutes, or it may be cancelled.</p>
                       <p><a class="button button--primary" [routerLink]="['/games/play/traitor', traitor.gameId]">Open game</a></p>
                     }
                     @case ('Voting') {

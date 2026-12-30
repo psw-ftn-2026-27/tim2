@@ -151,6 +151,20 @@ public class TraitorGameVotingCommandTests : BaseIntegrationTest
         stored.CancelledAt.Should().Be(lastSeenAt + stored.Settings.TraitorAbsenceLimit);
     }
 
+    // ThirdExplorer is not in the game, so their check must not be the one that cancels it.
+    [Fact]
+    public async Task Check_of_a_player_outside_the_game_is_rejected_and_does_not_cancel_a_game_whose_traitor_is_gone()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var response = await client.PostAsync($"/api/games/traitor-games/{TraitorGoneGameId}/voting-checks", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.TraitorGames.Single(game => game.Id == TraitorGoneGameId);
+        stored.Status.Should().Be(TraitorGameStatus.Voting);
+    }
+
     [Fact]
     public async Task Check_of_the_traitor_in_time_writes_their_presence()
     {

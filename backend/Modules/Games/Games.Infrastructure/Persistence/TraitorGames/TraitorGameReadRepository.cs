@@ -37,7 +37,7 @@ internal sealed class TraitorGameReadRepository : ITraitorGameReadRepository
             return null;
         }
 
-        return new TraitorOfferStateDto(offer.Id, offer.Status, offer.OfferEndsAt, offer.Settings.GameDuration(), offer.FailureReason, offer.Players);
+        return new TraitorOfferStateDto(offer.Id, offer.Status, offer.OfferEndsAt, offer.Settings.GameDuration(), offer.Settings.TraitorAbsenceLimit, offer.FailureReason, offer.Players);
     }
 
     // A quiz retired after the start stays a task, so the quizzes are read by ID whatever their state.

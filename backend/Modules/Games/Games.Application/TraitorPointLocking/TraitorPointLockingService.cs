@@ -38,6 +38,7 @@ public sealed class TraitorPointLockingService
         var game = await GetGameAsync(gameId);
         var now = DateTime.UtcNow;
 
+        game.EnsureIsPlaying(playerId);
         if (!game.CancelIfTraitorGone(now))
         {
             await EnsureHasPositionAsync(playerId);

@@ -1,5 +1,6 @@
 using System.Net;
 using FluentAssertions;
+using Games.Domain.TraitorGames;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,22 @@ public class TraitorPointLockingCommandTests : BaseIntegrationTest
         var pointLock = stored.PointLocks.Single(pointLock => pointLock.QuizId == QuizSeed.RetiredSynagogueGarden.Id);
         pointLock.PlayersInRangeIds.Should().Contain(WellKnownUsers.FourthExplorer);
         stored.LastPointLockedAt.Should().Be(pointLock.ActivatedAt);
+    }
+
+    // SeventhExplorer is the traitor of that game.
+    [Fact]
+    public async Task Lock_after_the_traitor_is_gone_cancels_the_game_and_is_not_written()
+    {
+        var gameId = TraitorGameSeed.SynagogueEveningGameInVotingWithTraitorGoneForFiveMinutes.Id;
+        var client = Factory.CreateClientFor(WellKnownUsers.SeventhExplorer, "explorer");
+
+        var response = await client.PostAsync($"/api/games/traitor-games/{gameId}/points/{QuizSeed.PublishedSynagogue.Id}/locks", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.TraitorGames.Single(game => game.Id == gameId);
+        stored.Status.Should().Be(TraitorGameStatus.Cancelled);
+        stored.PointLocks.Should().BeEmpty();
     }
 
     // SixthExplorer has no saved position.
