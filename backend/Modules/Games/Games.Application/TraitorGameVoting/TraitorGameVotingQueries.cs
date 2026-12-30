@@ -8,10 +8,12 @@ namespace Games.Application.TraitorGameVoting;
 public sealed class TraitorGameVotingQueries
 {
     private readonly ITraitorGameRepository _gameRepository;
+    private readonly ITraitorGameReadRepository _gameReadRepository;
 
-    public TraitorGameVotingQueries(ITraitorGameRepository gameRepository)
+    public TraitorGameVotingQueries(ITraitorGameRepository gameRepository, ITraitorGameReadRepository gameReadRepository)
     {
         _gameRepository = gameRepository;
+        _gameReadRepository = gameReadRepository;
     }
 
     // A game that does not exist and a game the player is not in get the same answer.
@@ -38,6 +40,20 @@ public sealed class TraitorGameVotingQueries
             outcome.IsTraitorFound(),
             outcome.SolvedTeamTaskCount(),
             outcome.TeamTaskCount(),
-            votes);
+            votes,
+            await GetRevealedLocksAsync(game));
+    }
+
+    private async Task<List<TraitorRevealedLockDto>> GetRevealedLocksAsync(TraitorGame game)
+    {
+        var startedLocks = game.Locks().StartedLocks(DateTime.UtcNow);
+        var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(startedLocks.Select(pointLock => pointLock.QuizId).ToList());
+        return startedLocks
+            .OrderBy(pointLock => pointLock.StartsAt)
+            .Select(pointLock => new TraitorRevealedLockDto(
+                quizzes.FirstOrDefault(quiz => quiz.QuizId == pointLock.QuizId)?.Name,
+                pointLock.StartsAt,
+                pointLock.PlayersInRangeIds))
+            .ToList();
     }
 }

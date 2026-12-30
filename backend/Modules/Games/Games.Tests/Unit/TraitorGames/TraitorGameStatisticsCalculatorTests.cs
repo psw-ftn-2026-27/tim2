@@ -71,6 +71,48 @@ public class TraitorGameStatisticsCalculatorTests
         ];
     }
 
+    private static void FinishAtThePlannedEnds(TraitorGame game)
+    {
+        game.StartVotingIfDue(game.TasksEndAt!.Value);
+        game.FinishVotingIfDue(game.VotingEndsAt()!.Value);
+    }
+
+    // Every lock starts in the task phase; onlyTraitorInRange[i] tells whether the traitor was alone at the i-th one.
+    private static TraitorGame CreateFinishedGameWithStartedLocks(params bool[] onlyTraitorInRange)
+    {
+        var players = CreatePlayers(4);
+        var game = CreateGameInProgress(players);
+        var points = game.Players.SelectMany(player => player.Tasks).Select(task => task.QuizId).Distinct().ToList();
+        for (var index = 0; index < onlyTraitorInRange.Length; index++)
+        {
+            List<Guid> playersInRange = onlyTraitorInRange[index] ? [players[Traitor]] : [players[Traitor], players[1]];
+            game.LockPoint(players[Traitor], points[index], playersInRange, Now.AddMinutes(1 + index));
+        }
+        FinishAtThePlannedEnds(game);
+        return game;
+    }
+
+    // The first lock, with the traitor alone, lasts from the second to the fourth minute. Everyone answers in the
+    // fifth minute, so the second lock, with another player in range, would start only after the task phase.
+    private static TraitorGame CreateFinishedGameEndedEarlyWithALockThatNeverStarted()
+    {
+        var players = CreatePlayers(4);
+        var game = CreateGameInProgress(players);
+        var points = game.Players.SelectMany(player => player.Tasks).Select(task => task.QuizId).Distinct().ToList();
+        game.LockPoint(players[Traitor], points[0], [players[Traitor]], Now.AddMinutes(1));
+        game.LockPoint(players[Traitor], points[1], [players[Traitor], players[1]], Now.AddSeconds(270));
+        foreach (var player in game.Players)
+        {
+            foreach (var task in player.Tasks)
+            {
+                game.AnswerTask(player.PlayerId, task.QuizId, new TraitorTaskAnswer(0, true), Now.AddMinutes(5));
+            }
+        }
+        game.StartVotingIfDue(Now.AddMinutes(5));
+        game.FinishVotingIfDue(game.VotingEndsAt()!.Value);
+        return game;
+    }
+
     private static List<TraitorGame> UnfinishedGames()
     {
         var offered = new TraitorGame(Guid.NewGuid(), Guid.NewGuid(), CreatePlayers(4), TraitorGameSettings.Default, Now);
@@ -96,6 +138,7 @@ public class TraitorGameStatisticsCalculatorTests
         statistics.AverageSolvedTeamTaskRate.Should().BeApproximately(0.4875, Precision);
         statistics.AverageTraitorVoteRate.Should().BeApproximately(0.55, Precision);
         statistics.AveragePlayerCount.Should().BeApproximately(5, Precision);
+        statistics.TraitorAloneInRangeLockRate.Should().BeNull();
     }
 
     [Fact]
@@ -119,13 +162,13 @@ public class TraitorGameStatisticsCalculatorTests
     }
 
     [Fact]
-    public void Without_finished_games_all_five_values_are_empty_instead_of_zero()
+    public void Without_finished_games_all_six_values_are_empty_instead_of_zero()
     {
         var games = UnfinishedGames();
 
         var statistics = _calculator.Calculate(games);
 
-        statistics.Should().Be(new TraitorGameStatistics(null, null, null, null, null));
+        statistics.Should().Be(new TraitorGameStatistics(null, null, null, null, null, null));
     }
 
     // The team solved 3/6 and 4/8 tasks, so the traitor wins both games without being found.
@@ -145,5 +188,26 @@ public class TraitorGameStatisticsCalculatorTests
         statistics.AverageSolvedTeamTaskRate.Should().BeApproximately(0.5, Precision);
         statistics.AverageTraitorVoteRate.Should().BeNull();
         statistics.AveragePlayerCount.Should().BeApproximately(4.5, Precision);
+    }
+
+    // An average per game would give 3/4.
+    [Fact]
+    public void Rate_of_locks_with_only_the_traitor_in_range_is_over_the_locks_of_all_games_together()
+    {
+        List<TraitorGame> games = [CreateFinishedGameWithStartedLocks(true, false), CreateFinishedGameWithStartedLocks(true)];
+
+        var statistics = _calculator.Calculate(games);
+
+        statistics.TraitorAloneInRangeLockRate.Should().BeApproximately(2.0 / 3, Precision);
+    }
+
+    [Fact]
+    public void Lock_that_never_started_is_left_out_of_the_rate_of_locks_with_only_the_traitor_in_range()
+    {
+        List<TraitorGame> games = [CreateFinishedGameEndedEarlyWithALockThatNeverStarted()];
+
+        var statistics = _calculator.Calculate(games);
+
+        statistics.TraitorAloneInRangeLockRate.Should().BeApproximately(1, Precision);
     }
 }

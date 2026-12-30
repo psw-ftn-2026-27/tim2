@@ -10,12 +10,16 @@ import { serverMessage } from '../../../../shared/util/server-message';
 import {
   QuizLocationDto,
   TraitorGameDto,
+  TraitorLockOptionsDto,
+  TraitorLockPointDto,
   TraitorPlayerDto,
   TraitorRevealDto,
   TraitorTaskQuestionDto,
 } from '../../api/games-api-types';
 import { TraitorGamePlaying } from '../traitor-game-playing';
+import { TraitorLockedPoints } from '../traitor-locked-points/traitor-locked-points';
 import { TraitorReveal } from '../traitor-reveal/traitor-reveal';
+import { TraitorSabotage } from '../traitor-sabotage/traitor-sabotage';
 import { TraitorTaskCard } from '../traitor-task-card/traitor-task-card';
 import { TraitorVoting } from '../traitor-voting/traitor-voting';
 
@@ -30,7 +34,16 @@ function isConflict(failure: unknown): boolean {
 }
 
 @Component({
-  imports: [LoginRequired, MapView, RouterLink, TraitorReveal, TraitorTaskCard, TraitorVoting],
+  imports: [
+    LoginRequired,
+    MapView,
+    RouterLink,
+    TraitorLockedPoints,
+    TraitorReveal,
+    TraitorSabotage,
+    TraitorTaskCard,
+    TraitorVoting,
+  ],
   selector: 'app-traitor-game',
   styleUrl: './traitor-game.scss',
   templateUrl: './traitor-game.html',
@@ -47,23 +60,19 @@ export class TraitorGame {
   // It also works out from the saved position how far each task is, so the page reloads the game after saving it.
   protected readonly game = httpResource<TraitorGameDto>(() => `/api/games/traitor-games/${this.id()}`);
 
-  // The game is reloaded every 10 s, and the map fits its view again whenever it gets new pins. The locations are kept
-  // as text, so while they stay the same the pins are not made again and the player's zoom stays.
-  private readonly taskLocations = computed(() =>
-    JSON.stringify(this.game.hasValue() ? this.game.value().tasks.map((task) => task.location) : []),
+  // The server refuses the points to lock to anyone but the traitor and outside the task phase, so only then do they
+  // have an address. A boolean, so a reloaded game does not ask for them again by itself; the page reloads them.
+  private readonly canSabotage = computed(
+    () => this.game.hasValue() && this.game.value().isTraitor && this.game.value().isInTaskPhase,
   );
-  // A task whose quiz no longer exists has no location, so it gets no pin.
-  protected readonly taskPins = computed<MapLocation[]>(() => {
-    const locations: (QuizLocationDto | null)[] = JSON.parse(this.taskLocations());
-    const pins: MapLocation[] = [];
-    locations.forEach((location, index) => {
-      if (location !== null) {
-        const label = `${index + 1}`;
-        pins.push({ latitude: location.latitude, longitude: location.longitude, name: `Task ${label}`, label });
-      }
-    });
-    return pins;
-  });
+  protected readonly lockOptions = httpResource<TraitorLockOptionsDto>(() =>
+    this.canSabotage() ? `/api/games/traitor-games/${this.id()}/lock-options` : undefined,
+  );
+
+  // The game is reloaded every 10 s, and the map fits its view again whenever it gets new pins. The pins are kept
+  // as text, so while they stay the same they are not made again and the player's zoom stays.
+  private readonly pinsText = computed(() => JSON.stringify(this.makePins()));
+  protected readonly taskPins = computed<MapLocation[]>(() => JSON.parse(this.pinsText()));
 
   protected readonly finishedTasks = computed(
     () => this.game.hasValue() && this.game.value().tasks.every((task) => task.isCorrect !== null),
@@ -100,6 +109,11 @@ export class TraitorGame {
     const players = this.game.hasValue() ? this.game.value().players : [];
     return players.filter((player) => player.playerId !== this.auth.user()?.id);
   });
+
+  // Kept apart from the points, so a check that reloads them leaves an open confirmation as it is.
+  protected readonly chosenPoint = signal<TraitorLockPointDto | null>(null);
+  protected readonly locking = signal(false);
+  protected readonly lockError = signal<string | null>(null);
 
   // Kept apart from the game, so a check that reloads the game leaves an open confirmation as it is.
   protected readonly chosenPlayer = signal<TraitorPlayerDto | null>(null);
@@ -168,11 +182,13 @@ export class TraitorGame {
     }
   }
 
-  // Called only after the server has answered, so the connection is back.
+  // Called only after the server has answered, so the connection is back. The points to lock are reloaded too, so
+  // their distances and reasons do not go stale; without the traitor's task phase they have no address and stay empty.
   private reloadGame(): void {
     this.connectionLost.set(false);
     this.votingTimeIsUp.set(false);
     this.game.reload();
+    this.lockOptions.reload();
   }
 
   private keepGameWithoutConnection(): void {
@@ -194,6 +210,7 @@ export class TraitorGame {
       await this.positions.save({ latitude: location.latitude, longitude: location.longitude });
       this.position.reload();
       this.game.reload();
+      this.lockOptions.reload();
       this.saved.set(true);
     } catch {
       this.failed.set(true);
@@ -271,6 +288,75 @@ export class TraitorGame {
       }
       this.reloadGame();
     }
+  }
+
+  protected choosePoint(point: TraitorLockPointDto): void {
+    this.lockError.set(null);
+    this.chosenPoint.set(point);
+  }
+
+  // A lock cannot be undone, so it is sent only after Confirm. A rejected lock, a conflict with another player included,
+  // shows the server's message in the Sabotage section and reloads the game and the points; nothing was stored. Without
+  // a connection the choice stays, so the traitor only confirms it again.
+  protected async lockPoint(point: TraitorLockPointDto): Promise<void> {
+    if (this.locking()) {
+      return;
+    }
+    this.locking.set(true);
+    this.lockError.set(null);
+    try {
+      await this.playing.lockPoint(this.id(), point.quizId);
+      this.chosenPoint.set(null);
+      this.reloadGame();
+    } catch (failure) {
+      if (isConnectionFailure(failure)) {
+        this.keepGameWithoutConnection();
+        return;
+      }
+      this.lockError.set(serverMessage(failure, 'Could not lock the point.'));
+      this.chosenPoint.set(null);
+      this.reloadGame();
+    } finally {
+      this.locking.set(false);
+    }
+  }
+
+  // The end of the lock that lasts on the task's point now, from the started locks the server sends to everyone.
+  protected lockedUntil(quizId: string): string | null {
+    const locks = this.game.hasValue() ? this.game.value().startedLocks : [];
+    return locks.find((lock) => lock.quizId === quizId && lock.isActive)?.endsAt ?? null;
+  }
+
+  // One pin per point. The player's own tasks carry their number. The other points are marked P: for the traitor all the
+  // points of the game, without whose tasks they are, and for everyone those whose lock has started. While a lock lasts,
+  // its point gets an L, after the number on the player's own task. A point whose quiz no longer exists gets no pin.
+  private makePins(): MapLocation[] {
+    if (!this.game.hasValue()) {
+      return [];
+    }
+    const game = this.game.value();
+    const pins: MapLocation[] = [];
+    const add = (quizId: string, location: QuizLocationDto | null, taskNumber: number | null): void => {
+      if (location === null || pins.some((pin) => pin.id === quizId)) {
+        return;
+      }
+      const locked = game.startedLocks.some((lock) => lock.quizId === quizId && lock.isActive);
+      const label = taskNumber === null ? (locked ? 'L' : 'P') : `${taskNumber}${locked ? 'L' : ''}`;
+      const name = taskNumber === null ? 'Point' : `Task ${taskNumber}`;
+      pins.push({
+        id: quizId,
+        latitude: location.latitude,
+        longitude: location.longitude,
+        label,
+        name: locked ? `${name}, locked` : name,
+      });
+    };
+    game.tasks.forEach((task, index) => add(task.quizId, task.location, index + 1));
+    if (this.lockOptions.hasValue()) {
+      this.lockOptions.value().points.forEach((point) => add(point.quizId, point.location, null));
+    }
+    game.startedLocks.forEach((lock) => add(lock.quizId, lock.location, null));
+    return pins;
   }
 
   protected questionFor(quizId: string): TraitorTaskQuestionDto | null {

@@ -28,6 +28,9 @@ internal static class TraitorGameConfiguration
 
         builder.Navigation(game => game.Players).AutoInclude();
 
+        // In their own table, so a lock does not change the game's row; LastPointLockedAt does that instead.
+        builder.OwnsMany(game => game.PointLocks, pointLocks => pointLocks.ToTable("TraitorPointLocks"));
+
         // PostgreSQL's xmin changes with every update of the row. As a concurrency token it makes the second of two
         // requests that both answer, vote, start or close the game fail when it saves.
         builder.Property<uint>("xmin").IsRowVersion();
