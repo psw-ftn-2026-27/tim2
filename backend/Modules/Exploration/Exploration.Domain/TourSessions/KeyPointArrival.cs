@@ -29,7 +29,7 @@ public sealed class KeyPointArrival
         var nextKeyPoint = remainingKeyPoints[0];
         if (nextKeyPoint.Location.DistanceInMetersTo(position) <= ArrivalRangeInMeters)
         {
-            session.CompleteKeyPoint(nextKeyPoint.Id, remainingKeyPoints.Count == 1);
+            session.CompleteKeyPoint(nextKeyPoint.Id, remainingKeyPoints.Count == 1, now);
         }
     }
 

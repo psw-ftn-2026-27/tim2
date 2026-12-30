@@ -72,7 +72,7 @@ public class TourSessionTests
         var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
         session.RecordActivity(FirstPosition, DateTime.UtcNow);
         session.RecordActivity(SecondPosition, DateTime.UtcNow);
-        session.CompleteKeyPoint(keyPointId, false);
+        session.CompleteKeyPoint(keyPointId, false, DateTime.UtcNow);
         session.Abandon(DateTime.UtcNow);
         var traveledBefore = session.TraveledMeters;
 
@@ -111,7 +111,7 @@ public class TourSessionTests
     public void Completed_session_cannot_be_resumed()
     {
         var session = new TourSession(WellKnownUsers.Explorer, Guid.NewGuid(), FirstPosition);
-        session.CompleteKeyPoint(Guid.NewGuid(), true);
+        session.CompleteKeyPoint(Guid.NewGuid(), true, DateTime.UtcNow);
 
         var resuming = () => session.Resume(ResumePosition, DateTime.UtcNow);
 
@@ -164,7 +164,7 @@ public class TourSessionTests
         session.Resume(ResumePosition, resumedAt);
         session.RecordActivity(SecondPosition, resumedAt.AddMinutes(3));
 
-        session.CompleteKeyPoint(keyPointId, false);
+        session.CompleteKeyPoint(keyPointId, false, resumedAt.AddMinutes(3));
 
         session.CompletedKeyPoints.Should().ContainSingle()
             .Which.ActiveDurationAtCompletion.Should().Be(TimeSpan.FromMinutes(2 + 2 + 3));

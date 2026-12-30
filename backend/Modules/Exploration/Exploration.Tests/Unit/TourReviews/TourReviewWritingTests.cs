@@ -33,7 +33,7 @@ public class TourReviewWritingTests
         session.RecordActivity(Position, DateTime.UtcNow);
         foreach (var keyPoint in tour.KeyPoints.Take(completedKeyPointCount))
         {
-            session.CompleteKeyPoint(keyPoint.Id, false);
+            session.CompleteKeyPoint(keyPoint.Id, false, DateTime.UtcNow);
         }
         return session;
     }

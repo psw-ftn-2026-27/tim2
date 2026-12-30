@@ -96,11 +96,11 @@ public sealed class TourSession : AggregateRoot
 
     // Reaching a key point adds nothing to the duration, because the check in the same request already added
     // the gap. The key point keeps the duration so far, so the time between key points leaves out the pauses.
-    public void CompleteKeyPoint(Guid keyPointId, bool isLast)
+    // The current time is a parameter, so a check uses one time for the activity and for the key point.
+    public void CompleteKeyPoint(Guid keyPointId, bool isLast, DateTime now)
     {
         EnsureActive("A key point can be reached only on an active tour.");
 
-        var now = DateTime.UtcNow;
         _completedKeyPoints.Add(new KeyPointCompletion(keyPointId, now, AccumulatedActiveDuration));
 
         if (isLast)

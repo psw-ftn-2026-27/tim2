@@ -73,7 +73,7 @@ public class KeyPointArrivalTests
     {
         var tour = CreateTourWithTwoKeyPoints();
         var session = CreateActiveSession(tour);
-        session.CompleteKeyPoint(tour.KeyPoints[0].Id, false);
+        session.CompleteKeyPoint(tour.KeyPoints[0].Id, false, DateTime.UtcNow);
 
         _keyPointArrival.Check(session, tour, SecondKeyPointLocation, DateTime.UtcNow);
 
