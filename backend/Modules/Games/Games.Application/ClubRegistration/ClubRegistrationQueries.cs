@@ -8,7 +8,7 @@ using Social.Contracts;
 
 namespace Games.Application.ClubRegistration;
 
-// The conquest is loaded for the missing badges, which its own rules give.
+// The conquest is loaded for its difficulty, for which ClubBadges gives the missing badges.
 public sealed class ClubRegistrationQueries
 {
     private const string UnknownPlayer = "Unknown player";
@@ -31,10 +31,15 @@ public sealed class ClubRegistrationQueries
         _identityApi = identityApi;
     }
 
+    // Sorted here, because Social does not promise any order.
     public async Task<List<OwnedClubDto>> GetOwnedClubsAsync(Guid userId)
     {
         var clubs = await _socialApi.GetClubsByOwnerAsync(userId);
-        return clubs.Select(club => new OwnedClubDto(club.ClubId, club.Name)).ToList();
+        return clubs
+            .OrderBy(club => club.Name)
+            .ThenBy(club => club.ClubId)
+            .Select(club => new OwnedClubDto(club.ClubId, club.Name))
+            .ToList();
     }
 
     public async Task<ClubForRegistrationDto> GetClubForRegistrationAsync(Guid conquestId, Guid clubId, Guid userId)
@@ -49,8 +54,8 @@ public sealed class ClubRegistrationQueries
 
         var registration = await _registrationRepository.GetActiveOrCompletedAsync(conquestId, clubId);
         var hasCompletedConquest = registration?.Status == PeakConquestRegistrationStatus.Completed;
-        // Clubs cannot earn badges yet, so every club has none.
-        var missingBadges = conquest.MissingBadges(new ClubBadges(0, 0));
+        var badges = new ClubBadges(await _registrationRepository.GetCompletedDifficultiesAsync(clubId));
+        var missingBadges = badges.MissingFor(conquest.Difficulty);
         var emails = await GetEmailsAsync(club.MemberIds);
         return new ClubForRegistrationDto(
             club.MemberIds

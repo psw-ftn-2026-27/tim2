@@ -25,6 +25,7 @@ internal static class TourConfiguration
         });
 
         builder.OwnsOne(tour => tour.RecommendedGroupSize);
+        builder.OwnsOne(tour => tour.SourceZone);
 
         builder.HasMany(tour => tour.KeyPoints)
             .WithOne()

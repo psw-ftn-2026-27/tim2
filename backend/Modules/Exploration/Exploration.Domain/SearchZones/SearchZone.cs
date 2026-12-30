@@ -1,7 +1,7 @@
 using Exploration.Domain.Locations;
 using Shared.Domain.Exceptions;
 
-namespace Exploration.Domain.TourLocationSearchRecords;
+namespace Exploration.Domain.SearchZones;
 
 // One zone of a fixed grid that starts at (0°, 0°), so the same point always falls into the same zone,
 // whatever area it is looked at from. A row is 0.009° of latitude high, about 1 km. The width of a zone

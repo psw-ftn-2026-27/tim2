@@ -22,6 +22,16 @@
           <p>Completed: {{ formatDate(current.completedAt) }}</p>
         }
 
+        @if (current.badge; as badge) {
+          <section class="card stack">
+            <h2>Club badge</h2>
+            <app-club-badge-image [difficulty]="badge.difficulty" />
+            <p>Peak conquest: {{ badge.conquestName }}</p>
+            <p>Difficulty: {{ badge.difficulty }}</p>
+            <p class="meta">Awarded {{ formatDate(badge.awardedAt) }}</p>
+          </section>
+        }
+
         <section class="card stack">
           <h2>Participants ({{ current.participants.length }})</h2>
 

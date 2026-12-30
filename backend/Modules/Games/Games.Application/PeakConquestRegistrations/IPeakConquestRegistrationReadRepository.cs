@@ -14,4 +14,7 @@ public interface IPeakConquestRegistrationReadRepository
 
     // The challenges of the conquest whose XP the user already got, in any registration of any club.
     Task<List<Guid>> GetAwardedChallengeIdsAsync(Guid userId, Guid conquestId);
+
+    // The badges of the club, the newest first. A retired or archived conquest counts too.
+    Task<List<ClubBadgeDto>> GetClubBadgesAsync(Guid clubId);
 }

@@ -134,6 +134,8 @@
           <app-map
             [locations]="pathLocations()"
             [showPath]="true"
+            [zones]="sourceZone()"
+            [zonesClickable]="false"
             (pathLength)="saveLength($event)"
           />
         }
@@ -196,6 +198,8 @@
               <app-map
                 [pickLocation]="true"
                 [selectedLocation]="selectedLocation()"
+                [zones]="sourceZone()"
+                [zonesClickable]="false"
                 (locationPicked)="pickLocation($event)"
               />
               @if (selectedLocation(); as location) {

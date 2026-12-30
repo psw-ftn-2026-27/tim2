@@ -72,18 +72,31 @@ public sealed class RegistrationViewingQueries
             throw new NotFoundException($"Registration {registrationId} does not exist.");
         }
         var club = await GetClubAsync(stored.ClubId);
-        var roster = ToRoster(club);
         // A conquest with a registration cannot be deleted, so both of them exist.
         var registration = (await _registrationRepository.GetByIdAsync(registrationId))!;
-        registration.EnsureVisibleTo(roster, userId);
+        registration.EnsureVisibleTo(ToRoster(club), userId);
 
         var conquest = (await _conquestRepository.GetByIdAsync(stored.ConquestId))!;
-        var minimumTeamSize = conquest.MinimumTeamSize();
-        var isActive = registration.IsActive(stored.ConquestStatus);
-        var currentParticipants = registration.CurrentParticipants(roster);
         var emails = await GetEmailsAsync(registration.ParticipantIds);
         var challenges = await _conquestReadRepository.GetChallengesAsync(stored.ConquestId);
         var awardedChallengeIds = await _registrationReadRepository.GetAwardedChallengeIdsAsync(userId, stored.ConquestId);
+        return ToDto(stored, club, registration, conquest, emails, challenges, awardedChallengeIds, userId);
+    }
+
+    private static RegistrationDto ToDto(
+        StoredRegistrationDto stored,
+        ClubSummary club,
+        PeakConquestRegistration registration,
+        PeakConquest conquest,
+        Dictionary<Guid, string> emails,
+        List<PlayerPeakChallengeDto> challenges,
+        List<Guid> awardedChallengeIds,
+        Guid userId)
+    {
+        var roster = ToRoster(club);
+        var minimumTeamSize = conquest.MinimumTeamSize();
+        var isActive = registration.IsActive(stored.ConquestStatus);
+        var currentParticipants = registration.CurrentParticipants(roster);
         return new RegistrationDto(
             stored.Id,
             stored.ConquestId,
@@ -98,9 +111,15 @@ public sealed class RegistrationViewingQueries
             registration.ParticipantIds.Contains(userId),
             registration.SolvedChallengeCount(),
             registration.CompletedAt,
+            ToBadgeDto(stored, registration.CompletedAt),
             isActive ? ToAttemptDto(registration, roster, DateTime.UtcNow) : null,
             ToParticipantDtos(registration, currentParticipants, emails),
             ToChallengeDtos(challenges, conquest, registration, isActive, awardedChallengeIds, userId));
+    }
+
+    private static ClubBadgeDto? ToBadgeDto(StoredRegistrationDto stored, DateTime? completedAt)
+    {
+        return completedAt is null ? null : new ClubBadgeDto(stored.ConquestName, stored.ConquestDifficulty, completedAt.Value);
     }
 
     private static List<RegistrationParticipantDto> ToParticipantDtos(

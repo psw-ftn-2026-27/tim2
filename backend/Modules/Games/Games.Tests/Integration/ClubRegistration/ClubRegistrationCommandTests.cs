@@ -53,6 +53,27 @@ public class ClubRegistrationCommandTests : BaseIntegrationTest
         stored.Status.Should().Be(PeakConquestRegistrationStatus.Active);
     }
 
+    // The sailors have three easy badges: one for a published conquest, one for a retired and one for an archived conquest.
+    [Fact]
+    public async Task Club_with_enough_easy_badges_registers_for_a_medium_conquest_and_the_registration_is_stored_as_active()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var request = new RegisterClubDto(
+            PeakConquestSeed.PublishedMediumForTeamOfTwo.Id,
+            SocialReseed.SailorsClubId,
+            [WellKnownUsers.ThirdExplorer, WellKnownUsers.SecondExplorer]);
+
+        var response = await client.PostAsJsonAsync(Url, request, JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var createdId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.PeakConquestRegistrations.Single(registration => registration.Id == createdId);
+        stored.ConquestId.Should().Be(request.ConquestId);
+        stored.ClubId.Should().Be(request.ClubId);
+        stored.Status.Should().Be(PeakConquestRegistrationStatus.Active);
+    }
+
     [Fact]
     public async Task Registering_a_club_that_is_already_registered_is_rejected_and_nothing_is_stored()
     {

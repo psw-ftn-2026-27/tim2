@@ -166,6 +166,54 @@ internal static class TourLocationSearchRecordSeed
         new SearchArea(new Location(46.1105, 19.67), 2), null, null, null,
         null, null, null, null, null, 1, new DateTime(2026, 6, 17, 9, 0, 0, DateTimeKind.Utc));
 
+    public static readonly TourLocationSearchRecord ValjevoSearchTwoDaysAgoWithOneResult = new(
+        new SearchArea(new Location(44.2751, 19.8982), 2), null, null, null,
+        null, null, null, null, null, 1, DateTime.UtcNow.AddDays(-2));
+    public static readonly TourLocationSearchRecord ValjevoSearchYesterdayWithNoResults = new(
+        new SearchArea(new Location(44.2751, 19.8982), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-1));
+
+    public static readonly TourLocationSearchRecord FirstOfTenSabacSearchesTwoDaysAgoWithNoResults = new(
+        new SearchArea(new Location(44.7553, 19.6923), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-2));
+    public static readonly TourLocationSearchRecord SecondOfTenSabacSearchesTwoDaysAgoWithNoResults = new(
+        new SearchArea(new Location(44.7553, 19.6923), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-2));
+    public static readonly TourLocationSearchRecord ThirdOfTenSabacSearchesTwoDaysAgoWithNoResults = new(
+        new SearchArea(new Location(44.7553, 19.6923), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-2));
+    public static readonly TourLocationSearchRecord FourthOfTenSabacSearchesTwoDaysAgoWithNoResults = new(
+        new SearchArea(new Location(44.7553, 19.6923), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-2));
+    public static readonly TourLocationSearchRecord FifthOfTenSabacSearchesTwoDaysAgoWithNoResults = new(
+        new SearchArea(new Location(44.7553, 19.6923), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-2));
+    public static readonly TourLocationSearchRecord SixthOfTenSabacSearchesTwoDaysAgoWithNoResults = new(
+        new SearchArea(new Location(44.7553, 19.6923), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-2));
+    public static readonly TourLocationSearchRecord SeventhOfTenSabacSearchesTwoDaysAgoWithNoResults = new(
+        new SearchArea(new Location(44.7553, 19.6923), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-2));
+    public static readonly TourLocationSearchRecord EighthOfTenSabacSearchesTwoDaysAgoWithNoResults = new(
+        new SearchArea(new Location(44.7553, 19.6923), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-2));
+    public static readonly TourLocationSearchRecord NinthOfTenSabacSearchesTwoDaysAgoWithNoResults = new(
+        new SearchArea(new Location(44.7553, 19.6923), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-2));
+    public static readonly TourLocationSearchRecord TenthOfTenSabacSearchesTwoDaysAgoWithNoResults = new(
+        new SearchArea(new Location(44.7553, 19.6923), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-2));
+
+    public static readonly TourLocationSearchRecord SmederevoSearchThreeDaysAgo = new(
+        new SearchArea(new Location(44.6653, 20.93), 2), null, null, null,
+        null, null, null, null, null, 1, DateTime.UtcNow.AddDays(-3));
+    public static readonly TourLocationSearchRecord SmederevoSearchTwoDaysAgo = new(
+        new SearchArea(new Location(44.6653, 20.93), 2), null, null, null,
+        null, null, null, null, null, 0, DateTime.UtcNow.AddDays(-2));
+    public static readonly TourLocationSearchRecord SmederevoSearchInTwoDays = new(
+        new SearchArea(new Location(44.6653, 20.93), 2), null, null, null,
+        null, null, null, null, null, 2, DateTime.UtcNow.AddDays(2));
+
     public static TourLocationSearchRecord[] All =>
     [
         NoviSadTenKmEasyWalkingHistoryWithTwoResults, KragujevacSearchAtTheStartOfMarchSecondWithFourResults,
@@ -193,6 +241,13 @@ internal static class TourLocationSearchRecordSeed
         SuboticaSearchAtTheStartOfJuneThird, SuboticaSearchOnJuneFifth,
         SuboticaSearchOnJuneSeventeenth, SuboticaSearchLateOnJuneTwentyFourth,
         SuboticaSearchOnJuneSecond, SuboticaSearchOnJuneTwentyFifth,
-        SearchOneKmNorthOfSuboticaOnJuneSeventeenth
+        SearchOneKmNorthOfSuboticaOnJuneSeventeenth, ValjevoSearchTwoDaysAgoWithOneResult,
+        ValjevoSearchYesterdayWithNoResults, FirstOfTenSabacSearchesTwoDaysAgoWithNoResults,
+        SecondOfTenSabacSearchesTwoDaysAgoWithNoResults, ThirdOfTenSabacSearchesTwoDaysAgoWithNoResults,
+        FourthOfTenSabacSearchesTwoDaysAgoWithNoResults, FifthOfTenSabacSearchesTwoDaysAgoWithNoResults,
+        SixthOfTenSabacSearchesTwoDaysAgoWithNoResults, SeventhOfTenSabacSearchesTwoDaysAgoWithNoResults,
+        EighthOfTenSabacSearchesTwoDaysAgoWithNoResults, NinthOfTenSabacSearchesTwoDaysAgoWithNoResults,
+        TenthOfTenSabacSearchesTwoDaysAgoWithNoResults, SmederevoSearchThreeDaysAgo,
+        SmederevoSearchTwoDaysAgo, SmederevoSearchInTwoDays
     ];
 }
