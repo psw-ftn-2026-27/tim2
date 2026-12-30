@@ -7,6 +7,11 @@
     <p>The <strong>traitor</strong> won.</p>
   }
   <p>The traitor was <strong>{{ nameOf(reveal().traitorId) }}</strong>.</p>
+  @if (reveal().isTraitorFound) {
+    <p>The vote found the traitor.</p>
+  } @else {
+    <p>The vote did not find the traitor.</p>
+  }
   <p>The team solved {{ reveal().solvedTeamTaskCount }} of {{ reveal().teamTaskCount }} tasks.</p>
 
   <h3>Votes</h3>

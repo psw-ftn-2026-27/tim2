@@ -24,6 +24,11 @@ function isConnectionFailure(failure: unknown): boolean {
   return failure instanceof HttpErrorResponse && (failure.status === 0 || failure.status >= 500);
 }
 
+// Another player changed the game at the same moment, so the server stored nothing from this request.
+function isConflict(failure: unknown): boolean {
+  return failure instanceof HttpErrorResponse && failure.status === 409;
+}
+
 @Component({
   imports: [LoginRequired, MapView, RouterLink, TraitorReveal, TraitorTaskCard, TraitorVoting],
   selector: 'app-traitor-game',
@@ -155,9 +160,8 @@ export class TraitorGame {
         this.keepGameWithoutConnection();
         return;
       }
-      // 409 means that another player has just changed the game, so reloading it is enough.
-      const isConflict = failure instanceof HttpErrorResponse && failure.status === 409;
-      this.checkError.set(isConflict ? null : serverMessage(failure, 'Could not check the game.'));
+      // After a conflict reloading the game is enough.
+      this.checkError.set(isConflict(failure) ? null : serverMessage(failure, 'Could not check the game.'));
       this.reloadGame();
     } finally {
       this.checking.set(false);
@@ -244,8 +248,8 @@ export class TraitorGame {
   }
 
   // A rejected vote shows the server's message above the list of players, so the player can vote again while the
-  // voting lasts, and the reloaded game shows the vote, the list or the reveal. Without a connection the choice stays,
-  // so the player only confirms it again.
+  // voting lasts, and the reloaded game shows the vote, the list or the reveal. Without a connection, or when another
+  // player voted at the same moment, the choice stays, so the player only confirms it again.
   protected async castVote(player: TraitorPlayerDto): Promise<void> {
     if (this.castingVote()) {
       return;
@@ -262,7 +266,9 @@ export class TraitorGame {
         return;
       }
       this.voteError.set(serverMessage(failure, 'Could not send the vote.'));
-      this.chosenPlayer.set(null);
+      if (!isConflict(failure)) {
+        this.chosenPlayer.set(null);
+      }
       this.reloadGame();
     }
   }
