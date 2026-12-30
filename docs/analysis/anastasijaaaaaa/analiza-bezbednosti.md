@@ -452,4 +452,37 @@ Granu analysis/MOJ-GITHUB-UNAME napravi od najnovije glavne grane na centralnom 
 
 ## Odgovor 5
 
-Analiza, predlog i probe sačuvani su u ovom direktorijumu. Produkcioni kod nije menjan.
+Razgovor, predlog za `Repeat`, privremeni testovi i kod rešenja C su sačuvani i poslati. Commit na centralnom repozitorijumu:
+
+**https://github.com/psw-ftn-2026-27/tim2/commit/2ece84998dec2c18900cdb30151fb2a43b34a0d4**
+
+**Repozitorijum je javan**, pa su sada javno vidljivi i opisi neispravljenih nalaza, uključujući 1–3, koje rešavaju drugi timovi. Obavesti ih što pre.
+
+#### Šta je sačuvano
+U `docs/analysis/anastasijaaaaaa/` (`MOJ-GITHUB-UNAME` sam zamenio nalogom prijavljenim u `gh`):
+
+- **`analiza-bezbednosti.md`**: razgovor sa kratkim pregledom na početku. Izostavljeni su pozivi alata i njihov ispis.
+- **`predlog-zabrana-repeat.md`**: pravilo, skica koda, testovi i mane. Skica nije prevedena ni testirana.
+- **`probe/`**: tri fajla sa privremenim testovima, `resenje-c.patch` i uputstvo. Nalaze se van `backend/` i `frontend/`, pa ne ulaze u build.
+
+U predlogu sam dodao jedan detalj koji treba da potvrdiš: `Repeat` se zabranjuje samo ako pokušaj ima **bar jednog učesnika** i nije istekao. Tako prazan pokušaj ne blokira administratora.
+
+#### Provereno
+- **Grana:** `analysis/anastasijaaaaaa` polazi od najnovije `development` (`fdf766d0`) i ne sadrži `91700a62`. Commit ima samo 7 fajlova iz tog direktorijuma.
+- **Tvoj rad:** grana `games/predlozi-zapis-zakljucavanja` i tvoji fajlovi su netaknuti.
+- **Osetljivi podaci:** pretraga nije našla lozinke, ključeve, tokene ni e-adrese u fajlovima. Commit, kao i svaki tvoj, nosi ime i e-adresu iz tvojih git podešavanja.
+- **Patch na `development`:** četiri nova testa prolaze. Stari test koji pokazuje propust sada pada, što se i očekuje kada je propust zatvoren.
+
+**Ispravka:** ranije sam rekao da se fajlovi koje C menja nisu menjali posle `91700a62`. To nije tačno za `games-api-types.ts`, pa sam patch posebno proverio i ispravku upisao u dokument.
+
+Worktree je ostao u `C:\Users\PC\Projects\tim2-analysis`. Kada ti više ne treba, ukloni ga sa `git worktree remove ../tim2-analysis` iz direktorijuma projekta. Pull request nisam otvarao.
+
+## Pitanje 6
+
+Sačuvaj kao markdown dokument ovu konverzaciju u direktorijum `docs/analysis/MOJ-GITHUB-UNAME`. Ako je usput generisan interesantan propratni sadržaj (npr. prototipovi ili skripte za analizu), sačuvaj njih odvojeno.
+
+Na kraju formiraj commit na grani analysis/MOJ-GITHUB-UNAME i uradi push. Zatim ispiši ovde u konzolu punu adresu commita na centralnom repozitorijumu. Primer: https://github.com/Clean-CaDET/tutor/commit/9d3f671042e91bda63e20dfdbe9c31204f9d6b12
+
+## Odgovor 6
+
+Zapis je dopunjen odgovorom 5 i ovim zahtevom. Propratni sadržaj je već bio sačuvan u [probe/](probe/README.md).
