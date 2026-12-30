@@ -130,6 +130,8 @@ export class MapView {
   private readonly mapElement = viewChild.required<ElementRef<HTMLElement>>('map');
   private readonly map = signal<L.Map | null>(null);
   private path: L.Routing.Control | null = null;
+  // A new Leaflet map shows no place until its view is set for the first time.
+  private hasView = false;
 
   // Compared by coordinates, so a new array with the same stops does not ask the server again.
   private readonly stops = computed(
@@ -146,6 +148,7 @@ export class MapView {
       labelPane.style.zIndex = ZONE_LABEL_PANE_Z_INDEX;
       // A click on a label goes through to its zone.
       labelPane.style.pointerEvents = 'none';
+      this.hasView = false;
       this.map.set(map);
       onCleanup(() => {
         // The path is drawn on the map, so it goes first.
@@ -185,13 +188,16 @@ export class MapView {
       zones.forEach((zone) => view.extend(L.latLngBounds([zone.south, zone.west], [zone.north, zone.east])));
       track.forEach((point) => view.extend(L.latLng(point.latitude, point.longitude)));
 
-      if (!view.isValid()) {
-        map.setView(NOVI_SAD, 13);
-      } else {
+      // With nothing to fit, a map that already shows a place stays there; only a new one starts at Novi Sad.
+      if (view.isValid()) {
         map.fitBounds(view, {
           maxZoom: 16,
           padding: [32, 32],
         });
+        this.hasView = true;
+      } else if (!this.hasView) {
+        map.setView(NOVI_SAD, 13);
+        this.hasView = true;
       }
 
       onCleanup(() => pins.forEach((pin) => pin.remove()));
