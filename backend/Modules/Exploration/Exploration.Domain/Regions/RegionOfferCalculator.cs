@@ -15,6 +15,13 @@ public sealed class RegionOfferCalculator
         _preferenceMatcher = preferenceMatcher;
     }
 
+    // Authors always see the start of their own tour.
+    public bool IsStartHiddenBeforePurchase(Tour tour, Guid touristId)
+    {
+        return tour.AuthorId != touristId
+            && tour.KeyPoints.Any(keyPoint => keyPoint.Order == 1 && !keyPoint.IsVisibleBeforePurchase);
+    }
+
     // A tour with a hidden start counts everywhere except in the choice of the nearest tour, because its distance
     // would tell the tourist where it starts.
     public RegionOffer Calculate(RegionArea area, List<Tour> tours, List<Tour> toursWithHiddenStart,

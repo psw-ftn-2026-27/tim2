@@ -35,28 +35,25 @@ public sealed class RegionOfferOverviewQueries
     public async Task<RegionOfferDto> GetAsync(Guid touristId, Guid regionId)
     {
         var regions = await _regionsRepository.GetByTouristIdAsync(touristId);
-        var region = regions?.Regions.FirstOrDefault(region => region.Id == regionId);
-        if (region is null)
+        var area = regions?.FindArea(regionId);
+        if (area is null)
         {
             throw new NotFoundException($"Region {regionId} does not exist.");
         }
 
-        var tours = await _tourRepository.GetAllPublishedByFirstKeyPointAsync(region.Area);
+        var tours = await _tourRepository.GetAllPublishedByFirstKeyPointAsync(area);
         var toursWithHiddenStart = await FindToursWithHiddenStartAsync(touristId, tours);
         var preference = await _preferenceRepository.GetByTouristIdAsync(touristId);
 
-        var offer = _offerCalculator.Calculate(region.Area, tours, toursWithHiddenStart, preference, DateTime.UtcNow);
+        var offer = _offerCalculator.Calculate(area, tours, toursWithHiddenStart, preference, DateTime.UtcNow);
         return ToDto(offer);
     }
 
-    // Payment is asked only about someone else's tour with a hidden first key point.
+    // Payment is asked only about a tour whose start the tourist sees after a purchase.
     private async Task<List<Tour>> FindToursWithHiddenStartAsync(Guid touristId, List<Tour> tours)
     {
-        var hiddenBeforePurchase = tours.Where(tour => tour.AuthorId != touristId
-            && tour.KeyPoints.Any(keyPoint => keyPoint.Order == 1 && !keyPoint.IsVisibleBeforePurchase));
-
         var toursWithHiddenStart = new List<Tour>();
-        foreach (var tour in hiddenBeforePurchase)
+        foreach (var tour in tours.Where(tour => _offerCalculator.IsStartHiddenBeforePurchase(tour, touristId)))
         {
             if (!await _paymentApi.HasPurchasedAsync(touristId, tour.Id))
             {
