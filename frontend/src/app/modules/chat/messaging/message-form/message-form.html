@@ -1,0 +1,14 @@
+<form class="message-form" (submit)="submit($event)">
+  <div class="field">
+    <input
+      type="text"
+      aria-label="Message"
+      placeholder="Write a message"
+      autocomplete="off"
+      [formField]="form.text"
+    />
+  </div>
+  <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
+    Send
+  </button>
+</form>

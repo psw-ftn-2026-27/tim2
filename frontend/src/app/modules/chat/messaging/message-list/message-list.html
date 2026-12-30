@@ -1,0 +1,39 @@
+<ul class="messages">
+  @for (message of messages(); track message.id) {
+    <li class="message" [class.own]="message.senderId === currentUserId()">
+      @if (showSenders() && message.senderId !== currentUserId()) {
+        <span class="meta">{{ message.senderEmail }}</span>
+      }
+      <p class="bubble">{{ message.text }}</p>
+      <span class="meta">
+        {{ formatDate(message.sentAt) }}
+        @if (
+          isPrivileged() &&
+          message.senderId !== currentUserId() &&
+          !mutedUserIds().includes(message.senderId)
+        ) {
+          <button
+            class="action"
+            type="button"
+            [disabled]="pending()"
+            (click)="muteUser.emit(message.senderId)"
+          >
+            Mute
+          </button>
+        }
+        @if (isPrivileged() || message.senderId === currentUserId()) {
+          <button
+            class="action"
+            type="button"
+            [disabled]="pending()"
+            (click)="deleteMessage.emit(message.id)"
+          >
+            Delete
+          </button>
+        }
+      </span>
+    </li>
+  } @empty {
+    <li class="meta">No messages yet. Say hello!</li>
+  }
+</ul>
