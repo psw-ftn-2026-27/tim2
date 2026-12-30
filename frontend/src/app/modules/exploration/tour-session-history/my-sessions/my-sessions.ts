@@ -2,10 +2,11 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageResult } from '../../../../shared/api/page-result';
-import { TourSessionSummaryDto } from '../../api/exploration-api-types';
+import { TourSessionStatisticsDto, TourSessionSummaryDto } from '../../api/exploration-api-types';
 import { formatDuration } from '../../tour-statistics/key-point-statistics-details/key-point-statistics-details';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
+import { SessionStatistics } from '../session-statistics/session-statistics';
 
 const pageSize = 10;
 
@@ -14,7 +15,7 @@ export function formatDate(value: string): string {
 }
 
 @Component({
-  imports: [LoginRequired, RouterLink],
+  imports: [LoginRequired, RouterLink, SessionStatistics],
   selector: 'app-my-sessions',
   styleUrl: './my-sessions.scss',
   templateUrl: './my-sessions.html',
@@ -31,6 +32,11 @@ export class MySessions {
     params.append('pageSize', String(pageSize));
     return `/api/exploration/tour-sessions/mine?${params.toString()}`;
   });
+
+  // The statistics cover all sessions and read no page, so changing the page does not reload them.
+  protected readonly statistics = httpResource<TourSessionStatisticsDto>(
+    () => '/api/exploration/tour-sessions/mine/statistics',
+  );
 
   protected readonly isFirstPage = computed(() => this.page() === 1);
 

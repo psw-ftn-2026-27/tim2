@@ -80,7 +80,7 @@ public sealed class TourExecutionService
             throw new NotFoundException($"Tour {tourId} is not active for you.");
         }
 
-        session.Abandon();
+        session.Abandon(DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -99,7 +99,7 @@ public sealed class TourExecutionService
         var position = await _positionsApi.GetPositionAsync(touristId);
         var location = position is null ? null : new Location(position.Latitude, position.Longitude);
 
-        _keyPointArrival.Check(session, tour, location);
+        _keyPointArrival.Check(session, tour, location, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 }

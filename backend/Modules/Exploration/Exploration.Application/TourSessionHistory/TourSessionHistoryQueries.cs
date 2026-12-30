@@ -22,6 +22,12 @@ public sealed class TourSessionHistoryQueries
         return _sessionReadRepository.GetSessionsOfTouristAsync(touristId, page, pageSize);
     }
 
+    // Covers all the tourist's sessions, so it does not depend on a page of GetMySessionsAsync.
+    public Task<TourSessionStatisticsDto> GetMyStatisticsAsync(Guid touristId)
+    {
+        return _sessionReadRepository.GetStatisticsOfTouristAsync(touristId);
+    }
+
     // Another tourist's session gives the same answer as a session that does not exist (P2).
     // Resuming is offered only for the session that the tour's resumable session is.
     public async Task<TourSessionDetailsDto> GetSessionDetailsAsync(Guid touristId, Guid sessionId)
