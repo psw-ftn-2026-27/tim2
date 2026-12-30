@@ -10,6 +10,8 @@ public sealed class TraitorGamePlayer : Entity
     public Guid PlayerId { get; private set; }
     public TraitorGameResponse Response { get; private set; }
     public IReadOnlyList<TraitorTask> Tasks => _tasks;
+    // Empty until the player votes; still empty after the voting means that the player abstained.
+    public TraitorVote? Vote { get; private set; }
 
     private TraitorGamePlayer() { }
 
@@ -48,6 +50,21 @@ public sealed class TraitorGamePlayer : Entity
     internal void AnswerTask(Guid quizId, TraitorTaskAnswer answer)
     {
         GetTask(quizId).RecordAnswer(answer);
+    }
+
+    internal bool HasAnsweredAllTasks()
+    {
+        return _tasks.All(task => task.Answer is not null);
+    }
+
+    // Called only by TraitorGame, which checks the phase and the chosen player. A vote is final.
+    internal void CastVote(Guid votedForPlayerId)
+    {
+        if (Vote is not null)
+        {
+            throw new DomainException("You have already voted.");
+        }
+        Vote = new TraitorVote(votedForPlayerId);
     }
 
     // A player's two tasks are on two different quizzes, so the quiz finds the task.

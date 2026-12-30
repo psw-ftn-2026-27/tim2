@@ -1,0 +1,58 @@
+namespace Games.Domain.TraitorGames;
+
+// How a finished game ended. The votes and the answers no longer change then, so everything is calculated from
+// them and nothing is stored. Only TraitorGame.Outcome creates it, so there is no outcome while the voting lasts.
+public sealed class TraitorGameOutcome
+{
+    private readonly IReadOnlyList<TraitorGamePlayer> _players;
+    private readonly Guid _traitorId;
+
+    // Takes only the players who accepted the offer.
+    internal TraitorGameOutcome(IReadOnlyList<TraitorGamePlayer> players, Guid traitorId)
+    {
+        _players = players;
+        _traitorId = traitorId;
+    }
+
+    // The traitor needs strictly more votes than every other player, so a tie and a voting without votes do not
+    // find them. A player who abstained counts for nobody.
+    public bool IsTraitorFound()
+    {
+        var votesForTraitor = CountVotesFor(_traitorId);
+        return _players
+            .Where(player => player.PlayerId != _traitorId)
+            .All(player => CountVotesFor(player.PlayerId) < votesForTraitor);
+    }
+
+    public int TeamTaskCount()
+    {
+        return TeamTasks().Count();
+    }
+
+    public int SolvedTeamTaskCount()
+    {
+        return TeamTasks().Count(task => task.Answer is { IsCorrect: true });
+    }
+
+    // At least half of the team's tasks, which is one per player, since every player has two.
+    public bool HasTeamSolvedEnough()
+    {
+        return SolvedTeamTaskCount() * 2 >= TeamTaskCount();
+    }
+
+    public TraitorGameWinner Winner()
+    {
+        return IsTraitorFound() && HasTeamSolvedEnough() ? TraitorGameWinner.Team : TraitorGameWinner.Traitor;
+    }
+
+    // The traitor's answers are recorded like everyone else's, but they are not the team's progress.
+    private IEnumerable<TraitorTask> TeamTasks()
+    {
+        return _players.Where(player => player.PlayerId != _traitorId).SelectMany(player => player.Tasks);
+    }
+
+    private int CountVotesFor(Guid playerId)
+    {
+        return _players.Count(player => player.Vote?.VotedForPlayerId == playerId);
+    }
+}

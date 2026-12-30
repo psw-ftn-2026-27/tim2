@@ -565,7 +565,7 @@ export interface TreasureHuntBadgeDto {
   treasureHuntExists: boolean;
 }
 
-export type TraitorGameStatus = 'Offered' | 'InProgress' | 'Failed';
+export type TraitorGameStatus = 'Offered' | 'InProgress' | 'Voting' | 'Finished' | 'Failed';
 
 export type TraitorGameResponse = 'Pending' | 'Accepted' | 'Declined';
 
@@ -590,13 +590,47 @@ export interface TraitorTaskDto {
   metersToRange: number | null;
 }
 
+export interface TraitorPlayerDto {
+  playerId: string;
+  name: string;
+}
+
+export interface TraitorVotingDto {
+  endsAt: string;
+  votedCount: number;
+  playerCount: number;
+  votedForPlayerId: string | null;
+}
+
 export interface TraitorGameDto {
   gameId: string;
   isTraitor: boolean;
   tasks: TraitorTaskDto[];
-  players: string[];
+  players: TraitorPlayerDto[];
   tasksEndAt: string;
   isInTaskPhase: boolean;
+  status: TraitorGameStatus;
+  voting: TraitorVotingDto | null;
+}
+
+export interface CastTraitorVoteDto {
+  votedForPlayerId: string;
+}
+
+export type TraitorGameWinner = 'Team' | 'Traitor';
+
+export interface TraitorRevealedVoteDto {
+  playerId: string;
+  votedForPlayerId: string | null;
+}
+
+export interface TraitorRevealDto {
+  winner: TraitorGameWinner;
+  traitorId: string;
+  isTraitorFound: boolean;
+  solvedTeamTaskCount: number;
+  teamTaskCount: number;
+  votes: TraitorRevealedVoteDto[];
 }
 
 export interface AnswerTraitorTaskDto {

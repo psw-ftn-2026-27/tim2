@@ -9,13 +9,27 @@
     @if (game.isLoading() && !game.hasValue()) {
       <p>Loading the game...</p>
     } @else if (game.error()) {
-      @if (answerSent()) {
-        <p class="error">Your answer was sent. Refresh the page to see the result.</p>
-      } @else {
+      @if (unavailable()) {
         <p class="error">Game not available.</p>
+      } @else {
+        @if (answerSent()) {
+          <p class="error">Your answer was sent, but the game could not be loaded.</p>
+        } @else {
+          <p class="error">Could not load the game.</p>
+        }
+        <div class="row">
+          <button class="button" type="button" (click)="game.reload()">Try again</button>
+        </div>
       }
     } @else {
       @if (game.value(); as current) {
+        @if (connectionLost()) {
+          <p class="error">Connection lost. Retrying…</p>
+        }
+        @if (shownCheckError()) {
+          <p class="error">{{ shownCheckError() }}</p>
+        }
+
         <section class="card stack">
           <h2>Your role</h2>
           @if (current.isTraitor) {
@@ -31,50 +45,80 @@
           }
           @if (current.isInTaskPhase) {
             <p class="meta">The tasks end at {{ formatTime(current.tasksEndAt) }}</p>
-          } @else {
+          } @else if (current.status === 'InProgress') {
             <p>The task phase has ended. You can no longer solve tasks.</p>
           }
         </section>
 
-        <section class="card stack">
-          <h2>Players</h2>
-          <ul>
-            @for (player of current.players; track player) {
-              <li>{{ player }}</li>
+        @switch (current.status) {
+          @case ('InProgress') {
+            <section class="card stack">
+              <h2>Players</h2>
+              <ul>
+                @for (player of current.players; track player.playerId) {
+                  <li>{{ player.name }}</li>
+                }
+              </ul>
+            </section>
+
+            <h2>Your tasks</h2>
+            <p class="meta">Click on the map to set where you are.</p>
+            <app-map
+              [locations]="taskPins()"
+              [pickLocation]="true"
+              [selectedLocation]="youAreHere()"
+              (locationPicked)="save($event)"
+            />
+            @if (saving()) {
+              <p class="meta">Saving position...</p>
+            } @else if (saved()) {
+              <p class="meta">Position saved</p>
+            } @else if (failed()) {
+              <p class="error">Position could not be saved</p>
             }
-          </ul>
-        </section>
 
-        <h2>Your tasks</h2>
-        <p class="meta">Click on the map to set where you are.</p>
-        <app-map
-          [locations]="taskPins()"
-          [pickLocation]="true"
-          [selectedLocation]="youAreHere()"
-          (locationPicked)="save($event)"
-        />
-        @if (saving()) {
-          <p class="meta">Saving position...</p>
-        } @else if (saved()) {
-          <p class="meta">Position saved</p>
-        } @else if (failed()) {
-          <p class="error">Position could not be saved</p>
-        }
-
-        @if (finishedTasks()) {
-          <p>You have finished your tasks. Wait for the vote.</p>
-        }
-        @for (task of current.tasks; track task.quizId; let index = $index) {
-          <app-traitor-task-card
-            [task]="task"
-            [number]="index + 1"
-            [isInTaskPhase]="current.isInTaskPhase"
-            [question]="questionFor(task.quizId)"
-            [busy]="answering() || (openedQuizId() === task.quizId && question.isLoading())"
-            [message]="messageFor(task.quizId)"
-            (open)="open(task.quizId)"
-            (answer)="answer(task.quizId, $event)"
-          />
+            @if (finishedTasks()) {
+              <p>You have finished your tasks. Wait for the vote.</p>
+            }
+            @for (task of current.tasks; track task.quizId; let index = $index) {
+              <app-traitor-task-card
+                [task]="task"
+                [number]="index + 1"
+                [isInTaskPhase]="current.isInTaskPhase"
+                [question]="questionFor(task.quizId)"
+                [busy]="answering() || (openedQuizId() === task.quizId && question.isLoading())"
+                [message]="messageFor(task.quizId)"
+                (open)="open(task.quizId)"
+                (answer)="answer(task.quizId, $event)"
+              />
+            }
+          }
+          @case ('Voting') {
+            @if (current.voting; as voting) {
+              <app-traitor-voting
+                [voting]="voting"
+                [players]="otherPlayers()"
+                [chosenPlayer]="chosenPlayer()"
+                [busy]="castingVote()"
+                [timeIsUp]="votingTimeIsUp()"
+                [message]="voteError()"
+                (choosePlayer)="choosePlayer($event)"
+                (cancelChoice)="chosenPlayer.set(null)"
+                (confirmVote)="castVote($event)"
+              />
+            }
+          }
+          @case ('Finished') {
+            @if (reveal.isLoading()) {
+              <p>Loading the reveal...</p>
+            } @else if (reveal.error()) {
+              <p class="error">Could not load the reveal. Refresh the page to try again.</p>
+            } @else {
+              @if (reveal.value(); as revealed) {
+                <app-traitor-reveal [reveal]="revealed" [players]="current.players" />
+              }
+            }
+          }
         }
       }
     }

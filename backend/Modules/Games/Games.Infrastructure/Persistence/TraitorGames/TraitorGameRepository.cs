@@ -18,12 +18,13 @@ internal sealed class TraitorGameRepository : ITraitorGameRepository
         return _dbContext.TraitorGames.FirstOrDefaultAsync(game => game.Id == id);
     }
 
-    // Whether such a game is still active is decided by the game itself, so a failed game is the only one left out here.
+    // Whether such a game is still active is decided by the game itself, so only failed and finished games are left out here.
     public Task<List<TraitorGame>> GetUnfinishedAcceptedByPlayerAsync(Guid playerId, Guid excludedGameId)
     {
         return _dbContext.TraitorGames
             .Where(game => game.Id != excludedGameId
                 && game.Status != TraitorGameStatus.Failed
+                && game.Status != TraitorGameStatus.Finished
                 && game.Players.Any(player => player.PlayerId == playerId && player.Response == TraitorGameResponse.Accepted))
             .ToListAsync();
     }

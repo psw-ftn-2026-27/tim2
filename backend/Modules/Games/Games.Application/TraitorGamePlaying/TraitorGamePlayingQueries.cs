@@ -8,7 +8,7 @@ using Shared.Domain.Exceptions;
 
 namespace Games.Application.TraitorGamePlaying;
 
-// The queries show the offer and the game as stored; an ended offer is closed only by a command.
+// The queries show the offer and the game as stored; an ended offer, task phase or voting is closed only by a command.
 public sealed class TraitorGamePlayingQueries
 {
     private readonly ITraitorGameReadRepository _gameReadRepository;
@@ -39,7 +39,7 @@ public sealed class TraitorGamePlayingQueries
         }
 
         var names = await GetNamesAsync(offer.Players);
-        var acceptedPlayers = AcceptedNames(offer.Players, names);
+        var acceptedPlayers = AcceptedPlayers(offer.Players, names).Select(player => player.Name).ToList();
         return new TraitorOfferDto(
             offer.GameId,
             offer.Status,
@@ -51,22 +51,60 @@ public sealed class TraitorGamePlayingQueries
             offer.FailureReason);
     }
 
-    // A game that does not exist and a game the player is not in get the same answer.
+    // A game that does not exist, one that has not started and one the player is not in get the same answer.
+    // Everything about the game comes from the one loaded game, so its parts always agree; its own rules decide the
+    // phase and the end of the voting. Only the role and the tasks of the player who asks are taken from it.
     public async Task<TraitorGameDto> GetGameAsync(Guid gameId, Guid playerId)
     {
-        var game = await _gameReadRepository.GetGameAsync(gameId, playerId);
-        if (game is null)
+        var game = await _gameRepository.GetByIdAsync(gameId);
+        if (game is null || game.TasksEndAt is null || !game.HasAccepted(playerId))
         {
             throw new NotFoundException($"Traitor game {gameId} does not exist.");
         }
 
-        var names = await GetNamesAsync(game.Players);
+        var players = game.Players.Select(player => new TraitorGamePlayerDto(player.PlayerId, player.Response)).ToList();
+        var names = await GetNamesAsync(players);
+        return new TraitorGameDto(
+            game.Id,
+            game.TraitorId == playerId,
+            await GetTasksAsync(game, playerId),
+            AcceptedPlayers(players, names),
+            game.TasksEndAt.Value,
+            game.IsInTaskPhase(DateTime.UtcNow),
+            game.Status,
+            VotingFor(game, playerId));
+    }
+
+    private async Task<List<TraitorTaskDto>> GetTasksAsync(TraitorGame game, Guid playerId)
+    {
+        var tasks = game.Players.Single(player => player.PlayerId == playerId).Tasks;
+        var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(tasks.Select(task => task.QuizId).ToList());
         var position = await _positionsApi.GetPositionAsync(playerId);
         var playerLocation = position is null ? null : new Location(position.Latitude, position.Longitude);
-        var tasks = game.Tasks.Select(task => task with { MetersToRange = MetersToRange(playerLocation, task.Location) }).ToList();
-        // Whether the task phase lasts is the game's own rule, so the game answers it.
-        var isInTaskPhase = (await _gameRepository.GetByIdAsync(gameId))!.IsInTaskPhase(DateTime.UtcNow);
-        return new TraitorGameDto(game.GameId, game.IsTraitor, tasks, AcceptedNames(game.Players, names), game.TasksEndAt, isInTaskPhase);
+        // The database returns the tasks in no particular order, and the page numbers them, so they are ordered here.
+        return tasks
+            .OrderBy(task => task.Id)
+            .Select(task =>
+            {
+                var quiz = quizzes.FirstOrDefault(quiz => quiz.QuizId == task.QuizId);
+                return new TraitorTaskDto(
+                    task.QuizId, quiz?.Name, quiz?.Location, task.Answer?.IsCorrect, MetersToRange(playerLocation, quiz?.Location));
+            })
+            .ToList();
+    }
+
+    private static TraitorVotingDto? VotingFor(TraitorGame game, Guid playerId)
+    {
+        if (game.Status != TraitorGameStatus.Voting)
+        {
+            return null;
+        }
+
+        return new TraitorVotingDto(
+            game.VotingEndsAt()!.Value,
+            game.Players.Count(player => player.Vote is not null),
+            game.Players.Count(player => player.Response == TraitorGameResponse.Accepted),
+            game.Players.Single(player => player.PlayerId == playerId).Vote?.VotedForPlayerId);
     }
 
     // How much closer the player must come to the quiz of a task, rounded up so that 0 means within its range.
@@ -94,12 +132,13 @@ public sealed class TraitorGamePlayingQueries
         return TraitorPlayerNames.FromEmails(emails);
     }
 
-    private static List<string> AcceptedNames(List<TraitorGamePlayerDto> players, Dictionary<Guid, string> names)
+    // Ordered by name, so the order says nothing about the roles.
+    private static List<TraitorPlayerDto> AcceptedPlayers(List<TraitorGamePlayerDto> players, Dictionary<Guid, string> names)
     {
         return players
             .Where(player => player.Response == TraitorGameResponse.Accepted)
-            .Select(player => names[player.PlayerId])
-            .Order()
+            .Select(player => new TraitorPlayerDto(player.PlayerId, names[player.PlayerId]))
+            .OrderBy(player => player.Name)
             .ToList();
     }
 }
