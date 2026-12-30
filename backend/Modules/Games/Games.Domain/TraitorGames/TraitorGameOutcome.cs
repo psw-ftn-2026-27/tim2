@@ -6,12 +6,14 @@ public sealed class TraitorGameOutcome
 {
     private readonly IReadOnlyList<TraitorGamePlayer> _players;
     private readonly Guid _traitorId;
+    private readonly IReadOnlyList<TraitorPointLock> _startedLocks;
 
-    // Takes only the players who accepted the offer.
-    internal TraitorGameOutcome(IReadOnlyList<TraitorGamePlayer> players, Guid traitorId)
+    // Takes only the players who accepted the offer and only the locks that started in the task phase.
+    internal TraitorGameOutcome(IReadOnlyList<TraitorGamePlayer> players, Guid traitorId, IReadOnlyList<TraitorPointLock> startedLocks)
     {
         _players = players;
         _traitorId = traitorId;
+        _startedLocks = startedLocks;
     }
 
     // The traitor needs strictly more votes than every other player, so a tie and a voting without votes do not
@@ -62,6 +64,17 @@ public sealed class TraitorGameOutcome
     {
         var castVoteCount = _players.Count(player => player.Vote is not null);
         return castVoteCount == 0 ? null : (double)CountVotesFor(_traitorId) / castVoteCount;
+    }
+
+    public int StartedLockCount()
+    {
+        return _startedLocks.Count;
+    }
+
+    // Counted from the players recorded at the activation of each lock.
+    public int LocksWithOnlyTraitorInRangeCount()
+    {
+        return _startedLocks.Count(pointLock => pointLock.OnlyTraitorInRange(_traitorId));
     }
 
     // The traitor's answers are recorded like everyone else's, but they are not the team's progress.

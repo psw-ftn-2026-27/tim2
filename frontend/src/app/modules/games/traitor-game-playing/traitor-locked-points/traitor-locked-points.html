@@ -1,0 +1,29 @@
+<section class="card stack">
+  <h2>Locked points</h2>
+
+  @if (locks().length === 0) {
+    @if (showState()) {
+      <p class="meta">No point has been locked yet.</p>
+    } @else {
+      <p class="meta">No point was locked.</p>
+    }
+  } @else {
+    <ul class="stack">
+      @for (lock of locks(); track lock.quizId + lock.startsAt) {
+        <li>
+          <div class="row">
+            <span>{{ lock.name ?? 'The quiz of this point no longer exists' }}</span>
+            <span class="meta">Locked at {{ formatTime(lock.startsAt) }}</span>
+            @if (showState()) {
+              @if (lock.isActive) {
+                <span class="badge">Locked until {{ formatTime(lock.endsAt) }}</span>
+              } @else {
+                <span class="badge badge--muted">Unlocked again</span>
+              }
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

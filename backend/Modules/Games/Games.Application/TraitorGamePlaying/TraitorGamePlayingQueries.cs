@@ -1,4 +1,3 @@
-using Games.Application.QuizLocations;
 using Games.Application.TraitorGames;
 using Games.Domain.Locations;
 using Games.Domain.TraitorGames;
@@ -62,6 +61,7 @@ public sealed class TraitorGamePlayingQueries
             throw new NotFoundException($"Traitor game {gameId} does not exist.");
         }
 
+        var now = DateTime.UtcNow;
         var players = game.Players.Select(player => new TraitorGamePlayerDto(player.PlayerId, player.Response)).ToList();
         var names = await GetNamesAsync(players);
         return new TraitorGameDto(
@@ -70,9 +70,31 @@ public sealed class TraitorGamePlayingQueries
             await GetTasksAsync(game, playerId),
             AcceptedPlayers(players, names),
             game.TasksEndAt.Value,
-            game.IsInTaskPhase(DateTime.UtcNow),
+            game.IsInTaskPhase(now),
             game.Status,
-            VotingFor(game, playerId));
+            VotingFor(game, playerId),
+            await GetStartedLocksAsync(game, now));
+    }
+
+    // The same for every player, the traitor too.
+    private async Task<List<TraitorStartedLockDto>> GetStartedLocksAsync(TraitorGame game, DateTime now)
+    {
+        var startedLocks = game.Locks().StartedLocks(now);
+        var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(startedLocks.Select(pointLock => pointLock.QuizId).ToList());
+        return startedLocks
+            .OrderBy(pointLock => pointLock.StartsAt)
+            .Select(pointLock =>
+            {
+                var quiz = quizzes.FirstOrDefault(quiz => quiz.QuizId == pointLock.QuizId);
+                return new TraitorStartedLockDto(
+                    pointLock.QuizId,
+                    quiz?.Name,
+                    quiz?.Location,
+                    pointLock.StartsAt,
+                    pointLock.EndsAt,
+                    game.Locks().ActiveLock(pointLock.QuizId, now) is not null);
+            })
+            .ToList();
     }
 
     private async Task<List<TraitorTaskDto>> GetTasksAsync(TraitorGame game, Guid playerId)
@@ -88,7 +110,7 @@ public sealed class TraitorGamePlayingQueries
             {
                 var quiz = quizzes.FirstOrDefault(quiz => quiz.QuizId == task.QuizId);
                 return new TraitorTaskDto(
-                    task.QuizId, quiz?.Name, quiz?.Location, task.Answer?.IsCorrect, MetersToRange(playerLocation, quiz?.Location));
+                    task.QuizId, quiz?.Name, quiz?.Location, task.Answer?.IsCorrect, TraitorPointRange.MetersToRange(playerLocation, quiz?.Location));
             })
             .ToList();
     }
@@ -105,18 +127,6 @@ public sealed class TraitorGamePlayingQueries
             game.Players.Count(player => player.Vote is not null),
             game.Players.Count(player => player.Response == TraitorGameResponse.Accepted),
             game.Players.Single(player => player.PlayerId == playerId).Vote?.VotedForPlayerId);
-    }
-
-    // How much closer the player must come to the quiz of a task, rounded up so that 0 means within its range.
-    private static int? MetersToRange(Location? playerLocation, QuizLocationDto? quizLocation)
-    {
-        if (playerLocation is null || quizLocation is null)
-        {
-            return null;
-        }
-
-        var distance = playerLocation.DistanceInMetersTo(new Location(quizLocation.Latitude, quizLocation.Longitude));
-        return (int)Math.Ceiling(Math.Max(0, distance - quizLocation.RangeInMeters));
     }
 
     // All players of the offer come from Identity in one call, which allows at most 100 IDs. An offer holds everyone

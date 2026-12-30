@@ -11,6 +11,7 @@ public sealed class TraitorGame : AggregateRoot
     public const int MinimumPoints = 4;
 
     private readonly List<TraitorGamePlayer> _players = [];
+    private readonly List<TraitorPointLock> _pointLocks = [];
 
     public Guid ChallengeId { get; private set; }
     public Guid RunId { get; private set; }
@@ -30,8 +31,13 @@ public sealed class TraitorGame : AggregateRoot
     public DateTime? VotingStartedAt { get; private set; }
     // The votes too change only a player's row, so without this a vote and the end of the voting could both pass.
     public DateTime? LastVotedAt { get; private set; }
+    // The locks too are stored in their own table, so without this two simultaneous locks could both pass the number
+    // of locks and the check that the point is not locked yet.
+    public DateTime? LastPointLockedAt { get; private set; }
     public TraitorGameSettings Settings { get; private set; }
     public IReadOnlyList<TraitorGamePlayer> Players => _players;
+    // Every lock the traitor activated, also those that have not started and those that never will.
+    public IReadOnlyList<TraitorPointLock> PointLocks => _pointLocks;
 
     private TraitorGame()
     {
@@ -143,15 +149,68 @@ public sealed class TraitorGame : AggregateRoot
     // The game checks only the phase and that the player plays; the rules of the task itself live in the player and the task.
     public int OpenTask(Guid playerId, Guid quizId, DateTime now)
     {
-        return GetPlayerInTaskPhase(playerId, now).OpenTask(quizId);
+        var player = GetPlayerInTaskPhase(playerId, now);
+        EnsurePointIsNotLocked(quizId, now);
+        return player.OpenTask(quizId);
     }
 
     // Called only by TraitorTaskSolver, which checks the range and decides whether the answer is correct.
     // The traitor's answers are recorded the same way, since nothing here reads TraitorId.
     public void AnswerTask(Guid playerId, Guid quizId, TraitorTaskAnswer answer, DateTime now)
     {
-        GetPlayerInTaskPhase(playerId, now).AnswerTask(quizId, answer);
+        var player = GetPlayerInTaskPhase(playerId, now);
+        EnsurePointIsNotLocked(quizId, now);
+        player.AnswerTask(quizId, answer);
         LastTaskAnsweredAt = now;
+    }
+
+    // Called only by TraitorPointLocker, which decides who is in range of the point. Nothing here checks that the
+    // point is one of the traitor's own tasks, so the traitor may lock any point of the game.
+    public void LockPoint(Guid playerId, Guid quizId, IReadOnlyList<Guid> playersInRangeIds, DateTime now)
+    {
+        EnsureCanLock(playerId, now);
+        if (!Points().Contains(quizId))
+        {
+            throw new DomainException("You can lock only a point of this Traitor game.");
+        }
+        if (!playersInRangeIds.Contains(playerId))
+        {
+            throw new DomainException("You are outside the range of this point. Come closer to lock it.");
+        }
+        var refusal = Locks().LockRefusalReason(quizId, now);
+        if (refusal is not null)
+        {
+            throw new DomainException(TraitorLockRefusalMessage.For(refusal.Value));
+        }
+
+        _pointLocks.Add(new TraitorPointLock(quizId, playersInRangeIds, Settings.LockDelay, Settings.LockDuration, now));
+        LastPointLockedAt = now;
+    }
+
+    // Only the traitor locks, and only in the task phase; the points they can lock are shown under the same rule.
+    public void EnsureCanLock(Guid playerId, DateTime now)
+    {
+        if (!IsInTaskPhase(now))
+        {
+            throw new DomainException("This Traitor game is not in its task phase.");
+        }
+        if (playerId != TraitorId)
+        {
+            throw new DomainException("Only the traitor can lock a point.");
+        }
+    }
+
+    // The points of the game are the quizzes of the tasks of all its players.
+    public IReadOnlyList<Guid> Points()
+    {
+        return _players.SelectMany(player => player.Tasks).Select(task => task.QuizId).Distinct().ToList();
+    }
+
+    // Made anew on every call: a lock or an answer changes the locks and the end of the task phase, so a copy kept
+    // from before such a change would answer from the old state.
+    public TraitorGameLocks Locks()
+    {
+        return new TraitorGameLocks(_pointLocks, Settings, TaskPhaseEnd());
     }
 
     // The planned end of the voting; empty until the voting starts.
@@ -212,7 +271,7 @@ public sealed class TraitorGame : AggregateRoot
     public TraitorGameOutcome? Outcome()
     {
         return Status == TraitorGameStatus.Finished
-            ? new TraitorGameOutcome(AcceptedPlayers().ToList(), TraitorId!.Value)
+            ? new TraitorGameOutcome(AcceptedPlayers().ToList(), TraitorId!.Value, Locks().StartedInTaskPhase())
             : null;
     }
 
@@ -270,6 +329,15 @@ public sealed class TraitorGame : AggregateRoot
         }
         EnsureIsPlaying(playerId);
         return GetPlayer(playerId);
+    }
+
+    // A lock on a point stops everyone, the traitor too, from opening and answering the task there.
+    private void EnsurePointIsNotLocked(Guid quizId, DateTime now)
+    {
+        if (Locks().ActiveLock(quizId, now) is not null)
+        {
+            throw new DomainException("This point is locked now.");
+        }
     }
 
     // The task phase ends with the last answer when everyone who plays has answered all of their tasks, and otherwise
