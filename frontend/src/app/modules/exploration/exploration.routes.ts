@@ -24,6 +24,7 @@ export const explorationRoutes: Routes = [
   { path: 'mine/:id/statistics', component: TourStatistics },
   { path: 'create', component: CreateTour },
   { path: 'create/from-survey/:surveyId', component: CreateTour },
+  { path: 'create/from-zone/:row/:column/:from/:to', component: CreateTour },
   { path: 'preferences', component: Preferences },
   { path: 'map-search', component: MapSearch },
   { path: 'search-analytics', component: LocationSearchAnalytics },

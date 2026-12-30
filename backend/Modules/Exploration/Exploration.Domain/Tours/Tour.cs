@@ -1,6 +1,7 @@
 using Exploration.Domain.Locations;
-using Shared.Domain;
+using Exploration.Domain.SearchZones;
 using Shared.Domain.Exceptions;
+using Shared.Domain;
 
 namespace Exploration.Domain.Tours;
 
@@ -24,6 +25,7 @@ public sealed class Tour : AggregateRoot
     public int Price { get; private set; }
     public double? LengthKm { get; private set; }
     public Guid? SourceSurveyId { get; private set; }
+    public SearchZone? SourceZone { get; private set; }
     public IReadOnlyList<TransportTime> TransportTimes => _transportTimes;
     public IReadOnlyList<KeyPoint> KeyPoints => _keyPoints;
 
@@ -35,7 +37,7 @@ public sealed class Tour : AggregateRoot
     }
 
     public Tour(Guid authorId, string name, string description, TourDifficulty difficulty, List<string> tags,
-        Guid? sourceSurveyId = null)
+        Guid? sourceSurveyId = null, SearchZone? sourceZone = null)
         : base(Guid.NewGuid())
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -59,6 +61,7 @@ public sealed class Tour : AggregateRoot
         Status = TourStatus.Draft;
         LengthKm = 0;
         SourceSurveyId = sourceSurveyId;
+        SourceZone = sourceZone;
     }
 
     public void AddTransportTime(TransportMode transport, int minutes)

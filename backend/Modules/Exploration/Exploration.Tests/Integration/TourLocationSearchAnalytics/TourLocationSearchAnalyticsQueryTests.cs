@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.TourLocationSearchAnalytics;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.TourLocationSearchRecords;
 using Exploration.Domain.Tours;
 using Exploration.Tests.Integration.Seeds;

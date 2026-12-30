@@ -177,6 +177,22 @@ export class LocationSearchAnalytics {
     return `/api/exploration/tour-location-searches/zones/${zone.row}/${zone.column}?${params}`;
   });
 
+  // Opens the create tour page with the selected zone and the period of the shown analytics.
+  protected readonly createFromZoneLink = computed<string[] | null>(() => {
+    const zone = this.selectedZone();
+    const filter = this.shownFilter();
+    if (zone === null || filter === null) {
+      return null;
+    }
+    return [
+      '/exploration/create/from-zone',
+      String(zone.row),
+      String(zone.column),
+      filter.from,
+      filter.to,
+    ];
+  });
+
   protected selectZone(square: MapZone): void {
     const zone = this.highlightedZones().find((candidate) => zoneKey(candidate) === square.id);
     this.selectedZone.set(zone ?? null);

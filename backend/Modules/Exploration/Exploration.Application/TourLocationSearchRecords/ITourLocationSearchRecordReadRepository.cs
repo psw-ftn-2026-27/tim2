@@ -1,4 +1,5 @@
 using Exploration.Application.TourLocationSearchAnalytics;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.TourLocationSearchRecords;
 
 namespace Exploration.Application.TourLocationSearchRecords;

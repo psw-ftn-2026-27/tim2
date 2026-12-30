@@ -4,6 +4,7 @@ using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.TourLocationSearchRecords;
 using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
@@ -123,8 +124,18 @@ internal sealed class TourReadRepository : ITourReadRepository
                         keyPoint.Secret,
                         keyPoint.IsVisibleBeforePurchase))
                     .ToList(),
-                tour.LengthKm))
+                tour.LengthKm,
+                tour.SourceZone == null ? null : ToSourceZoneDto(tour.SourceZone.Row, tour.SourceZone.Column)))
             .FirstOrDefaultAsync();
+    }
+
+    // The bounds of a zone are computed by SearchZone and are not stored, so only the row and column are read
+    // from the database and the bounds are added after the query.
+    private static TourSourceZoneDto ToSourceZoneDto(int row, int column)
+    {
+        var zone = new SearchZone(row, column);
+        return new TourSourceZoneDto(zone.Row, zone.Column, zone.SouthLatitude, zone.NorthLatitude,
+            zone.WestLongitude, zone.EastLongitude);
     }
 
     public Task<TourAccessDto?> GetAccessAsync(Guid tourId)
