@@ -18,6 +18,7 @@
           <th scope="col">Average solved team tasks</th>
           <th scope="col">Average votes for the traitor</th>
           <th scope="col">Average players per game</th>
+          <th scope="col">Locks with only the traitor in range</th>
         </tr>
       </thead>
       <tbody>
@@ -27,6 +28,7 @@
           <td>{{ formatRate(statistics.value().averageSolvedTeamTaskRate) }}</td>
           <td>{{ formatRate(statistics.value().averageTraitorVoteRate) }}</td>
           <td>{{ formatCount(statistics.value().averagePlayerCount) }}</td>
+          <td>{{ formatRate(statistics.value().traitorAloneInRangeLockRate) }}</td>
         </tr>
       </tbody>
     </table>

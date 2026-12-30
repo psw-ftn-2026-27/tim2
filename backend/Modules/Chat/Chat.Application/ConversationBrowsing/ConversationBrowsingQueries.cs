@@ -94,12 +94,10 @@ public sealed class ConversationBrowsingQueries
         }
 
         // A name is the part of the email before @, as on Social.
-        var searchedName = name.Trim();
-        var explorers = await _identityApi.SearchExplorersByEmailAsync(searchedName);
+        var explorers = await _identityApi.SearchExplorersByEmailAsync(name);
 
         return explorers
-            .Where(explorer => explorer.UserId != userId
-                && explorer.Email.Split('@')[0].Contains(searchedName, StringComparison.OrdinalIgnoreCase))
+            .Where(explorer => explorer.UserId != userId)
             .OrderBy(explorer => explorer.Email)
             .Take(FoundPeopleLimit)
             .Select(explorer => new ChatUserDto(explorer.UserId, explorer.Email))

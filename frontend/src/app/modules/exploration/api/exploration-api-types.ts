@@ -117,6 +117,12 @@ export interface CreateTourDto {
   recommendedGroupSize: RecommendedGroupSizeDto | null;
   price: number;
   sourceSurveyId: string | null;
+  sourceZone: SourceZoneDto | null;
+}
+
+export interface SourceZoneDto {
+  row: number;
+  column: number;
 }
 
 export interface TourPriceDto {
@@ -147,6 +153,16 @@ export interface TourKeyPointsDto {
   status: TourStatus;
   keyPoints: KeyPointDto[];
   lengthKm: number | null;
+  sourceZone: TourSourceZoneDto | null;
+}
+
+export interface TourSourceZoneDto {
+  row: number;
+  column: number;
+  southLatitude: number;
+  northLatitude: number;
+  westLongitude: number;
+  eastLongitude: number;
 }
 
 export interface KeyPointDataDto {
@@ -426,6 +442,8 @@ export interface SearchZoneDto {
   eastLongitude: number;
   searchCount: number;
   averageResultCount: number;
+  isHighlighted: boolean;
+  isCovered: boolean;
 }
 
 export interface LocationSearchAnalyticsDto {
@@ -434,7 +452,7 @@ export interface LocationSearchAnalyticsDto {
   mostCommonDifficulties: DifficultyCountDto[];
   mostCommonTags: TagCountDto[];
   mostCommonPriceRanges: PriceRangeCountDto[];
-  highlightedZones: SearchZoneDto[];
+  zones: SearchZoneDto[];
 }
 
 export interface WeeklySearchCountDto {
@@ -447,6 +465,13 @@ export interface ZoneDetailsDto {
   mostCommonDifficulties: DifficultyCountDto[];
   mostCommonTags: TagCountDto[];
   weeks: WeeklySearchCountDto[];
+  coverage: ZoneCoverageDto | null;
+}
+
+export interface ZoneCoverageDto {
+  firstPublishedAt: string;
+  searchCountBeforePublication: number;
+  searchCountAfterPublication: number;
 }
 
 export interface PreferredRegionDto {

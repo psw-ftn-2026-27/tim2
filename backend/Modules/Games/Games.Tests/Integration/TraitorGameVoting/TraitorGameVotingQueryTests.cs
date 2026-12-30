@@ -57,4 +57,22 @@ public class TraitorGameVotingQueryTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    // SeventhExplorer, the traitor, was alone at the lock of PublishedFreedomSquare and with SecondExplorer at the lock
+    // of PublishedNameOfMaryChurch.
+    [Fact]
+    public async Task Reveal_holds_the_started_locks_with_the_name_of_the_point_and_the_players_in_range()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
+        var seeded = TraitorGameSeed.SynagogueEveningGameFinishedWithTeamWinning;
+
+        var reveal = await client.GetFromJsonAsync<TraitorRevealDto>($"/api/games/traitor-games/{seeded.Id}/reveal", JsonOptions);
+
+        reveal!.Locks.Select(pointLock => pointLock.PointName)
+            .Should().BeEquivalentTo([QuizSeed.PublishedFreedomSquare.Name, QuizSeed.PublishedNameOfMaryChurch.Name]);
+        reveal.Locks.Single(pointLock => pointLock.PointName == QuizSeed.PublishedFreedomSquare.Name).PlayersInRangeIds
+            .Should().BeEquivalentTo([WellKnownUsers.SeventhExplorer]);
+        reveal.Locks.Single(pointLock => pointLock.PointName == QuizSeed.PublishedNameOfMaryChurch.Name).PlayersInRangeIds
+            .Should().BeEquivalentTo([WellKnownUsers.SeventhExplorer, WellKnownUsers.SecondExplorer]);
+    }
 }

@@ -10,8 +10,6 @@ public sealed class PeakConquest : AggregateRoot
     private const int MaximumNameLength = 60;
     private const int MaximumDescriptionLength = 1000;
     private const int MinimumChallengesToPublish = 3;
-    private const int EasyBadgesForMedium = 3;
-    private const int MediumBadgesForHard = 5;
 
     private readonly List<PeakChallenge> _challenges = [];
 
@@ -176,19 +174,6 @@ public sealed class PeakConquest : AggregateRoot
     public int MinimumTeamSize()
     {
         return _challenges.Max(challenge => challenge.Content.RequiredParticipants);
-    }
-
-    // What the club still lacks for this difficulty, or null when it lacks nothing.
-    public BadgeShortage? MissingBadges(ClubBadges badges)
-    {
-        return Difficulty switch
-        {
-            PeakConquestDifficulty.Medium when badges.Easy < EasyBadgesForMedium =>
-                new BadgeShortage(EasyBadgesForMedium - badges.Easy, PeakConquestDifficulty.Easy),
-            PeakConquestDifficulty.Hard when badges.Medium < MediumBadgesForHard =>
-                new BadgeShortage(MediumBadgesForHard - badges.Medium, PeakConquestDifficulty.Medium),
-            _ => null
-        };
     }
 
     private void EnsureStatusIs(PeakConquestStatus requiredStatus)

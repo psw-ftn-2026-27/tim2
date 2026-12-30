@@ -6,4 +6,5 @@ public sealed record TourKeyPointsDto(
     string Name,
     TourStatus Status,
     List<KeyPointDto> KeyPoints,
-    double? LengthKm);
+    double? LengthKm,
+    TourSourceZoneDto? SourceZone);

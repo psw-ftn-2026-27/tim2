@@ -329,11 +329,16 @@ export interface PeakChallengeContentDto {
   location: LocationDto | null;
 }
 
+export type ClubConquestState = 'Available' | 'Registered' | 'Completed' | 'MissingBadges';
+
 export interface PublishedPeakConquestSummaryDto {
   id: string;
   name: string;
   difficulty: PeakConquestDifficulty;
   challengeCount: number;
+  solvedByClubCount: number;
+  clubState: ClubConquestState | null;
+  missingBadges: MissingBadgesDto | null;
 }
 
 export interface PlayerPeakChallengeDto {
@@ -423,6 +428,12 @@ export interface RegistrationChallengeDto {
   completionMessage: string | null;
 }
 
+export interface ClubBadgeDto {
+  conquestName: string;
+  difficulty: PeakConquestDifficulty;
+  awardedAt: string;
+}
+
 export interface RegistrationDto {
   id: string;
   conquestId: string;
@@ -437,6 +448,7 @@ export interface RegistrationDto {
   isParticipant: boolean;
   solvedChallengeCount: number;
   completedAt: string | null;
+  badge: ClubBadgeDto | null;
   currentAttempt: RegistrationAttemptDto | null;
   participants: RegistrationParticipantDto[];
   challenges: RegistrationChallengeDto[];
@@ -635,6 +647,16 @@ export interface TraitorGameDto {
   isInTaskPhase: boolean;
   status: TraitorGameStatus;
   voting: TraitorVotingDto | null;
+  startedLocks: TraitorStartedLockDto[];
+}
+
+export interface TraitorStartedLockDto {
+  quizId: string;
+  name: string | null;
+  location: QuizLocationDto | null;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
 }
 
 export interface CastTraitorVoteDto {
@@ -655,6 +677,13 @@ export interface TraitorRevealDto {
   solvedTeamTaskCount: number;
   teamTaskCount: number;
   votes: TraitorRevealedVoteDto[];
+  locks: TraitorRevealedLockDto[];
+}
+
+export interface TraitorRevealedLockDto {
+  pointName: string | null;
+  startsAt: string;
+  playersInRangeIds: string[];
 }
 
 export interface AnswerTraitorTaskDto {
@@ -672,4 +701,21 @@ export interface TraitorGameStatisticsDto {
   averageSolvedTeamTaskRate: number | null;
   averageTraitorVoteRate: number | null;
   averagePlayerCount: number | null;
+  traitorAloneInRangeLockRate: number | null;
+}
+
+export interface TraitorLockOptionsDto {
+  remainingLocks: number;
+  points: TraitorLockPointDto[];
+}
+
+export interface TraitorLockPointDto {
+  quizId: string;
+  name: string | null;
+  location: QuizLocationDto | null;
+  metersToRange: number | null;
+  lockStartsAt: string | null;
+  lockEndsAt: string | null;
+  isLocked: boolean;
+  refusalReason: string | null;
 }

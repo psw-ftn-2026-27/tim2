@@ -25,9 +25,21 @@ internal static class TraitorGameSeed
         TimeSpan.FromHours(3),
         500);
 
+    // Locks that start an hour after the activation and last three hours, in a task phase of six hours, so one lock
+    // lasts and another one is still pending while the tests run. Three locks, so one is left.
+    private static readonly TraitorGameSettings LongLockSettings = new(
+        TimeSpan.FromHours(3),
+        TimeSpan.FromHours(6),
+        TimeSpan.FromHours(1),
+        TimeSpan.FromHours(3),
+        3,
+        TimeSpan.FromMinutes(3),
+        500);
+
     public static readonly TraitorGame SynagogueEveningOfferAwaitingOnlyThirdExplorer;
     public static readonly TraitorGame SynagogueEveningOfferAwaitingExplorerAndThirdExplorer;
     public static readonly TraitorGame SynagogueEveningGameInProgressWithSecondExplorer;
+    public static readonly TraitorGame SynagogueEveningGameInProgressWithActiveAndPendingLock;
     public static readonly TraitorGame SynagogueEveningGameWithEndedTaskPhase;
     public static readonly TraitorGame SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer;
     public static readonly TraitorGame SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer;
@@ -86,6 +98,36 @@ internal static class TraitorGameSeed
             DateTime.UtcNow.AddMinutes(-17));
         SynagogueEveningGameInProgressWithSecondExplorer.AnswerTask(
             WellKnownUsers.SecondExplorer, QuizSeed.RetiredSynagogueGarden.Id, new TraitorTaskAnswer(0, true), DateTime.UtcNow.AddMinutes(-10));
+
+        // The same players as in the game above, with FourthExplorer, who stands at the synagogue, as the traitor. Its
+        // offer ended before theirs, so it is not the latest offer of any player. The lock on PublishedSynagogue lasts,
+        // the one on PublishedFreedomSquare is pending, and one lock is left. FourthExplorer and SecondExplorer have
+        // their tasks on RetiredSynagogueGarden and PublishedSynagogue, so the pending lock is on none of their tasks.
+        SynagogueEveningGameInProgressWithActiveAndPendingLock = new(
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
+            SocialChallengeRunSeed.SynagogueEveningSolvedForGameInProgress.Id,
+            [WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, WellKnownUsers.SeventhExplorer, WellKnownUsers.EighthExplorer, WellKnownUsers.FourthExplorer],
+            LongLockSettings,
+            DateTime.UtcNow.AddHours(-3).AddMinutes(-1));
+        SynagogueEveningGameInProgressWithActiveAndPendingLock.Accept(WellKnownUsers.SecondExplorer, DateTime.UtcNow.AddHours(-3));
+        SynagogueEveningGameInProgressWithActiveAndPendingLock.Accept(WellKnownUsers.SixthExplorer, DateTime.UtcNow.AddHours(-3));
+        SynagogueEveningGameInProgressWithActiveAndPendingLock.Accept(WellKnownUsers.SeventhExplorer, DateTime.UtcNow.AddHours(-3));
+        SynagogueEveningGameInProgressWithActiveAndPendingLock.Accept(WellKnownUsers.EighthExplorer, DateTime.UtcNow.AddHours(-3));
+        SynagogueEveningGameInProgressWithActiveAndPendingLock.Accept(WellKnownUsers.FourthExplorer, DateTime.UtcNow.AddHours(-3));
+        SynagogueEveningGameInProgressWithActiveAndPendingLock.Start(
+            [WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, WellKnownUsers.SeventhExplorer, WellKnownUsers.EighthExplorer, WellKnownUsers.FourthExplorer],
+            WellKnownUsers.FourthExplorer,
+            [
+                new TraitorTaskPoint(QuizSeed.RetiredSynagogueGarden.Id, [0]),
+                new TraitorTaskPoint(QuizSeed.PublishedSynagogue.Id, [0]),
+                new TraitorTaskPoint(QuizSeed.PublishedFreedomSquare.Id, [1, 0]),
+                new TraitorTaskPoint(QuizSeed.PublishedNameOfMaryChurch.Id, [0])
+            ],
+            DateTime.UtcNow.AddHours(-2).AddMinutes(-50));
+        SynagogueEveningGameInProgressWithActiveAndPendingLock.LockPoint(
+            WellKnownUsers.FourthExplorer, QuizSeed.PublishedSynagogue.Id, [WellKnownUsers.FourthExplorer], DateTime.UtcNow.AddHours(-2).AddMinutes(-40));
+        SynagogueEveningGameInProgressWithActiveAndPendingLock.LockPoint(
+            WellKnownUsers.FourthExplorer, QuizSeed.PublishedFreedomSquare.Id, [WellKnownUsers.FourthExplorer], DateTime.UtcNow.AddMinutes(-10));
 
         // The four games below are over their task phase. Their players are already in the game in progress above, and
         // ThirdExplorer, who accepts an offer in the tests, declined all four, so no seeded offer is blocked.
@@ -166,7 +208,8 @@ internal static class TraitorGameSeed
         SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer.CastVote(WellKnownUsers.SixthExplorer, WellKnownUsers.SecondExplorer, DateTime.UtcNow.AddMinutes(-6));
 
         // The team solved three of its six tasks, and the traitor, SeventhExplorer, got two votes against one for
-        // SecondExplorer. SixthExplorer abstained, so the voting finished at its planned end.
+        // SecondExplorer. SixthExplorer abstained, so the voting finished at its planned end. Both locks started in the
+        // task phase: at the first only the traitor was in range, at the second SecondExplorer too.
         SynagogueEveningGameFinishedWithTeamWinning = new(
             SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
             SocialChallengeRunSeed.SynagogueEveningSolvedForFinishedGame.Id,
@@ -188,6 +231,8 @@ internal static class TraitorGameSeed
                 new TraitorTaskPoint(QuizSeed.PublishedNameOfMaryChurch.Id, [0])
             ],
             DateTime.UtcNow.AddMinutes(-58));
+        SynagogueEveningGameFinishedWithTeamWinning.LockPoint(
+            WellKnownUsers.SeventhExplorer, QuizSeed.PublishedFreedomSquare.Id, [WellKnownUsers.SeventhExplorer], DateTime.UtcNow.AddMinutes(-56));
         SynagogueEveningGameFinishedWithTeamWinning.AnswerTask(
             WellKnownUsers.SecondExplorer, QuizSeed.RetiredSynagogueGarden.Id, new TraitorTaskAnswer(0, true), DateTime.UtcNow.AddMinutes(-50));
         SynagogueEveningGameFinishedWithTeamWinning.AnswerTask(
@@ -196,6 +241,11 @@ internal static class TraitorGameSeed
             WellKnownUsers.SixthExplorer, QuizSeed.PublishedSynagogue.Id, new TraitorTaskAnswer(0, true), DateTime.UtcNow.AddMinutes(-50));
         SynagogueEveningGameFinishedWithTeamWinning.AnswerTask(
             WellKnownUsers.SixthExplorer, QuizSeed.PublishedFreedomSquare.Id, new TraitorTaskAnswer(1, false), DateTime.UtcNow.AddMinutes(-50));
+        SynagogueEveningGameFinishedWithTeamWinning.LockPoint(
+            WellKnownUsers.SeventhExplorer,
+            QuizSeed.PublishedNameOfMaryChurch.Id,
+            [WellKnownUsers.SeventhExplorer, WellKnownUsers.SecondExplorer],
+            DateTime.UtcNow.AddMinutes(-48));
         SynagogueEveningGameFinishedWithTeamWinning.StartVotingIfDue(DateTime.UtcNow.AddMinutes(-37));
         SynagogueEveningGameFinishedWithTeamWinning.CastVote(WellKnownUsers.SecondExplorer, WellKnownUsers.SeventhExplorer, DateTime.UtcNow.AddMinutes(-36));
         SynagogueEveningGameFinishedWithTeamWinning.CastVote(WellKnownUsers.SeventhExplorer, WellKnownUsers.SecondExplorer, DateTime.UtcNow.AddMinutes(-36));
@@ -227,6 +277,7 @@ internal static class TraitorGameSeed
     public static TraitorGame[] All =>
     [
         SynagogueEveningOfferAwaitingOnlyThirdExplorer, SynagogueEveningOfferAwaitingExplorerAndThirdExplorer, SynagogueEveningGameInProgressWithSecondExplorer,
+        SynagogueEveningGameInProgressWithActiveAndPendingLock,
         SynagogueEveningGameWithEndedTaskPhase, SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer,
         SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer, SynagogueEveningGameFinishedWithTeamWinning,
         LibraryGatheringOfferFailedForLackOfPlayers, LibraryGatheringOfferEndedYesterdayWithTwoConfirmations

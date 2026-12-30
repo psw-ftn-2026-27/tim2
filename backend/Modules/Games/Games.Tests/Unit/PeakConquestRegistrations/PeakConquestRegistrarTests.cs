@@ -12,7 +12,7 @@ public class PeakConquestRegistrarTests
 {
     private const int MostRequiredParticipants = 4;
     private static readonly DateTime Now = new(2026, 12, 29, 10, 0, 0, DateTimeKind.Utc);
-    private static readonly ClubBadges NoBadges = new(0, 0);
+    private static readonly ClubBadges NoBadges = new([]);
 
     private readonly PeakConquestRegistrar _registrar = new();
     private readonly List<Guid> _memberIds = Enumerable.Range(0, MostRequiredParticipants + 1).Select(_ => Guid.NewGuid()).ToList();

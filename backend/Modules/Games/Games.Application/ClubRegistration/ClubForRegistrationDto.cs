@@ -1,3 +1,5 @@
+using Games.Application.PeakConquestRegistrations;
+
 namespace Games.Application.ClubRegistration;
 
 // Members include the owner. ActiveRegistrationId is null while the club is not registered for the conquest, and also

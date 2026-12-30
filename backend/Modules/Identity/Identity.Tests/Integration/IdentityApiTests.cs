@@ -84,15 +84,26 @@ public sealed class IdentityApiTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Search_by_part_of_email_finds_every_matching_explorer()
+    public async Task Search_by_part_of_the_email_before_the_at_sign_finds_every_matching_explorer()
     {
         using var scope = Factory.Services.CreateScope();
         var identityApi = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
 
-        var explorers = await identityApi.SearchExplorersByEmailAsync("Explorer@TEST");
+        var explorers = await identityApi.SearchExplorersByEmailAsync("Explorer");
 
         explorers.Should().BeEquivalentTo(
             UserSeed.Explorers.Select(user => new ExplorerSummary(user.Id, user.Email!)));
+    }
+
+    [Fact]
+    public async Task Search_does_not_look_at_the_part_of_the_email_after_the_at_sign()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var identityApi = scope.ServiceProvider.GetRequiredService<IIdentityApi>();
+
+        var explorers = await identityApi.SearchExplorersByEmailAsync("test");
+
+        explorers.Should().BeEmpty();
     }
 
     [Fact]

@@ -34,13 +34,8 @@ public sealed class PeopleDiscoveryQueries
             return new PageResult<FoundUserDto>([], 0);
         }
 
-        // Identity searches whole emails, so the matches outside the name are dropped here.
-        var searchedName = name.Trim();
-        var explorers = await _identityApi.SearchExplorersByEmailAsync(searchedName);
-        var matches = explorers
-            .Where(explorer => explorer.UserId != userId
-                && NameOf(explorer.Email).Contains(searchedName, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        var explorers = await _identityApi.SearchExplorersByEmailAsync(name);
+        var matches = explorers.Where(explorer => explorer.UserId != userId).ToList();
 
         // All matches are ranked before the page is cut out of them.
         var users = await ToRankedUsersAsync(

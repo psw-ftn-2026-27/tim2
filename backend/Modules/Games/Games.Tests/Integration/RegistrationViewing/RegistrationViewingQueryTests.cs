@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
 using Games.Application.Locations;
+using Games.Application.PeakConquestRegistrations;
 using Games.Application.PeakConquests;
 using Games.Application.RegistrationViewing;
 using Games.Domain.PeakConquestRegistrations;
@@ -55,6 +56,7 @@ public class RegistrationViewingQueryTests : BaseIntegrationTest
         registration!.IsParticipant.Should().BeTrue();
         registration.SolvedChallengeCount.Should().Be(1);
         registration.CompletedAt.Should().BeNull();
+        registration.Badge.Should().BeNull();
         registration.CurrentAttempt!.JoinedUserIds.Should().Equal(WellKnownUsers.SecondExplorer);
         registration.CurrentAttempt.EndsAt.Should().Be(seeded.Attempts.Single(attempt => attempt.SolvedAt is null).EndsAt);
         registration.Challenges
@@ -63,6 +65,20 @@ public class RegistrationViewingQueryTests : BaseIntegrationTest
                 (RegistrationChallengeState.Solved, true, solvedContent.Xp, true, solvedContent.CompletionMessage),
                 (RegistrationChallengeState.Current, false, null, false, null),
                 (RegistrationChallengeState.Upcoming, false, null, false, null));
+    }
+
+    [Fact]
+    public async Task Participant_sees_the_badge_of_a_completed_registration_after_the_conquest_was_archived()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var seeded = PeakConquestRegistrationSeed.SailorsCompletedArchived;
+        var conquest = PeakConquestSeed.ArchivedCompletedBySailors;
+
+        var registration = await client.GetFromJsonAsync<RegistrationDto>($"{Url}/{seeded.Id}", JsonOptions);
+
+        registration!.ConquestStatus.Should().Be(PeakConquestStatus.Archived);
+        registration.State.Should().Be(PeakConquestRegistrationState.Completed);
+        registration.Badge.Should().Be(new ClubBadgeDto(conquest.Name, conquest.Difficulty, seeded.CompletedAt!.Value));
     }
 
     // The messages of this conquest have only ASCII letters, so they would appear in the body as they are written.
@@ -128,12 +144,15 @@ public class RegistrationViewingQueryTests : BaseIntegrationTest
         registrations!.Items.Should().NotContain(registration => registration.Id == seeded.Id);
     }
 
-    // The owner was not chosen for one of the seeded registrations.
+    // The user owns the photographers' club and sees all of its registrations, although they were not chosen for one of
+    // them. In the sailors' club they are only a member, but were chosen for all of its registrations.
     [Fact]
     public async Task Registration_list_shows_when_each_registration_was_made_and_what_ended_it()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
-        var expected = PeakConquestRegistrationSeed.All.Where(seeded => seeded.ClubId == SocialReseed.PhotographersClubId).ToList();
+        var expected = PeakConquestRegistrationSeed.All
+            .Where(seeded => seeded.ClubId == SocialReseed.PhotographersClubId || seeded.ClubId == SocialReseed.SailorsClubId)
+            .ToList();
 
         var registrations = await client.GetFromJsonAsync<PageResult<RegistrationSummaryDto>>($"{Url}?pageSize=100", JsonOptions);
 
