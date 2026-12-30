@@ -1,4 +1,4 @@
-using Games.Application.QuizLocations;
+using Games.Application.TraitorGamePlaying;
 using Games.Application.TraitorGames;
 using Games.Domain.Locations;
 using Games.Domain.TraitorGames;
@@ -37,41 +37,31 @@ public sealed class TraitorPointLockingQueries
         var now = DateTime.UtcNow;
         game.EnsureCanLock(playerId, now);
 
+        var locks = game.Locks();
         var quizIds = game.Points().ToList();
         var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(quizIds);
         var position = await _positionsApi.GetPositionAsync(playerId);
         var playerLocation = position is null ? null : new Location(position.Latitude, position.Longitude);
         var points = quizIds
-            .Select(quizId =>
-            {
-                var quiz = quizzes.FirstOrDefault(quiz => quiz.QuizId == quizId);
-                var pendingOrActiveLock = game.Locks().PendingOrActiveLock(quizId, now);
-                var refusal = game.Locks().LockRefusalReason(quizId, now);
-                return new TraitorLockPointDto(
-                    quizId,
-                    quiz?.Name,
-                    quiz?.Location,
-                    MetersToRange(playerLocation, quiz?.Location),
-                    pendingOrActiveLock?.StartsAt,
-                    pendingOrActiveLock?.EndsAt,
-                    game.Locks().ActiveLock(quizId, now) is not null,
-                    refusal is null ? null : TraitorLockRefusalMessage.For(refusal.Value));
-            })
+            .Select(quizId => ToPoint(quizId, quizzes.FirstOrDefault(quiz => quiz.QuizId == quizId), locks, playerLocation, now))
             .OrderBy(point => point.Name)
             .ToList();
-        return new TraitorLockOptionsDto(game.Locks().RemainingLocks(), points);
+        return new TraitorLockOptionsDto(locks.RemainingLocks(), points);
     }
 
-    // How much closer the traitor must come to the point, rounded up so that 0 means within its range; the same
-    // calculation as for the tasks in TraitorGamePlayingQueries.
-    private static int? MetersToRange(Location? playerLocation, QuizLocationDto? quizLocation)
+    private static TraitorLockPointDto ToPoint(
+        Guid quizId, TraitorTaskQuizDto? quiz, TraitorGameLocks locks, Location? playerLocation, DateTime now)
     {
-        if (playerLocation is null || quizLocation is null)
-        {
-            return null;
-        }
-
-        var distance = playerLocation.DistanceInMetersTo(new Location(quizLocation.Latitude, quizLocation.Longitude));
-        return (int)Math.Ceiling(Math.Max(0, distance - quizLocation.RangeInMeters));
+        var pendingOrActiveLock = locks.PendingOrActiveLock(quizId, now);
+        var refusal = locks.LockRefusalReason(quizId, now);
+        return new TraitorLockPointDto(
+            quizId,
+            quiz?.Name,
+            quiz?.Location,
+            TraitorPointRange.MetersToRange(playerLocation, quiz?.Location),
+            pendingOrActiveLock?.StartsAt,
+            pendingOrActiveLock?.EndsAt,
+            locks.ActiveLock(quizId, now) is not null,
+            refusal is null ? null : TraitorLockRefusalMessage.For(refusal.Value));
     }
 }

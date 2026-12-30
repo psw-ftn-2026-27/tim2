@@ -34,15 +34,6 @@ public sealed class TraitorGameVotingQueries
             .Where(player => player.Response == TraitorGameResponse.Accepted)
             .Select(player => new TraitorRevealedVoteDto(player.PlayerId, player.Vote?.VotedForPlayerId))
             .ToList();
-        var startedLocks = game.Locks().StartedLocks(DateTime.UtcNow);
-        var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(startedLocks.Select(pointLock => pointLock.QuizId).ToList());
-        var locks = startedLocks
-            .OrderBy(pointLock => pointLock.StartsAt)
-            .Select(pointLock => new TraitorRevealedLockDto(
-                quizzes.FirstOrDefault(quiz => quiz.QuizId == pointLock.QuizId)?.Name,
-                pointLock.StartsAt,
-                pointLock.PlayersInRangeIds))
-            .ToList();
         return new TraitorRevealDto(
             outcome.Winner(),
             game.TraitorId!.Value,
@@ -50,6 +41,19 @@ public sealed class TraitorGameVotingQueries
             outcome.SolvedTeamTaskCount(),
             outcome.TeamTaskCount(),
             votes,
-            locks);
+            await GetRevealedLocksAsync(game));
+    }
+
+    private async Task<List<TraitorRevealedLockDto>> GetRevealedLocksAsync(TraitorGame game)
+    {
+        var startedLocks = game.Locks().StartedLocks(DateTime.UtcNow);
+        var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(startedLocks.Select(pointLock => pointLock.QuizId).ToList());
+        return startedLocks
+            .OrderBy(pointLock => pointLock.StartsAt)
+            .Select(pointLock => new TraitorRevealedLockDto(
+                quizzes.FirstOrDefault(quiz => quiz.QuizId == pointLock.QuizId)?.Name,
+                pointLock.StartsAt,
+                pointLock.PlayersInRangeIds))
+            .ToList();
     }
 }
