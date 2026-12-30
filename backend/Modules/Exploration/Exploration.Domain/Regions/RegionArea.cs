@@ -35,4 +35,10 @@ public sealed record RegionArea
 
         return distanceKm < RadiusKm + other.RadiusKm;
     }
+
+    // A location on the edge is in the area.
+    public bool Contains(Location location)
+    {
+        return Center.DistanceInMetersTo(location) / MetersPerKilometer <= RadiusKm;
+    }
 }

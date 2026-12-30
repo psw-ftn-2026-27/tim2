@@ -5,6 +5,7 @@ namespace Exploration.Application.TourPreferences;
 public interface ITourPreferenceRepository
 {
     Task<TourPreference?> GetByTouristIdAsync(Guid touristId);
+    Task<List<TourPreference>> GetAllAsync();
     void Add(TourPreference preference);
     void Remove(TourPreference preference);
 }

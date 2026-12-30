@@ -33,6 +33,10 @@ internal static class TourConfiguration
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Navigation(tour => tour.KeyPoints).AutoInclude();
+
+        // PostgreSQL's xmin changes with every update of the row. As a concurrency token it makes the second of two
+        // simultaneous publishings fail when it saves, instead of notifying the tourists about the tour twice.
+        builder.Property<uint>("xmin").IsRowVersion();
     }
 
     private static void ConfigureKeyPoint(EntityTypeBuilder<KeyPoint> builder)

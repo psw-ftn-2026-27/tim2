@@ -27,6 +27,40 @@ public class TourPublishingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Recommended_tourists_are_notified_about_a_published_tour_with_their_reasons()
+    {
+        var tour = TourSeed.PublishableFortressGalleriesFromAnsweredSurvey;
+        var region = PreferredRegionsSeed.FifthExplorersPetrovaradin.Regions[0];
+        var touristWithAllReasons = WellKnownUsers.FifthExplorer;
+        var touristWithOneReason = WellKnownUsers.FourthExplorer;
+        var client = Factory.CreateClientFor(tour.AuthorId, "explorer");
+        var allReasonsBefore = await NotificationsOfAsync(touristWithAllReasons);
+        var oneReasonBefore = await NotificationsOfAsync(touristWithOneReason);
+
+        var response = await client.PostAsync($"/api/exploration/tours/{tour.Id}/publish", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var receivedWithAllReasons = (await NotificationsOfAsync(touristWithAllReasons))
+            .Where(notification => allReasonsBefore.All(old => old.Id != notification.Id));
+        receivedWithAllReasons.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Type = "TourPublished",
+            Title = "New tour for you",
+            Text = $"{tour.Name} was published. It matches your preferences, comes from a survey you answered and starts in your region {region.Name}.",
+            Link = $"/exploration/tours/{tour.Id}"
+        });
+        var receivedWithOneReason = (await NotificationsOfAsync(touristWithOneReason))
+            .Where(notification => oneReasonBefore.All(old => old.Id != notification.Id));
+        receivedWithOneReason.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Type = "TourPublished",
+            Title = "New tour for you",
+            Text = $"{tour.Name} was published. It comes from a survey you answered.",
+            Link = $"/exploration/tours/{tour.Id}"
+        });
+    }
+
+    [Fact]
     public async Task Explorer_cannot_publish_another_authors_tour()
     {
         var client = Factory.CreateClientFor(Guid.NewGuid(), "explorer");
@@ -37,6 +71,26 @@ public class TourPublishingCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
         var stored = assertContext.Tours.Single(tour => tour.Id == TourSeed.PublishableRiverside.Id);
         stored.Status.Should().Be(TourStatus.Draft);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_publish_a_tour()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsync($"/api/exploration/tours/{TourSeed.PublishableRiverside.Id}/publish", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_publish_a_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsync($"/api/exploration/tours/{TourSeed.PublishableRiverside.Id}/publish", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]

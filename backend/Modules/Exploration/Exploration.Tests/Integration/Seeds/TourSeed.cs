@@ -13,6 +13,7 @@ internal static class TourSeed
     public static readonly Tour DraftFortressHistoryFromSurvey = new(WellKnownUsers.Explorer, "Istorija tvrđave", "Kratak opis ture nastale iz upitnika.", TourDifficulty.Easy, ["tvrđava", "istorija"], SurveySeed.ClosedFortressWishesWithFiveAnswersAndATour.Id);
     public static readonly Tour DraftNoviSadCentreFromZone = new(WellKnownUsers.Explorer, "Centar Novog Sada", "Kratak opis ture nastale iz zone.", TourDifficulty.Easy, ["grad"], sourceZone: new SearchZone(new Location(45.2551, 19.8452)));
     public static readonly Tour PublishableRiverside;
+    public static readonly Tour PublishableFortressGalleriesFromAnsweredSurvey;
     public static readonly Tour PublishedVineyards;
     public static readonly Tour PublishedMonasteries;
     public static readonly Tour PublishedLakeside;
@@ -52,6 +53,13 @@ internal static class TourSeed
         PublishableRiverside.AddKeyPoint("Štrand", "Gradska plaža na obali Dunava.", "/images/strand.jpg", new Location(45.2440, 19.8530), null, true);
         PublishableRiverside.AddKeyPoint("Most slobode", "Završetak staze kod viseće konstrukcije mosta.", "/images/most-slobode-kraj.jpg", new Location(45.2390, 19.8290), "Ispod mosta je mirno mesto za predah.", false);
         PublishableRiverside.SetCalculatedLength(5.6);
+
+        PublishableFortressGalleriesFromAnsweredSurvey = new(WellKnownUsers.Explorer, "Galerije Petrovaradina", "Obilazak počinje kod Sahat kule na Petrovaradinskoj tvrđavi, vodi pored ateljea i galerija u starim kasarnama i završava se u Podgrađu.", TourDifficulty.Easy, ["tvrđava"], SurveySeed.ClosedFortressWishesWithFiveAnswersAndATour.Id);
+        PublishableFortressGalleriesFromAnsweredSurvey.ChangeRecommendedGroupSize(2, 10);
+        PublishableFortressGalleriesFromAnsweredSurvey.AddTransportTime(TransportMode.Walking, 60);
+        PublishableFortressGalleriesFromAnsweredSurvey.AddKeyPoint("Sahat kula", "Kula sa velikim satom iznad Dunava.", "/images/sahat-kula.jpg", new Location(45.2530, 19.8620), null, true);
+        PublishableFortressGalleriesFromAnsweredSurvey.AddKeyPoint("Podgrađe", "Stare ulice ispod tvrđave.", "/images/podgradje.jpg", new Location(45.2540, 19.8650), null, true);
+        PublishableFortressGalleriesFromAnsweredSurvey.SetCalculatedLength(0.9);
 
         PublishedVineyards = new(WellKnownUsers.Explorer, "Vinogradi Sremskih Karlovaca", "Tura vodi kroz vinograde na obroncima Fruške gore, uz obilazak dva porodična podruma i degustaciju bermeta u Sremskim Karlovcima.", TourDifficulty.Moderate, ["vino", "priroda"]);
         PublishedVineyards.ChangeRecommendedGroupSize(4, 12);
@@ -279,5 +287,5 @@ internal static class TourSeed
         DraftNisFortressFromItsZoneWithAKeyPointInIt.AddKeyPoint("Stambol kapija", "Ulaz u tvrđavu.", "/images/stambol-kapija.jpg", new Location(43.3247, 21.8958), null, true);
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, DraftFortressHistoryFromSurvey, DraftNoviSadCentreFromZone, PublishableRiverside, PublishedVineyards, PublishedMonasteries, PublishedLakeside, PublishedFreeParkWalk, PublishedCheapGallery, PublishedModeratelyPricedFortress, PublishedExpensiveMountain, ArchivedCastle, DraftOldTownWithThreeKeyPoints, SecondExplorersDraftMarketWithTwoKeyPoints, PublishedBridgesWithTwoKeyPoints, PublishedKalemegdanWithVisibleKeyPointInBelgrade, PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade, PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade, DraftDorcolWithVisibleKeyPointInBelgrade, ArchivedTasmajdanWithVisibleKeyPointInBelgrade, PublishedSynagogueWithSecretOnVisibleKeyPoint, ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition, ArchivedZrenjaninWithMixedSessions, ArchivedSuboticaWithOnlyActiveSessions, ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint, SecondExplorersPublishedValjevoFortressFromItsZone, SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches, PublishedSabacFortressFromAHighlightedZone, FirstPublishedSmederevoFortressFromItsZone, SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone, PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt, DraftNisFortressFromItsZoneWithAKeyPointInIt];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, DraftFortressHistoryFromSurvey, DraftNoviSadCentreFromZone, PublishableRiverside, PublishableFortressGalleriesFromAnsweredSurvey, PublishedVineyards, PublishedMonasteries, PublishedLakeside, PublishedFreeParkWalk, PublishedCheapGallery, PublishedModeratelyPricedFortress, PublishedExpensiveMountain, ArchivedCastle, DraftOldTownWithThreeKeyPoints, SecondExplorersDraftMarketWithTwoKeyPoints, PublishedBridgesWithTwoKeyPoints, PublishedKalemegdanWithVisibleKeyPointInBelgrade, PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade, PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade, DraftDorcolWithVisibleKeyPointInBelgrade, ArchivedTasmajdanWithVisibleKeyPointInBelgrade, PublishedSynagogueWithSecretOnVisibleKeyPoint, ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition, ArchivedZrenjaninWithMixedSessions, ArchivedSuboticaWithOnlyActiveSessions, ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint, SecondExplorersPublishedValjevoFortressFromItsZone, SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches, PublishedSabacFortressFromAHighlightedZone, FirstPublishedSmederevoFortressFromItsZone, SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone, PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt, DraftNisFortressFromItsZoneWithAKeyPointInIt];
 }

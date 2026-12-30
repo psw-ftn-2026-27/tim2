@@ -18,6 +18,11 @@ internal sealed class TourPreferenceRepository : ITourPreferenceRepository
         return _dbContext.TourPreferences.FirstOrDefaultAsync(preference => preference.TouristId == touristId);
     }
 
+    public Task<List<TourPreference>> GetAllAsync()
+    {
+        return _dbContext.TourPreferences.ToListAsync();
+    }
+
     public void Add(TourPreference preference)
     {
         _dbContext.TourPreferences.Add(preference);

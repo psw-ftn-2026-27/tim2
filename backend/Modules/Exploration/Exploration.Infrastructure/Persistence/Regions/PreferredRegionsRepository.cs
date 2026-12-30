@@ -18,6 +18,11 @@ internal sealed class PreferredRegionsRepository : IPreferredRegionsRepository
         return _dbContext.PreferredRegions.FirstOrDefaultAsync(regions => regions.TouristId == touristId);
     }
 
+    public Task<List<PreferredRegions>> GetAllAsync()
+    {
+        return _dbContext.PreferredRegions.ToListAsync();
+    }
+
     public void Add(PreferredRegions regions)
     {
         _dbContext.PreferredRegions.Add(regions);
