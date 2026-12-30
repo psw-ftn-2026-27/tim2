@@ -118,6 +118,26 @@ public class PeakConquestSolvingCommandTests : BaseIntegrationTest
         }
     }
 
+    // The same check would solve the awaited challenge, but this one belongs to another conquest.
+    [Fact]
+    public async Task Check_for_a_challenge_of_another_conquest_solves_nothing_and_leaves_no_notification()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+        var explorerBefore = await NotificationsOfAsync(WellKnownUsers.Explorer);
+        var secondExplorerBefore = await NotificationsOfAsync(WellKnownUsers.SecondExplorer);
+        var thirdExplorerBefore = await NotificationsOfAsync(WellKnownUsers.ThirdExplorer);
+
+        var response = await client.PostAsync(UrlOf(AwaitingCheck, SecondChallenge, "checks"), null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var stored = LoadStored(AwaitingCheck);
+        stored.SolvedChallengeCount().Should().Be(0);
+        PlayersAt(stored, AwaitedChallenge).Should().BeEquivalentTo([WellKnownUsers.Explorer, WellKnownUsers.ThirdExplorer]);
+        (await NotificationsOfAsync(WellKnownUsers.Explorer)).Should().BeEquivalentTo(explorerBefore);
+        (await NotificationsOfAsync(WellKnownUsers.SecondExplorer)).Should().BeEquivalentTo(secondExplorerBefore);
+        (await NotificationsOfAsync(WellKnownUsers.ThirdExplorer)).Should().BeEquivalentTo(thirdExplorerBefore);
+    }
+
     [Fact]
     public async Task Check_by_someone_outside_the_team_is_rejected_as_if_the_registration_did_not_exist_and_nothing_is_written()
     {

@@ -29,4 +29,10 @@ public sealed record ClubBadges
             _ => null
         };
     }
+
+    // The difficulties for which the club lacks no badges.
+    public List<PeakConquestDifficulty> AllowedDifficulties()
+    {
+        return Enum.GetValues<PeakConquestDifficulty>().Where(difficulty => MissingFor(difficulty) is null).ToList();
+    }
 }

@@ -13,20 +13,17 @@ public sealed class PeakConquestBrowsingQueries
     private readonly IPeakConquestReadRepository _conquestReadRepository;
     private readonly IPeakConquestRepository _conquestRepository;
     private readonly IPeakConquestRegistrationReadRepository _registrationReadRepository;
-    private readonly IPeakConquestRegistrationRepository _registrationRepository;
     private readonly ISocialApi _socialApi;
 
     public PeakConquestBrowsingQueries(
         IPeakConquestReadRepository conquestReadRepository,
         IPeakConquestRepository conquestRepository,
         IPeakConquestRegistrationReadRepository registrationReadRepository,
-        IPeakConquestRegistrationRepository registrationRepository,
         ISocialApi socialApi)
     {
         _conquestReadRepository = conquestReadRepository;
         _conquestRepository = conquestRepository;
         _registrationReadRepository = registrationReadRepository;
-        _registrationRepository = registrationRepository;
         _socialApi = socialApi;
     }
 
@@ -77,13 +74,16 @@ public sealed class PeakConquestBrowsingQueries
         int page, int pageSize, PeakConquestOrder order, Guid clubId, bool onlyAvailable, Guid userId)
     {
         await EnsureClubIsOwnedByAsync(clubId, userId);
-        var badges = new ClubBadges(await _registrationRepository.GetCompletedDifficultiesAsync(clubId));
-        var shortages = Enum.GetValues<PeakConquestDifficulty>().ToDictionary(difficulty => difficulty, badges.MissingFor);
-        var allowedDifficulties = shortages.Where(entry => entry.Value is null).Select(entry => entry.Key).ToList();
+        var clubBadges = await _registrationReadRepository.GetClubBadgesAsync(clubId);
+        var badges = new ClubBadges(clubBadges.Select(badge => badge.Difficulty).ToList());
         var stored = await _conquestReadRepository.GetPublishedAsync(
-            page, pageSize, order, clubId, onlyAvailable ? allowedDifficulties : null);
+            page, pageSize, order, clubId, onlyAvailable ? badges.AllowedDifficulties() : null);
         var items = stored.Items
-            .Select(row => ToDto(row, ToState(row.RegistrationStatus, shortages[row.Difficulty]), shortages[row.Difficulty]))
+            .Select(row =>
+            {
+                var shortage = badges.MissingFor(row.Difficulty);
+                return ToDto(row, ToState(row.RegistrationStatus, shortage), shortage);
+            })
             .ToList();
         return new PageResult<PublishedPeakConquestSummaryDto>(items, stored.TotalCount);
     }

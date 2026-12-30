@@ -175,6 +175,16 @@ public class PeakConquestBrowsingQueryTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task Conquests_with_the_state_of_a_club_that_does_not_exist_are_not_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync($"{Url}?clubId={Guid.NewGuid()}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     // The photographers completed one of these conquests too, but their badge is not here.
     [Fact]
     public async Task Owner_sees_the_badges_of_the_club_from_the_newest()
@@ -200,6 +210,16 @@ public class PeakConquestBrowsingQueryTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
 
         var response = await client.GetAsync(BadgesUrl(SocialReseed.PhotographersClubId));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Badges_of_a_club_that_does_not_exist_are_not_found()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.GetAsync(BadgesUrl(Guid.NewGuid()));
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }

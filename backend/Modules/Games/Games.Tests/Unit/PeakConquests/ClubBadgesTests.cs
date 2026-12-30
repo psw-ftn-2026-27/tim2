@@ -39,4 +39,14 @@ public class ClubBadgesTests
 
         missing.Should().Be(new BadgeShortage(1, missingFrom));
     }
+
+    [Fact]
+    public void Club_is_allowed_only_the_difficulties_for_which_it_lacks_no_badges()
+    {
+        var badges = CreateBadges(3, 4, 0);
+
+        var allowed = badges.AllowedDifficulties();
+
+        allowed.Should().BeEquivalentTo([PeakConquestDifficulty.Easy, PeakConquestDifficulty.Medium]);
+    }
 }
