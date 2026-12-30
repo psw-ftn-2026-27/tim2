@@ -2,9 +2,9 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { MapLocation, MapView } from '../../../../shared/map/map';
+import { MapCircle, MapLocation, MapView } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { SocialChallengeDto } from '../../api/games-api-types';
+import { SocialChallengeDto, TraitorNeighborhoodDto } from '../../api/games-api-types';
 import { QuizLocationFields } from '../../quiz-management/quiz-location-fields/quiz-location-fields';
 import {
   emptySocialChallenge,
@@ -48,6 +48,34 @@ export class SocialChallengeDetails {
 
   // The place picked on the map of the edit form; null while the challenge has no location.
   protected readonly editLocation = signal<MapLocation | null>(null);
+
+  // The published quizzes a Traitor game would count around the picked place. No request is sent while
+  // the option is off or no place is picked; a new address cancels the request for the previous place.
+  protected readonly neighborhood = httpResource<TraitorNeighborhoodDto>(() => {
+    const location = this.editLocation();
+    if (!this.editing() || !this.editForm.offersTraitor().value() || location === null) {
+      return undefined;
+    }
+    return (
+      '/api/games/challenges/traitor-neighborhood' +
+      `?latitude=${location.latitude}&longitude=${location.longitude}`
+    );
+  });
+  protected readonly neighborhoodQuizzes = computed<MapLocation[]>(() =>
+    this.neighborhood.hasValue()
+      ? this.neighborhood.value().quizzes.map((quiz) => ({ ...quiz.location, name: quiz.name }))
+      : [],
+  );
+  protected readonly neighborhoodCircle = computed<MapCircle | null>(() => {
+    const location = this.editLocation();
+    return this.neighborhood.hasValue() && location !== null
+      ? {
+          latitude: location.latitude,
+          longitude: location.longitude,
+          radiusMeters: this.neighborhood.value().radiusInMeters,
+        }
+      : null;
+  });
 
   // Edit is shown only after the challenge has loaded, so the form is filled with that challenge.
   protected startEdit(challenge: SocialChallengeDto): void {

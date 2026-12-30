@@ -41,6 +41,18 @@ export interface SocialChallengeDto {
   location: LocationDto | null;
 }
 
+export interface TraitorNeighborhoodQuizDto {
+  id: string;
+  name: string;
+  location: LocationDto;
+}
+
+export interface TraitorNeighborhoodDto {
+  radiusInMeters: number;
+  requiredQuizCount: number;
+  quizzes: TraitorNeighborhoodQuizDto[];
+}
+
 export type ChallengeType = 'SocialChallenge' | 'Quiz' | 'LocationChallenge' | 'TreasureHunt';
 
 export interface ChallengeDto {
