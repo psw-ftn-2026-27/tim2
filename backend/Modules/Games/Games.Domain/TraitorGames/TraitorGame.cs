@@ -34,6 +34,13 @@ public sealed class TraitorGame : AggregateRoot
     // The locks too are stored in their own table, so without this two simultaneous locks could both pass the number
     // of locks and the check that the point is not locked yet.
     public DateTime? LastPointLockedAt { get; private set; }
+    // Recording who was in range at the start of a lock changes only the lock's row, so without this two simultaneous
+    // checks could both record it, and the second would replace the first.
+    public DateTime? LastLockStartRecordedAt { get; private set; }
+    // Leaving too changes only a player's row, so without this a player could leave while someone votes for them.
+    public DateTime? LastLeftAt { get; private set; }
+    // When the traitor left or their allowed absence ran out, not the time of the check that noticed it.
+    public DateTime? CancelledAt { get; private set; }
     public TraitorGameSettings Settings { get; private set; }
     public IReadOnlyList<TraitorGamePlayer> Players => _players;
     // Every lock the traitor activated, also those that have not started and those that never will.
@@ -124,19 +131,18 @@ public sealed class TraitorGame : AggregateRoot
         StartedAt = now;
         TasksEndAt = now + Settings.TaskPhaseDuration;
         Status = TraitorGameStatus.InProgress;
+        RecordPresence(traitorId, now);
     }
 
     // An offer is active for a player who accepted it until a minute after its end, and a started game until its
-    // voting ends, even when no check has moved it to the voting or finished it yet. A finished or failed game is not.
-    public bool IsActiveAt(DateTime now)
+    // voting ends, even when no check has moved it to the voting or finished it yet. A finished, failed or cancelled
+    // game is not, nor is a started game for a player who left it, nor one whose traitor is gone, even before a check
+    // has cancelled it.
+    public bool IsActiveFor(Guid playerId, DateTime now)
     {
-        return Status switch
-        {
-            TraitorGameStatus.Offered => Offer().IsActiveAt(now),
-            TraitorGameStatus.InProgress => now < TaskPhaseEnd() + Settings.VotingDuration,
-            TraitorGameStatus.Voting => now < VotingEndsAt(),
-            _ => false
-        };
+        return Status == TraitorGameStatus.Offered
+            ? Offer().IsActiveAt(now)
+            : Timeline().IsBeingPlayed(now) && !Timeline().IsTraitorGoneAt(now) && IsPlaying(playerId);
     }
 
     // Tasks are opened and answered only while the game is in progress and its task phase has not ended.
@@ -165,7 +171,8 @@ public sealed class TraitorGame : AggregateRoot
     }
 
     // Called only by TraitorPointLocker, which decides who is in range of the point. Nothing here checks that the
-    // point is one of the traitor's own tasks, so the traitor may lock any point of the game.
+    // point is one of the traitor's own tasks, so the traitor may lock any point of the game. A player who left before
+    // is not recorded: they no longer play, and their saved position does not tell where they are.
     public void LockPoint(Guid playerId, Guid quizId, IReadOnlyList<Guid> playersInRangeIds, DateTime now)
     {
         EnsureCanLock(playerId, now);
@@ -183,8 +190,30 @@ public sealed class TraitorGame : AggregateRoot
             throw new DomainException(TraitorLockRefusalMessage.For(refusal.Value));
         }
 
-        _pointLocks.Add(new TraitorPointLock(quizId, playersInRangeIds, Settings.LockDelay, Settings.LockDuration, now));
+        var recordedIds = playersInRangeIds.Where(IsPlaying).ToList();
+        _pointLocks.Add(new TraitorPointLock(quizId, recordedIds, Settings.LockDelay, Settings.LockDuration, now));
         LastPointLockedAt = now;
+    }
+
+    // The points whose lock started, but nobody has recorded yet who was in range then.
+    public IReadOnlyList<Guid> PointsAwaitingStartRecord(DateTime now)
+    {
+        return Status is TraitorGameStatus.InProgress or TraitorGameStatus.Voting
+            ? Locks().AwaitingStartRecord(now).Select(pointLock => pointLock.QuizId).ToList()
+            : [];
+    }
+
+    // Called only by TraitorPointLocker. The first record stays, so it is safe to repeat.
+    public void RecordPlayersAtLockStart(Guid quizId, IReadOnlyList<Guid> playersInRangeIds, DateTime now)
+    {
+        if (!PointsAwaitingStartRecord(now).Contains(quizId))
+        {
+            return;
+        }
+
+        var index = _pointLocks.FindIndex(pointLock => pointLock.QuizId == quizId && pointLock.IsActive(now));
+        _pointLocks[index] = _pointLocks[index].WithPlayersInRangeAtStart(playersInRangeIds.Where(IsPlaying).ToList());
+        LastLockStartRecordedAt = now;
     }
 
     // Only the traitor locks, and only in the task phase; the points they can lock are shown under the same rule.
@@ -210,25 +239,69 @@ public sealed class TraitorGame : AggregateRoot
     // from before such a change would answer from the old state.
     public TraitorGameLocks Locks()
     {
-        return new TraitorGameLocks(_pointLocks, Settings, TaskPhaseEnd());
+        return new TraitorGameLocks(_pointLocks, Settings, Timeline().TaskPhaseEnd());
     }
 
     // The planned end of the voting; empty until the voting starts.
     public DateTime? VotingEndsAt()
     {
-        return VotingStartedAt + Settings.VotingDuration;
+        return Timeline().VotingEndsAt();
     }
 
     // Any player's check may be the one that starts the voting, so a call that comes too early or again changes nothing.
     public void StartVotingIfDue(DateTime now)
     {
-        if (Status != TraitorGameStatus.InProgress || now < TaskPhaseEnd())
+        var taskPhaseEnd = Timeline().TaskPhaseEnd();
+        if (Status != TraitorGameStatus.InProgress || now < taskPhaseEnd)
         {
             return;
         }
 
-        VotingStartedAt = TaskPhaseEnd();
+        VotingStartedAt = taskPhaseEnd;
         Status = TraitorGameStatus.Voting;
+    }
+
+    // A player of any role leaves only before they vote, and nobody comes back. Without the traitor the game makes no
+    // sense, so their leaving cancels it; without anyone else it goes on.
+    public void Leave(Guid playerId, DateTime now)
+    {
+        if (!Timeline().IsBeingPlayed(now))
+        {
+            throw new DomainException("This Traitor game is not in progress.");
+        }
+        EnsureIsPlaying(playerId);
+        var player = GetPlayer(playerId);
+        player.EnsureCanLeave();
+
+        if (playerId == TraitorId)
+        {
+            Cancel(now);
+            return;
+        }
+        player.Leave(now);
+        LastLeftAt = now;
+    }
+
+    // Goes first in every command of a started game, before the traitor's presence is recorded, so a traitor who comes
+    // back too late does not erase their own absence. Returns whether the game is cancelled, now or before.
+    public bool CancelIfTraitorGone(DateTime now)
+    {
+        var timeline = Timeline();
+        if (timeline.IsTraitorGoneAt(now))
+        {
+            Cancel(timeline.TraitorGoneAt()!.Value);
+        }
+        return Status == TraitorGameStatus.Cancelled;
+    }
+
+    // Only the traitor's presence is recorded, because only their absence cancels the game. It changes only the
+    // player's row on purpose: a change of the game's row every 10 seconds would make the other players' requests fail.
+    public void RecordPresence(Guid playerId, DateTime now)
+    {
+        if (playerId == TraitorId)
+        {
+            GetPlayer(playerId).RecordPresence(now);
+        }
     }
 
     // The traitor votes like everyone else, and every rejection is the same for all players.
@@ -243,31 +316,26 @@ public sealed class TraitorGame : AggregateRoot
         {
             throw new DomainException("You cannot vote for yourself.");
         }
-        if (!HasAccepted(votedForPlayerId))
+        if (!IsPlaying(votedForPlayerId))
         {
-            throw new DomainException("You can vote only for a player of this Traitor game.");
+            throw new DomainException("You can vote only for a player who is in this Traitor game.");
         }
 
         GetPlayer(playerId).CastVote(votedForPlayerId);
         LastVotedAt = now;
     }
 
-    // The voting ends once everyone has voted, and at its planned end at the latest. Like the start, it is safe to repeat.
+    // Like the start of the voting, it is safe to repeat.
     public void FinishVotingIfDue(DateTime now)
     {
-        if (Status != TraitorGameStatus.Voting)
-        {
-            return;
-        }
-
-        var everyoneVoted = AcceptedPlayers().All(player => player.Vote is not null);
-        if (everyoneVoted || now >= VotingEndsAt())
+        if (Status == TraitorGameStatus.Voting && now >= Timeline().VotingEnd())
         {
             Status = TraitorGameStatus.Finished;
         }
     }
 
-    // Empty until the game is finished, so the outcome cannot leak while the voting lasts.
+    // Empty until the game is finished, so the outcome cannot leak while the voting lasts. The players who left are part
+    // of it: their tasks stay the team's tasks, and they count as players who abstained.
     public TraitorGameOutcome? Outcome()
     {
         return Status == TraitorGameStatus.Finished
@@ -275,10 +343,10 @@ public sealed class TraitorGame : AggregateRoot
             : null;
     }
 
-    // Stricter than EnsureIsInOffer, which also lets in a player who declined the offer or did not answer it.
+    // Stricter than EnsureIsInOffer, which also lets in a player who declined the offer, did not answer it or left.
     public void EnsureIsPlaying(Guid playerId)
     {
-        if (!HasAccepted(playerId))
+        if (!IsPlaying(playerId))
         {
             throw new DomainException("You are not playing this Traitor game.");
         }
@@ -290,6 +358,13 @@ public sealed class TraitorGame : AggregateRoot
         GetPlayer(playerId);
     }
 
+    // Whether the player accepted the offer and has not left the game.
+    public bool IsPlaying(Guid playerId)
+    {
+        return PlayersInGame().Any(player => player.PlayerId == playerId);
+    }
+
+    // Whether the player accepted the offer, also when they left the game later.
     public bool HasAccepted(Guid playerId)
     {
         return _players.Any(player => player.PlayerId == playerId && player.Response == TraitorGameResponse.Accepted);
@@ -340,12 +415,16 @@ public sealed class TraitorGame : AggregateRoot
         }
     }
 
-    // The task phase ends with the last answer when everyone who plays has answered all of their tasks, and otherwise
-    // at its planned end. The time does not depend on when a check comes.
-    private DateTime? TaskPhaseEnd()
+    // Made anew on every call, like the offer and the locks, so it always answers from the current state.
+    private TraitorGameTimeline Timeline()
     {
-        var everyoneAnswered = AcceptedPlayers().All(player => player.HasAnsweredAllTasks());
-        return everyoneAnswered ? LastTaskAnsweredAt : TasksEndAt;
+        return new TraitorGameTimeline(this);
+    }
+
+    // The players who accepted the offer and have not left; the timeline reads them too.
+    internal IEnumerable<TraitorGamePlayer> PlayersInGame()
+    {
+        return AcceptedPlayers().Where(player => player.LeftAt is null);
     }
 
     private IEnumerable<TraitorGamePlayer> AcceptedPlayers()
@@ -361,6 +440,12 @@ public sealed class TraitorGame : AggregateRoot
             throw new DomainException("You are not in this Traitor game offer.");
         }
         return player;
+    }
+
+    private void Cancel(DateTime cancelledAt)
+    {
+        Status = TraitorGameStatus.Cancelled;
+        CancelledAt = cancelledAt;
     }
 
     private void Fail(TraitorGameFailureReason reason)

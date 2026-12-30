@@ -70,7 +70,17 @@
         [location]="location()"
         (locationPicked)="location.set($event)"
         (locationRemoved)="location.set(null)"
+        [quizzes]="neighborhoodQuizzes()"
+        [circle]="neighborhoodCircle()"
       />
+
+      @if (form.offersTraitor().value() && location() !== null) {
+        <app-traitor-neighborhood
+          [neighborhood]="neighborhood.hasValue() ? neighborhood.value() : null"
+          [failed]="!!neighborhood.error()"
+          (refresh)="neighborhood.reload()"
+        />
+      }
     </section>
 
     <div class="field">

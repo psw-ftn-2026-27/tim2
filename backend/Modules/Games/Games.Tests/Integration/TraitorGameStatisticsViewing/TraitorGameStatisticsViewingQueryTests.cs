@@ -24,14 +24,34 @@ public class TraitorGameStatisticsViewingQueryTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
         var expected = new TraitorGameStatisticsCalculator().Calculate(TraitorGameSeed.All.ToList());
 
-        var statistics = await client.GetFromJsonAsync<TraitorGameStatisticsDto>("/api/games/traitor-games/statistics", JsonOptions);
+        var overview = await client.GetFromJsonAsync<TraitorStatisticsOverviewDto>("/api/games/traitor-games/statistics", JsonOptions);
 
-        statistics!.TraitorWinRate.Should().BeApproximately(expected.TraitorWinRate, Precision);
+        var statistics = overview!.AllChallenges;
+        statistics.TraitorWinRate.Should().BeApproximately(expected.TraitorWinRate, Precision);
         statistics.TraitorFoundRate.Should().BeApproximately(expected.TraitorFoundRate, Precision);
         statistics.AverageSolvedTeamTaskRate.Should().BeApproximately(expected.AverageSolvedTeamTaskRate, Precision);
         statistics.AverageTraitorVoteRate.Should().BeApproximately(expected.AverageTraitorVoteRate, Precision);
         statistics.AveragePlayerCount.Should().BeApproximately(expected.AveragePlayerCount, Precision);
         statistics.TraitorAloneInRangeLockRate.Should().BeApproximately(expected.TraitorAloneInRangeLockRate, Precision);
+        statistics.CancelledGameRate.Should().BeApproximately(expected.CancelledGameRate, Precision);
+    }
+
+    // No game is seeded on the fortress challenge. The only cancelled game is on the riverbank challenge, which does not
+    // offer a Traitor game, so it shows only in the values of all challenges.
+    [Fact]
+    public async Task Every_challenge_that_offers_a_traitor_game_has_a_row_and_the_total_also_covers_games_of_the_others()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var expectedNames = SocialChallengeSeed.All.Where(challenge => challenge.OffersTraitor).ToDictionary(challenge => challenge.Id, challenge => challenge.Name);
+
+        var overview = await client.GetFromJsonAsync<TraitorStatisticsOverviewDto>("/api/games/traitor-games/statistics", JsonOptions);
+
+        overview!.Challenges.ToDictionary(row => row.ChallengeId, row => row.ChallengeName).Should().BeEquivalentTo(expectedNames);
+        overview.Challenges.Single(row => row.ChallengeId == SocialChallengeSeed.PublishedFortressGatheringOffersTraitor.Id).Statistics
+            .Should().Be(new TraitorGameStatisticsDto(null, null, null, null, null, null, null));
+        overview.Challenges.Single(row => row.ChallengeId == SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id).Statistics
+            .CancelledGameRate.Should().Be(0);
+        overview.AllChallenges.CancelledGameRate.Should().BePositive();
     }
 
     [Fact]

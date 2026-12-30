@@ -1,0 +1,27 @@
+@if (confirming()) {
+  <section class="card stack">
+    <h2>Leave the game? You can't come back.</h2>
+
+    @if (message()) {
+      <p class="error">{{ message() }}</p>
+    }
+
+    <div class="row">
+      <button
+        class="button button--danger"
+        type="button"
+        [disabled]="busy() || !canLeave()"
+        (click)="confirmLeave.emit()"
+      >
+        Leave
+      </button>
+      <button class="button" type="button" [disabled]="busy()" (click)="cancelLeave.emit()">Cancel</button>
+    </div>
+  </section>
+} @else {
+  <div class="row">
+    <button class="button button--danger" type="button" [disabled]="!canLeave()" (click)="askToLeave.emit()">
+      Leave game
+    </button>
+  </div>
+}

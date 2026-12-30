@@ -17,7 +17,7 @@ public sealed class TraitorGameStatisticsViewingController : ControllerBase
     }
 
     [HttpGet("statistics")]
-    public async Task<ActionResult<TraitorGameStatisticsDto>> GetStatistics()
+    public async Task<ActionResult<TraitorStatisticsOverviewDto>> GetStatistics()
     {
         return await _statisticsQueries.GetStatisticsAsync();
     }

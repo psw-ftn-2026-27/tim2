@@ -78,6 +78,12 @@ export class SolveSocialChallenge {
     return hasStarted && offer.response !== 'Accepted' ? null : offer;
   });
 
+  // A cancelled game is shown as cancelled to everyone, also to a player who left it before.
+  protected readonly leftGame = computed(() => {
+    const offer = this.shownOffer();
+    return offer !== null && offer.status !== 'Cancelled' && offer.hasLeft;
+  });
+
   protected readonly answering = signal(false);
   protected readonly checkingOffer = signal(false);
   protected readonly offerError = signal<string | null>(null);

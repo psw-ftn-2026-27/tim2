@@ -22,15 +22,19 @@
           <li>
             <div class="row">
               <span>{{ player.name }}</span>
-              <button
-                class="button"
-                type="button"
-                [disabled]="timeIsUp()"
-                aria-label="Vote for {{ player.name }}"
-                (click)="choosePlayer.emit(player)"
-              >
-                Vote
-              </button>
+              @if (player.hasLeft) {
+                <span class="badge badge--muted">Left</span>
+              } @else {
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="timeIsUp()"
+                  aria-label="Vote for {{ player.name }}"
+                  (click)="choosePlayer.emit(player)"
+                >
+                  Vote
+                </button>
+              }
             </div>
           </li>
         }

@@ -1,8 +1,8 @@
 using FluentAssertions;
-using Games.Application.TraitorGamePlaying;
+using Games.Application.TraitorGames;
 using Xunit;
 
-namespace Games.Tests.Unit.TraitorGamePlaying;
+namespace Games.Tests.Unit.TraitorGames;
 
 public class TraitorPlayerNamesTests
 {

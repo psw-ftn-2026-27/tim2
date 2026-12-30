@@ -64,4 +64,25 @@ public class TraitorPointLockerTests
 
         game.PointLocks.Should().ContainSingle().Which.PlayersInRangeIds.Should().BeEquivalentTo([players[0], players[1]]);
     }
+
+    // The traitor locked the point and walked away before the lock started, and another player came.
+    [Fact]
+    public void Players_recorded_at_the_start_of_a_lock_are_those_within_range_then()
+    {
+        var players = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).ToList();
+        var quizzes = CreatePublishedQuizzes();
+        var game = CreateGameInTaskPhase(players, quizzes);
+        _locker.Lock(game, quizzes[0], new Dictionary<Guid, Location?> { [players[1]] = WithinRange }, players[1], DuringTasks);
+        var positionsAtStart = new Dictionary<Guid, Location?>
+        {
+            [players[0]] = WithinRange,
+            [players[1]] = OutsideRange,
+            [players[2]] = null,
+            [players[3]] = null
+        };
+
+        _locker.RecordStart(game, quizzes[0], positionsAtStart, DuringTasks + TraitorGameSettings.Default.LockDelay);
+
+        game.PointLocks.Should().ContainSingle().Which.PlayersInRangeAtStartIds.Should().Equal(players[0]);
+    }
 }

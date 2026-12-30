@@ -61,7 +61,9 @@
                 @if (shownOfferCheckError()) {
                   <p class="error">{{ shownOfferCheckError() }}</p>
                 }
-                @if (shownOffer(); as traitor) {
+                @if (leftGame()) {
+                  <p>You left this game.</p>
+                } @else if (shownOffer(); as traitor) {
                   @switch (traitor.status) {
                     @case ('Offered') {
                       @if (traitor.response === 'Pending') {
@@ -99,6 +101,7 @@
                     }
                     @case ('InProgress') {
                       <p>The game has started.</p>
+                      <p>Open the game within {{ traitor.traitorAbsenceLimitInMinutes }} minutes, or it may be cancelled.</p>
                       <p><a class="button button--primary" [routerLink]="['/games/play/traitor', traitor.gameId]">Open game</a></p>
                     }
                     @case ('Voting') {
@@ -114,6 +117,9 @@
                           See the outcome
                         </a>
                       </p>
+                    }
+                    @case ('Cancelled') {
+                      <p>The game was cancelled.</p>
                     }
                     @case ('Failed') {
                       @if (traitor.failureReason === 'NotEnoughQuizzes') {
