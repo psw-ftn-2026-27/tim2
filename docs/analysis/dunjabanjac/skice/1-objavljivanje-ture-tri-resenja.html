@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Objavljivanje ture tri resenja</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<style>
+:root{--surface-0:#e9e7e6;--surface-1:#fff;--surface-2:#fff;--bg-neutral:#f2f0ef;--bg-accent:#e3eef2;--text-primary:#1b2427;--text-secondary:#4f5856;--text-accent:#245f73;--text-success:#2e6b3f;--text-warning:#7a5a00;--border:#dcdddc;--border-strong:#bbbdbc;--border-stronger:#7d8382;--border-warning:#a67c00;--fill-accent:#245f73;--fill-success:#2e6b3f;--on-accent:#fff;--radius:8px}
+body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--text-primary);background:#fff;max-width:680px;margin:0 auto;padding:16px;line-height:1.6}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<style>
+.sk{background:var(--bg-neutral);border-radius:12px;padding:16px;margin:0 0 28px}
+.cd{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:14px 16px}
+.rw{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:0.5px solid var(--border);font-size:14px}
+.rw span:nth-child(2){flex:1}
+.ln{color:var(--text-accent);text-decoration:underline;font-size:13px}
+.ok{color:var(--text-success);font-size:16px}.no{color:var(--text-warning);font-size:16px}
+.mt{font-size:13px;color:var(--text-secondary)}
+.pb{display:inline-block;background:var(--fill-accent);color:var(--on-accent);border-radius:var(--radius);padding:7px 14px;font-size:14px}
+.sb{display:inline-block;border:0.5px solid var(--border-stronger);border-radius:var(--radius);padding:7px 14px;font-size:14px}
+.fd{border:0.5px solid var(--border-stronger);border-radius:var(--radius);padding:8px 10px;font-size:14px;margin:4px 0}
+.lb{font-size:16px;font-weight:500;margin:0 0 8px}
+</style>
+<h2 class="sr-only">Tri skice rešenja za objavljivanje ture: lista uslova uz nacrt, vođeni koraci i jedna stranica nacrta.</h2>
+
+<p class="lb">A. Lista „šta još fali“</p>
+<div class="sk"><div class="cd">
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap"><span style="font-weight:500;flex:1">Priče starog grada</span><span class="mt">Draft</span><span class="sb">Edit</span></div>
+<div class="mt" style="margin-bottom:8px">Before you publish: 1 of 5 ready</div>
+<div class="rw"><i class="ti ti-circle-dashed no" aria-hidden="true"></i><span>Description, 62 of 100 characters</span><span class="ln">Edit description</span></div>
+<div class="rw"><i class="ti ti-circle-dashed no" aria-hidden="true"></i><span>At least one transport time</span><span class="ln">Add time</span></div>
+<div class="rw"><i class="ti ti-check ok" aria-hidden="true"></i><span>Group size, 1–5 people</span><span class="ln">Change</span></div>
+<div class="rw"><i class="ti ti-circle-dashed no" aria-hidden="true"></i><span>Key points, 1 of 2</span><span class="ln">Add key point</span></div>
+<div class="rw"><i class="ti ti-circle-dashed no" aria-hidden="true"></i><span>Length</span><span class="mt">Calculated from key points</span></div>
+</div></div>
+
+<p class="lb">B. Vođeni koraci</p>
+<div class="sk"><div class="cd">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px;font-size:13px">
+<div style="border-top:3px solid var(--fill-success);padding-top:6px">1. Basics</div>
+<div style="border-top:3px solid var(--fill-accent);padding-top:6px;font-weight:500">2. Key points</div>
+<div style="border-top:3px solid var(--border-strong);padding-top:6px;color:var(--text-secondary)">3. Details</div>
+<div style="border-top:3px solid var(--border-strong);padding-top:6px;color:var(--text-secondary)">4. Publish</div></div>
+<div style="font-weight:500">Add at least 2 key points</div>
+<div class="mt" style="margin-bottom:10px">You have 1. Add one more to continue.</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px">
+<div><div class="fd">1. Katedrala</div><div class="fd" style="border-style:dashed;color:var(--text-accent)"><i class="ti ti-plus" aria-hidden="true"></i> Add key point</div></div>
+<div style="background:var(--surface-0);border:0.5px solid var(--border-strong);border-radius:var(--radius);min-height:110px;display:flex;align-items:center;justify-content:center;gap:6px" class="mt"><i class="ti ti-map-pin" style="font-size:20px" aria-hidden="true"></i>Map with point 1</div></div>
+<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><span class="sb">Back</span><span class="sb">Save and exit</span><span style="flex:1"></span><span class="pb">Next: details</span></div>
+</div></div>
+
+<p class="lb">C. Jedna stranica nacrta</p>
+<div class="sk" style="margin-bottom:0"><div style="display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start">
+<div style="display:grid;gap:12px">
+<div class="cd"><div style="font-weight:500">Basics</div><div class="fd">Priče starog grada</div><div class="fd" style="min-height:44px;border-color:var(--border-warning)">Šetnja kroz stari deo grada, od katedrale do keja.</div><div style="font-size:13px;color:var(--text-warning)">38 more characters needed to publish</div></div>
+<div class="cd"><div style="font-weight:500">Key points</div><div class="fd">1. Katedrala</div><div class="ln">Add key point</div></div>
+<div class="cd"><div style="font-weight:500">Time and group</div><div class="fd" style="border-color:var(--border-warning)">Walking: – min</div><div class="fd">Group: 1–5 people</div></div>
+</div>
+<div class="cd"><div style="font-weight:500;margin-bottom:6px">Ready to publish?</div>
+<div style="font-size:13px;line-height:2"><i class="ti ti-circle-dashed no" aria-hidden="true"></i> Description<br><i class="ti ti-circle-dashed no" aria-hidden="true"></i> Transport time<br><i class="ti ti-check ok" aria-hidden="true"></i> Group size<br><i class="ti ti-circle-dashed no" aria-hidden="true"></i> Key points<br><i class="ti ti-circle-dashed no" aria-hidden="true"></i> Length</div>
+<div style="margin-top:10px"><span class="pb">Publish</span></div><div class="mt" style="margin-top:6px">4 things left</div></div>
+</div></div>
+</body>
+</html>
