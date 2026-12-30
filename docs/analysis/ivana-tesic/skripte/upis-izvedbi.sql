@@ -1,0 +1,2 @@
+insert into exploration."TourSessions"("Id","TouristId","TourId","Status","StartedAt","StartPosition_Latitude","StartPosition_Longitude","CompletedKeyPoints","RecordedPositions","TraveledMeters","AccumulatedActiveDuration")
+select gen_random_uuid(), gen_random_uuid(), ('30000000-0000-0000-0000-'||lpad((1+(g*13)%20000)::text,12,'0'))::uuid, 'Completed', now(), 45, 19, '[]', '[]', 1000, interval '1 hour' from generate_series(1,20000) g

@@ -1,0 +1,5 @@
+select count(*) from exploration."TourLocationSearchRecords" r where r."SearchedAt" >= '2026-01-01' and 2*6371*asin(least(1,sqrt(power(sin(radians(r."Area_Center_Latitude"-44)/2),2)+cos(radians(44))*cos(radians(r."Area_Center_Latitude"))*power(sin(radians(r."Area_Center_Longitude"-21)/2),2)))) <= 302
+;;
+select count(*) from exploration."TourLocationSearchRecords" r where r."SearchedAt" >= '2026-01-01' and 2*6371*asin(least(1,sqrt(power(sin(radians(r."Area_Center_Latitude"-45.25)/2),2)+cos(radians(45.25))*cos(radians(r."Area_Center_Latitude"))*power(sin(radians(r."Area_Center_Longitude"-19.84)/2),2)))) <= 7
+;;
+select r."Area_Center_Latitude", r."Area_Center_Longitude", r."ResultCount", r."Difficulties", r."Tags", r."MinPrice", r."MaxPrice", r."SearchedAt" from exploration."TourLocationSearchRecords" r where r."SearchedAt" >= '2026-01-01' and 2*6371*asin(least(1,sqrt(power(sin(radians(r."Area_Center_Latitude"-44)/2),2)+cos(radians(44))*cos(radians(r."Area_Center_Latitude"))*power(sin(radians(r."Area_Center_Longitude"-21)/2),2)))) <= 302
