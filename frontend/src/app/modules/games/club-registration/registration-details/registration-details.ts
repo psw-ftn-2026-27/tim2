@@ -6,9 +6,10 @@ import { LoginRequired } from '../../../../core/auth/login-required/login-requir
 import { serverMessage } from '../../../../shared/util/server-message';
 import { RegistrationDto } from '../../api/games-api-types';
 import { ClubRegistration } from '../club-registration';
+import { PeakChallengeList } from '../peak-challenge-list/peak-challenge-list';
 
 @Component({
-  imports: [LoginRequired, RouterLink],
+  imports: [LoginRequired, PeakChallengeList, RouterLink],
   selector: 'app-registration-details',
   styleUrl: './registration-details.scss',
   templateUrl: './registration-details.html',
@@ -23,7 +24,7 @@ export class RegistrationDetails {
     () => `/api/games/peak-conquest-registrations/${this.id()}`,
   );
 
-  // The server gives the same answer for a missing registration and for one of another owner's club.
+  // The server gives the same answer for a missing registration and for one the user may not see.
   protected readonly notFound = computed(() => {
     const error = this.registration.error();
     return error instanceof HttpErrorResponse && error.status === 404;

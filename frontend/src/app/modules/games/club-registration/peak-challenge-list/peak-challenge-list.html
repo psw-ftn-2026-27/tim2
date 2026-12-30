@@ -1,0 +1,19 @@
+<section class="stack">
+  <h2>Social challenges ({{ challenges().length }})</h2>
+
+  <app-map [locations]="locations()" />
+
+  <ol class="challenges stack">
+    @for (challenge of challenges(); track challenge.id) {
+      <li class="card stack">
+        <h3>{{ challenge.number }}. {{ challenge.name }}</h3>
+        <p><span class="amount">{{ challenge.xp }} XP</span></p>
+        <p>
+          Every day from {{ challenge.start.slice(0, 5) }} to {{ challenge.end.slice(0, 5) }}
+          ({{ challenge.duration.slice(0, 5) }})
+        </p>
+        <p>{{ challenge.requiredParticipants }} people within {{ challenge.rangeInMeters }} m</p>
+      </li>
+    }
+  </ol>
+</section>

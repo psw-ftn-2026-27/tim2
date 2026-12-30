@@ -76,4 +76,14 @@ public sealed class PeakConquestRegistration : AggregateRoot
     {
         return ParticipantIds.Where(roster.HasMember).ToList();
     }
+
+    // Only the owner of the club and the participants who are still its members may see the registration. Everyone else
+    // gets the same answer as for a missing one.
+    public void EnsureVisibleTo(ClubRoster roster, Guid userId)
+    {
+        if (!roster.IsOwnedBy(userId) && !CurrentParticipants(roster).Contains(userId))
+        {
+            throw new NotFoundException($"Registration {Id} does not exist.");
+        }
+    }
 }
