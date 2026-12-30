@@ -11,7 +11,7 @@ public interface IIdentityApi
     Task<List<ExplorerSummary>> GetExplorersByIdsAsync(IReadOnlyList<Guid> userIds);
 
     /// <summary>
-    /// Every explorer whose email contains the given text, regardless of letter case.
+    /// Every explorer whose email contains the given text before the @, regardless of letter case.
     /// </summary>
     Task<List<ExplorerSummary>> SearchExplorersByEmailAsync(string emailPart);
 }
