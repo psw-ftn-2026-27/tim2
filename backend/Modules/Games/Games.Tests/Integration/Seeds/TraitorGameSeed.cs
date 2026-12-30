@@ -30,6 +30,7 @@ internal static class TraitorGameSeed
     public static readonly TraitorGame SynagogueEveningGameInProgressWithSecondExplorer;
     public static readonly TraitorGame SynagogueEveningGameWithEndedTaskPhase;
     public static readonly TraitorGame SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer;
+    public static readonly TraitorGame SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer;
     public static readonly TraitorGame SynagogueEveningGameFinishedWithTeamWinning;
     public static readonly TraitorGame LibraryGatheringOfferFailedForLackOfPlayers;
     public static readonly TraitorGame LibraryGatheringOfferEndedYesterdayWithTwoConfirmations;
@@ -86,8 +87,8 @@ internal static class TraitorGameSeed
         SynagogueEveningGameInProgressWithSecondExplorer.AnswerTask(
             WellKnownUsers.SecondExplorer, QuizSeed.RetiredSynagogueGarden.Id, new TraitorTaskAnswer(0, true), DateTime.UtcNow.AddMinutes(-10));
 
-        // The three games below are over their task phase. Their players are already in the game in progress above, and
-        // ThirdExplorer, who accepts an offer in the tests, declined all three, so no seeded offer is blocked.
+        // The four games below are over their task phase. Their players are already in the game in progress above, and
+        // ThirdExplorer, who accepts an offer in the tests, declined all four, so no seeded offer is blocked.
         // The task phase ended eight minutes ago, but no check has started the voting yet.
         SynagogueEveningGameWithEndedTaskPhase = new(
             SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
@@ -137,6 +138,32 @@ internal static class TraitorGameSeed
         SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer.CastVote(WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, DateTime.UtcNow.AddMinutes(-6));
         SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer.CastVote(WellKnownUsers.SixthExplorer, WellKnownUsers.SecondExplorer, DateTime.UtcNow.AddMinutes(-6));
         SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer.CastVote(WellKnownUsers.SeventhExplorer, WellKnownUsers.SecondExplorer, DateTime.UtcNow.AddMinutes(-6));
+
+        // Two votes are missing, so the first of them does not finish the voting.
+        SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer = new(
+            SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
+            SocialChallengeRunSeed.SynagogueEveningSolvedForGameInVotingWithTwoVotesMissing.Id,
+            [WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, WellKnownUsers.SeventhExplorer, WellKnownUsers.EighthExplorer, WellKnownUsers.ThirdExplorer],
+            LongVotingSettings,
+            DateTime.UtcNow.AddMinutes(-30));
+        SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer.Decline(WellKnownUsers.ThirdExplorer, DateTime.UtcNow.AddMinutes(-29));
+        SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer.Accept(WellKnownUsers.SecondExplorer, DateTime.UtcNow.AddMinutes(-29));
+        SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer.Accept(WellKnownUsers.SixthExplorer, DateTime.UtcNow.AddMinutes(-29));
+        SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer.Accept(WellKnownUsers.SeventhExplorer, DateTime.UtcNow.AddMinutes(-29));
+        SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer.Accept(WellKnownUsers.EighthExplorer, DateTime.UtcNow.AddMinutes(-29));
+        SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer.Start(
+            [WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, WellKnownUsers.SeventhExplorer, WellKnownUsers.EighthExplorer],
+            WellKnownUsers.SeventhExplorer,
+            [
+                new TraitorTaskPoint(QuizSeed.RetiredSynagogueGarden.Id, [0]),
+                new TraitorTaskPoint(QuizSeed.PublishedSynagogue.Id, [0]),
+                new TraitorTaskPoint(QuizSeed.PublishedFreedomSquare.Id, [1, 0]),
+                new TraitorTaskPoint(QuizSeed.PublishedNameOfMaryChurch.Id, [0])
+            ],
+            DateTime.UtcNow.AddMinutes(-28));
+        SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer.StartVotingIfDue(DateTime.UtcNow.AddMinutes(-7));
+        SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer.CastVote(WellKnownUsers.SecondExplorer, WellKnownUsers.SixthExplorer, DateTime.UtcNow.AddMinutes(-6));
+        SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer.CastVote(WellKnownUsers.SixthExplorer, WellKnownUsers.SecondExplorer, DateTime.UtcNow.AddMinutes(-6));
 
         // The team solved three of its six tasks, and the traitor, SeventhExplorer, got two votes against one for
         // SecondExplorer. SixthExplorer abstained, so the voting finished at its planned end.
@@ -200,7 +227,8 @@ internal static class TraitorGameSeed
     public static TraitorGame[] All =>
     [
         SynagogueEveningOfferAwaitingOnlyThirdExplorer, SynagogueEveningOfferAwaitingExplorerAndThirdExplorer, SynagogueEveningGameInProgressWithSecondExplorer,
-        SynagogueEveningGameWithEndedTaskPhase, SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer, SynagogueEveningGameFinishedWithTeamWinning,
+        SynagogueEveningGameWithEndedTaskPhase, SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer,
+        SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer, SynagogueEveningGameFinishedWithTeamWinning,
         LibraryGatheringOfferFailedForLackOfPlayers, LibraryGatheringOfferEndedYesterdayWithTwoConfirmations
     ];
 }

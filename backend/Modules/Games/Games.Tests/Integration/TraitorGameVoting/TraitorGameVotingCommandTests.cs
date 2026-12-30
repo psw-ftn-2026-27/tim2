@@ -5,6 +5,7 @@ using Games.Application.TraitorGameVoting;
 using Games.Domain.TraitorGames;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Microsoft.EntityFrameworkCore;
 using Shared.Tests;
 using Xunit;
 
@@ -29,6 +30,27 @@ public class TraitorGameVotingCommandTests : BaseIntegrationTest
         var stored = assertContext.TraitorGames.Single(game => game.Id == VotingGameId);
         stored.Players.Single(player => player.PlayerId == WellKnownUsers.EighthExplorer).Vote.Should().Be(new TraitorVote(WellKnownUsers.SeventhExplorer));
         stored.Status.Should().Be(TraitorGameStatus.Finished);
+    }
+
+    // Without LastVotedAt each vote changes only its own player's row, so both last votes would be stored without
+    // seeing each other, and neither would finish the game.
+    [Fact]
+    public async Task Second_of_two_simultaneous_votes_of_different_players_is_turned_away()
+    {
+        var gameId = TraitorGameSeed.SynagogueEveningGameInVotingAwaitingSeventhAndEighthExplorer.Id;
+        var client = Factory.CreateClientFor(WellKnownUsers.EighthExplorer, "explorer");
+        using var lateContext = Factory.CreateContext<GamesDbContext>();
+        var game = lateContext.TraitorGames.Single(game => game.Id == gameId);
+        await client.PostAsJsonAsync($"/api/games/traitor-games/{gameId}/votes", new CastTraitorVoteDto(WellKnownUsers.SeventhExplorer));
+        game.CastVote(WellKnownUsers.SeventhExplorer, WellKnownUsers.SecondExplorer, DateTime.UtcNow);
+
+        var save = () => lateContext.SaveChangesAsync();
+
+        await save.Should().ThrowAsync<DbUpdateConcurrencyException>();
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.TraitorGames.Single(game => game.Id == gameId);
+        stored.Players.Single(player => player.PlayerId == WellKnownUsers.EighthExplorer).Vote.Should().Be(new TraitorVote(WellKnownUsers.SeventhExplorer));
+        stored.Players.Single(player => player.PlayerId == WellKnownUsers.SeventhExplorer).Vote.Should().BeNull();
     }
 
     [Fact]
