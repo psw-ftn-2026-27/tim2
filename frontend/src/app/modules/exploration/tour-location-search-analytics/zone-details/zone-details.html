@@ -4,6 +4,25 @@
     <p class="figure">{{ details().searchCount }}</p>
   </div>
 
+  @if (details().coverage; as coverage) {
+    <div class="card stack">
+      <h3>Zone coverage</h3>
+      <p class="meta">
+        First tour from this zone published on {{ formatDate(coverage.firstPublishedAt) }}
+      </p>
+      <div class="dashboard">
+        <div>
+          <p class="meta">Searches before the publication</p>
+          <p class="figure">{{ coverage.searchCountBeforePublication }}</p>
+        </div>
+        <div>
+          <p class="meta">Searches from the publication to the end of the period</p>
+          <p class="figure">{{ coverage.searchCountAfterPublication }}</p>
+        </div>
+      </div>
+    </div>
+  }
+
   <div class="dashboard">
     <div class="card stack">
       <h3>Most common difficulties</h3>

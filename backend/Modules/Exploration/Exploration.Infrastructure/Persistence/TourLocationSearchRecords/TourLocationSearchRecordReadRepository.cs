@@ -1,5 +1,6 @@
 using Exploration.Application.TourLocationSearchAnalytics;
 using Exploration.Application.TourLocationSearchRecords;
+using Exploration.Domain.SearchPeriods;
 using Exploration.Domain.SearchZones;
 using Exploration.Domain.TourLocationSearchRecords;
 using Microsoft.EntityFrameworkCore;
@@ -24,16 +25,18 @@ internal sealed class TourLocationSearchRecordReadRepository : ITourLocationSear
         _dbContext = dbContext;
     }
 
-    public async Task<LocationSearchAnalyticsDto> GetLocationSearchAnalyticsAsync(SearchArea area, SearchPeriod period)
+    public async Task<LocationSearchAnalyticsDto> GetLocationSearchAnalyticsAsync(SearchArea area, SearchPeriod period,
+        List<SearchZone> coveredZones)
     {
         var nearby = await ProjectToRows(NearArea(InPeriod(period), area)).ToListAsync();
-        return LocationSearchAnalyticsCalculator.CalculateForArea(area, nearby);
+        return LocationSearchAnalyticsCalculator.CalculateForArea(area, nearby, coveredZones);
     }
 
-    public async Task<ZoneDetailsDto> GetZoneDetailsAsync(SearchZone zone, SearchPeriod period)
+    public async Task<ZoneDetailsDto> GetZoneDetailsAsync(SearchZone zone, SearchPeriod period,
+        DateTime? firstCoveringPublishedAt)
     {
         var nearby = await ProjectToRows(NearZone(InPeriod(period), zone)).ToListAsync();
-        return LocationSearchAnalyticsCalculator.CalculateForZone(zone, nearby, period);
+        return LocationSearchAnalyticsCalculator.CalculateForZone(zone, nearby, period, firstCoveringPublishedAt);
     }
 
     // Whole UTC days: from midnight of the first day, included, to midnight after the last day, excluded (P3).

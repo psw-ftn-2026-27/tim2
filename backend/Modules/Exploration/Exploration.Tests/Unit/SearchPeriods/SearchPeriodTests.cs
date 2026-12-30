@@ -1,9 +1,9 @@
-using Exploration.Domain.TourLocationSearchRecords;
+using Exploration.Domain.SearchPeriods;
 using FluentAssertions;
 using Shared.Domain.Exceptions;
 using Xunit;
 
-namespace Exploration.Tests.Unit.TourLocationSearchRecords;
+namespace Exploration.Tests.Unit.SearchPeriods;
 
 public class SearchPeriodTests
 {

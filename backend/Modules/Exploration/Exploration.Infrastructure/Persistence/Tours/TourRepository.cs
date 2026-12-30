@@ -23,6 +23,11 @@ internal sealed class TourRepository : ITourRepository
         return _dbContext.Tours.Where(tour => tour.SourceSurveyId == surveyId).ToListAsync();
     }
 
+    public Task<List<Tour>> GetAllCreatedFromZonesAsync()
+    {
+        return _dbContext.Tours.Where(tour => tour.SourceZone != null).ToListAsync();
+    }
+
     public void Add(Tour tour)
     {
         _dbContext.Tours.Add(tour);

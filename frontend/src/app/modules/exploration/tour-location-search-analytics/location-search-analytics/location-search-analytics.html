@@ -72,16 +72,20 @@
       </form>
     </div>
 
-    @if (highlightedZones().length > 0) {
+    @if (zones().length > 0) {
       <div class="row row--wide legend">
         <span class="meta">Zones searched often with few results:</span>
         @for (band of zoneBands; track band.tone) {
           <span><span class="band band--{{ band.tone }}"></span>{{ band.text }}</span>
         }
+        <span>✓ Covered zone</span>
+        <span><span class="band band--covered"></span>Covered, not highlighted</span>
         <span class="meta">Click a zone to see its details.</span>
       </div>
     } @else if (analytics.hasValue() && analytics.value().searchCount > 0) {
-      <p class="meta">No zone in this area was searched often with few results.</p>
+      <p class="meta">
+        No zone in this area was searched often with few results or is covered by a tour.
+      </p>
     }
 
     @if (selectedZone()) {
