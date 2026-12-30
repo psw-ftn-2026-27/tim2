@@ -1,6 +1,6 @@
 using Games.Domain.PeakConquestRegistrations;
 
-namespace Games.Application.ClubRegistration;
+namespace Games.Application.RegistrationViewing;
 
 // One row of the registration list.
 public sealed record RegistrationSummaryDto(
