@@ -32,6 +32,13 @@ public sealed class SocialApi : ISocialApi
         return clubs.Select(club => ToSummary(club.Id, club.Name, club.OwnerId, club.MemberIds)).ToList();
     }
 
+    public async Task<List<ClubSummary>> GetClubsByParticipantAsync(Guid userId)
+    {
+        var clubs = await _clubReadRepository.GetWithMembersByParticipantAsync(userId);
+
+        return clubs.Select(club => ToSummary(club.Id, club.Name, club.OwnerId, club.MemberIds)).ToList();
+    }
+
     // The owner is not stored among the members, so the owner is added to them here.
     private static ClubSummary ToSummary(Guid clubId, string name, Guid ownerId, IEnumerable<Guid> storedMemberIds)
     {

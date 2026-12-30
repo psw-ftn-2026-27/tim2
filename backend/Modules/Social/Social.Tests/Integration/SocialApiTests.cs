@@ -50,4 +50,21 @@ public class SocialApiTests : BaseIntegrationTest
         clubs.Select(club => club.ClubId).Should().BeEquivalentTo(expected);
         clubs.Should().OnlyContain(club => club.MemberIds.Contains(WellKnownUsers.Explorer));
     }
+
+    [Fact]
+    public async Task Another_module_gets_the_clubs_the_given_user_owns_or_is_a_member_of()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var socialApi = scope.ServiceProvider.GetRequiredService<ISocialApi>();
+        var expected = ClubSeed.All
+            .Where(club => club.OwnerId == WellKnownUsers.Explorer
+                || club.Members.Any(member => member.UserId == WellKnownUsers.Explorer))
+            .Select(club => club.Id)
+            .ToList();
+
+        var clubs = await socialApi.GetClubsByParticipantAsync(WellKnownUsers.Explorer);
+
+        clubs.Select(club => club.ClubId).Should().BeEquivalentTo(expected);
+        clubs.Should().OnlyContain(club => club.MemberIds.Contains(WellKnownUsers.Explorer));
+    }
 }
