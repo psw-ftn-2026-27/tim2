@@ -1,6 +1,5 @@
 using Games.Application.Quizzes;
 using Games.Application.TraitorGames;
-using Games.Domain.Locations;
 using Games.Domain.Quizzes;
 using Games.Domain.TraitorGames;
 using Positions.Contracts;
@@ -42,7 +41,7 @@ public sealed class TraitorPointLockingService
         {
             await EnsureHasPositionAsync(playerId);
             var quiz = await GetQuizAsync(quizId);
-            var positions = await GetPositionsAsync(game);
+            var positions = await TraitorPlayerPositions.GetAsync(_positionsApi, game);
             _pointLocker.Lock(game, quiz, positions, playerId, now);
         }
         await _unitOfWork.SaveChangesAsync();
@@ -55,19 +54,6 @@ public sealed class TraitorPointLockingService
         {
             throw new NotFoundException("Your position is not set. Click on the map to set it.");
         }
-    }
-
-    // Positions returns one user at a time. A game has few players and the traitor at most a few locks, so they are
-    // asked one after another.
-    private async Task<Dictionary<Guid, Location?>> GetPositionsAsync(TraitorGame game)
-    {
-        var positions = new Dictionary<Guid, Location?>();
-        foreach (var player in game.Players)
-        {
-            var position = await _positionsApi.GetPositionAsync(player.PlayerId);
-            positions[player.PlayerId] = position is null ? null : new Location(position.Latitude, position.Longitude);
-        }
-        return positions;
     }
 
     private async Task<TraitorGame> GetGameAsync(Guid gameId)

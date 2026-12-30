@@ -34,6 +34,9 @@ public sealed class TraitorGame : AggregateRoot
     // The locks too are stored in their own table, so without this two simultaneous locks could both pass the number
     // of locks and the check that the point is not locked yet.
     public DateTime? LastPointLockedAt { get; private set; }
+    // Recording who was in range at the start of a lock changes only the lock's row, so without this two simultaneous
+    // checks could both record it, and the second would replace the first.
+    public DateTime? LastLockStartRecordedAt { get; private set; }
     // Leaving too changes only a player's row, so without this a player could leave while someone votes for them.
     public DateTime? LastLeftAt { get; private set; }
     // When the traitor left or their allowed absence ran out, not the time of the check that noticed it.
@@ -189,6 +192,27 @@ public sealed class TraitorGame : AggregateRoot
         var recordedIds = playersInRangeIds.Where(IsPlaying).ToList();
         _pointLocks.Add(new TraitorPointLock(quizId, recordedIds, Settings.LockDelay, Settings.LockDuration, now));
         LastPointLockedAt = now;
+    }
+
+    // The points whose lock started, but nobody has recorded yet who was in range then.
+    public IReadOnlyList<Guid> PointsAwaitingStartRecord(DateTime now)
+    {
+        return Status is TraitorGameStatus.InProgress or TraitorGameStatus.Voting
+            ? Locks().AwaitingStartRecord(now).Select(pointLock => pointLock.QuizId).ToList()
+            : [];
+    }
+
+    // Called only by TraitorPointLocker. The first record stays, so it is safe to repeat.
+    public void RecordPlayersAtLockStart(Guid quizId, IReadOnlyList<Guid> playersInRangeIds, DateTime now)
+    {
+        if (!PointsAwaitingStartRecord(now).Contains(quizId))
+        {
+            return;
+        }
+
+        var index = _pointLocks.FindIndex(pointLock => pointLock.QuizId == quizId && pointLock.IsActive(now));
+        _pointLocks[index] = _pointLocks[index].WithPlayersInRangeAtStart(playersInRangeIds.Where(IsPlaying).ToList());
+        LastLockStartRecordedAt = now;
     }
 
     // Only the traitor locks, and only in the task phase; the points they can lock are shown under the same rule.

@@ -689,6 +689,7 @@ export interface TraitorRevealedLockDto {
   pointName: string | null;
   startsAt: string;
   playersInRangeIds: string[];
+  playersInRangeAtStartIds: string[] | null;
 }
 
 export interface AnswerTraitorTaskDto {

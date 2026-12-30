@@ -53,7 +53,8 @@ public sealed class TraitorGameVotingQueries
             .Select(pointLock => new TraitorRevealedLockDto(
                 quizzes.FirstOrDefault(quiz => quiz.QuizId == pointLock.QuizId)?.Name,
                 pointLock.StartsAt,
-                pointLock.PlayersInRangeIds))
+                pointLock.PlayersInRangeIds,
+                pointLock.PlayersInRangeAtStartIds))
             .ToList();
     }
 }

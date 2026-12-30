@@ -1,5 +1,7 @@
+using Games.Application.Quizzes;
 using Games.Application.TraitorGames;
 using Games.Domain.TraitorGames;
+using Positions.Contracts;
 using Shared.Domain.Exceptions;
 
 namespace Games.Application.TraitorGameVoting;
@@ -10,11 +12,22 @@ namespace Games.Application.TraitorGameVoting;
 public sealed class TraitorGameVotingService
 {
     private readonly ITraitorGameRepository _gameRepository;
+    private readonly IQuizRepository _quizRepository;
+    private readonly TraitorPointLocker _pointLocker;
+    private readonly IPositionsApi _positionsApi;
     private readonly IUnitOfWork _unitOfWork;
 
-    public TraitorGameVotingService(ITraitorGameRepository gameRepository, IUnitOfWork unitOfWork)
+    public TraitorGameVotingService(
+        ITraitorGameRepository gameRepository,
+        IQuizRepository quizRepository,
+        TraitorPointLocker pointLocker,
+        IPositionsApi positionsApi,
+        IUnitOfWork unitOfWork)
     {
         _gameRepository = gameRepository;
+        _quizRepository = quizRepository;
+        _pointLocker = pointLocker;
+        _positionsApi = positionsApi;
         _unitOfWork = unitOfWork;
     }
 
@@ -41,10 +54,32 @@ public sealed class TraitorGameVotingService
         {
             game.EnsureIsPlaying(playerId);
             game.RecordPresence(playerId, now);
+            await RecordLockStartsAsync(game, now);
             game.StartVotingIfDue(now);
             game.FinishVotingIfDue(now);
         }
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    // No request comes at the moment a lock starts, so the first check after it records who was in range. Without the quiz
+    // of the point its range is not known, so nothing is recorded.
+    private async Task RecordLockStartsAsync(TraitorGame game, DateTime now)
+    {
+        var quizIds = game.PointsAwaitingStartRecord(now);
+        if (quizIds.Count == 0)
+        {
+            return;
+        }
+
+        var positions = await TraitorPlayerPositions.GetAsync(_positionsApi, game);
+        foreach (var quizId in quizIds)
+        {
+            var quiz = await _quizRepository.GetByIdAsync(quizId);
+            if (quiz is not null)
+            {
+                _pointLocker.RecordStart(game, quiz, positions, now);
+            }
+        }
     }
 
     private async Task<TraitorGame> GetGameAsync(Guid gameId)
