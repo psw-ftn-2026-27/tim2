@@ -29,6 +29,14 @@ internal sealed class TraitorGameRepository : ITraitorGameRepository
             .ToListAsync();
     }
 
+    // Only to read fewer games; which games count as finished is decided by TraitorGame.Outcome.
+    public Task<List<TraitorGame>> GetAllFinishedAsync()
+    {
+        return _dbContext.TraitorGames
+            .Where(game => game.Status == TraitorGameStatus.Finished)
+            .ToListAsync();
+    }
+
     public void Add(TraitorGame game)
     {
         _dbContext.TraitorGames.Add(game);
