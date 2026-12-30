@@ -495,3 +495,28 @@ export interface TourInRegionDto {
   firstKeyPointLatitude: number | null;
   firstKeyPointLongitude: number | null;
 }
+
+export type PreferenceCriterion = 'Difficulty' | 'Transport' | 'Tag';
+
+export interface AverageTransportTimeDto {
+  transport: TransportMode;
+  minutes: number | null;
+}
+
+export interface NearestTourDto {
+  id: string;
+  name: string;
+  distanceKm: number;
+}
+
+export interface RegionOfferDto {
+  tourCount: number;
+  lowestPrice: number | null;
+  highestPrice: number | null;
+  averageLengthKm: number | null;
+  recentTourCount: number;
+  matchingTourCount: number | null;
+  missingCriteria: PreferenceCriterion[];
+  averageTimes: AverageTransportTimeDto[];
+  nearestTour: NearestTourDto | null;
+}

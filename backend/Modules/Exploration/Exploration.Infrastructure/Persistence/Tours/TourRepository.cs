@@ -1,4 +1,5 @@
 using Exploration.Application.Tours;
+using Exploration.Domain.Regions;
 using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,13 @@ internal sealed class TourRepository : ITourRepository
     public Task<List<Tour>> GetAllBySourceSurveyAsync(Guid surveyId)
     {
         return _dbContext.Tours.Where(tour => tour.SourceSurveyId == surveyId).ToListAsync();
+    }
+
+    public Task<List<Tour>> GetAllPublishedByFirstKeyPointAsync(RegionArea area)
+    {
+        var published = _dbContext.Tours.Where(tour => tour.Status == TourStatus.Published);
+
+        return TourSearchFilters.ByFirstKeyPoint(published, area).ToListAsync();
     }
 
     public void Add(Tour tour)

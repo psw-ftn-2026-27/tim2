@@ -54,6 +54,12 @@ public sealed class PreferredRegions : AggregateRoot
         LastChangedAt = DateTime.UtcNow;
     }
 
+    // Null when the tourist has no such region.
+    public RegionArea? FindArea(Guid regionId)
+    {
+        return _regions.FirstOrDefault(region => region.Id == regionId)?.Area;
+    }
+
     private static void EnsureFitsWith(IEnumerable<PreferredRegion> others, string name, RegionArea area)
     {
         foreach (var other in others)
