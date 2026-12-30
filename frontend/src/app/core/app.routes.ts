@@ -22,6 +22,10 @@ export const routes: Routes = [
       import('./notifications/notifications.routes').then((m) => m.notificationsRoutes),
   },
   {
+    path: 'chat',
+    loadChildren: () => import('../modules/chat/chat.routes').then((m) => m.chatRoutes),
+  },
+  {
     path: 'exploration',
     loadChildren: () =>
       import('../modules/exploration/exploration.routes').then((m) => m.explorationRoutes),
