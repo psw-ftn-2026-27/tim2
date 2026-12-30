@@ -183,6 +183,43 @@ public class TraitorGameTests
         isReady.Should().Be(expected);
     }
 
+    // Four of the five players can still confirm the offer: one declined, and those who did not accept are pending.
+    private static TraitorGame CreateOfferWithOneDeclined(int acceptedCount)
+    {
+        var players = CreatePlayers(5);
+        var game = CreateOffer(players);
+        game.Decline(players[4], Now.AddSeconds(5));
+        players.Take(acceptedCount).ToList().ForEach(player => game.Accept(player, Now.AddSeconds(10)));
+        return game;
+    }
+
+    [Theory]
+    [InlineData(3, -1)]
+    [InlineData(4, 0)]
+    public void Offer_stays_open_before_its_end_without_four_confirmations_and_at_its_end_with_them(int acceptedCount, int secondsAfterEnd)
+    {
+        var game = CreateOfferWithOneDeclined(acceptedCount);
+
+        game.FailIfCannotStart(game.OfferEndsAt.AddSeconds(secondsAfterEnd));
+
+        game.Status.Should().Be(TraitorGameStatus.Offered);
+        game.FailureReason.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(60)]
+    [InlineData(61)]
+    public void Ended_offer_without_four_confirmations_fails_for_lack_of_players_however_late_the_check_comes(int secondsAfterEnd)
+    {
+        var game = CreateOfferWithOneDeclined(3);
+
+        game.FailIfCannotStart(game.OfferEndsAt.AddSeconds(secondsAfterEnd));
+
+        game.Status.Should().Be(TraitorGameStatus.Failed);
+        game.FailureReason.Should().Be(TraitorGameFailureReason.NotEnoughPlayers);
+    }
+
     [Theory]
     [InlineData(4, 4)]
     [InlineData(4, 7)]
