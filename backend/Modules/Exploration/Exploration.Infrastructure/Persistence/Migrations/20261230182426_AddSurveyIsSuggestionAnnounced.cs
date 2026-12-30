@@ -29,6 +29,7 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
             // Surveys that already have enough answers count as announced, so their authors, who already see the
             // suggestion on the results page, get no late notification.
+            // 5 is SurveyResults.MinimumAnswersForTourSuggestion at the time of writing; it stays 5 here if the constant changes.
             migrationBuilder.Sql(
                 """
                 UPDATE exploration."Surveys" AS survey
