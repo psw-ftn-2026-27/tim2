@@ -1,4 +1,5 @@
 using Games.Application.QuizLocations;
+using Games.Application.TraitorGameOffering;
 using Games.Application.TraitorGamePlaying;
 using Games.Application.TraitorGames;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +29,7 @@ internal sealed class TraitorGameReadRepository : ITraitorGameReadRepository
                 game.OfferEndsAt,
                 game.Settings,
                 game.FailureReason,
-                Players = game.Players.Select(player => new TraitorGamePlayerDto(player.PlayerId, player.Response)).ToList()
+                Players = game.Players.Select(player => new TraitorGamePlayerDto(player.PlayerId, player.Response, player.LeftAt != null)).ToList()
             })
             .FirstOrDefaultAsync();
         if (offer is null)
@@ -36,7 +37,7 @@ internal sealed class TraitorGameReadRepository : ITraitorGameReadRepository
             return null;
         }
 
-        return new TraitorOfferStateDto(offer.Id, offer.Status, offer.OfferEndsAt, offer.Settings.GameDuration(), offer.FailureReason, offer.Players);
+        return new TraitorOfferStateDto(offer.Id, offer.Status, offer.OfferEndsAt, offer.Settings.GameDuration(), offer.Settings.TraitorAbsenceLimit, offer.FailureReason, offer.Players);
     }
 
     // A quiz retired after the start stays a task, so the quizzes are read by ID whatever their state.

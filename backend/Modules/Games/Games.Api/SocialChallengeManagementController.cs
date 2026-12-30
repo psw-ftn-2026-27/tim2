@@ -40,6 +40,12 @@ public sealed class SocialChallengeManagementController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("traitor-neighborhood")]
+    public async Task<ActionResult<TraitorNeighborhoodDto>> GetTraitorNeighborhood(double latitude, double longitude)
+    {
+        return await _managementQueries.GetTraitorNeighborhoodAsync(latitude, longitude);
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<SocialChallengeDto>> GetById(Guid id)
     {

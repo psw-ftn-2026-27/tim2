@@ -12,6 +12,10 @@ public sealed class TraitorGamePlayer : Entity
     public IReadOnlyList<TraitorTask> Tasks => _tasks;
     // Empty until the player votes; still empty after the voting means that the player abstained.
     public TraitorVote? Vote { get; private set; }
+    // Empty while the player is in the game. The traitor never gets it, since their leaving cancels the game.
+    public DateTime? LeftAt { get; private set; }
+    // The last check of the traitor, starting with the start of the game; empty for every other player.
+    public DateTime? LastSeenAt { get; private set; }
 
     private TraitorGamePlayer() { }
 
@@ -65,6 +69,25 @@ public sealed class TraitorGamePlayer : Entity
             throw new DomainException("You have already voted.");
         }
         Vote = new TraitorVote(votedForPlayerId);
+    }
+
+    // A vote is final, so the player who gave it stays in the game to its end.
+    internal void EnsureCanLeave()
+    {
+        if (Vote is not null)
+        {
+            throw new DomainException("You have already voted, so you cannot leave this Traitor game.");
+        }
+    }
+
+    internal void Leave(DateTime now)
+    {
+        LeftAt = now;
+    }
+
+    internal void RecordPresence(DateTime now)
+    {
+        LastSeenAt = now;
     }
 
     // A player's two tasks are on two different quizzes, so the quiz finds the task.

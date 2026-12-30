@@ -2,33 +2,35 @@ namespace Games.Domain.TraitorGames;
 
 public sealed class TraitorGameStatisticsCalculator
 {
-    // Only finished games have an outcome, so the others are left out. The averages are per game, so every game
-    // counts the same whatever the number of its players. A game without votes is left out only of the vote average.
-    // The rate of the locks with only the traitor in range is over the started locks of all games together, not per game.
+    // Only finished games have an outcome, so the others are left out of everything but the rate of cancelled games.
+    // The averages are per game, so every game counts the same whatever the number of its players. A game without votes
+    // is left out only of the vote average. The rate of the locks with only the traitor in range is over the started
+    // locks of all games together, not per game.
     public TraitorGameStatistics Calculate(List<TraitorGame> games)
     {
         var outcomes = games
             .Select(game => game.Outcome())
             .OfType<TraitorGameOutcome>()
             .ToList();
-        if (outcomes.Count == 0)
+        var cancelledCount = games.Count(game => game.Status == TraitorGameStatus.Cancelled);
+
+        // An average of nullable numbers leaves out the empty ones and is empty when there are no others.
+        return new TraitorGameStatistics
         {
-            return new TraitorGameStatistics(null, null, null, null, null, null);
-        }
+            TraitorWinRate = Rate(outcomes.Count(outcome => outcome.Winner() == TraitorGameWinner.Traitor), outcomes.Count),
+            TraitorFoundRate = Rate(outcomes.Count(outcome => outcome.IsTraitorFound()), outcomes.Count),
+            AverageSolvedTeamTaskRate = outcomes.Average(outcome => (double?)outcome.SolvedTeamTaskRate()),
+            AverageTraitorVoteRate = outcomes.Average(outcome => outcome.TraitorVoteRate()),
+            AveragePlayerCount = outcomes.Average(outcome => (double?)outcome.PlayerCount()),
+            TraitorAloneInRangeLockRate = Rate(
+                outcomes.Sum(outcome => outcome.LocksWithOnlyTraitorInRangeCount()),
+                outcomes.Sum(outcome => outcome.StartedLockCount())),
+            CancelledGameRate = Rate(cancelledCount, outcomes.Count + cancelledCount)
+        };
+    }
 
-        var traitorVoteRates = outcomes
-            .Select(outcome => outcome.TraitorVoteRate())
-            .OfType<double>()
-            .ToList();
-        var startedLockCount = outcomes.Sum(outcome => outcome.StartedLockCount());
-        var locksWithOnlyTraitorInRange = outcomes.Sum(outcome => outcome.LocksWithOnlyTraitorInRangeCount());
-
-        return new TraitorGameStatistics(
-            (double)outcomes.Count(outcome => outcome.Winner() == TraitorGameWinner.Traitor) / outcomes.Count,
-            (double)outcomes.Count(outcome => outcome.IsTraitorFound()) / outcomes.Count,
-            outcomes.Average(outcome => outcome.SolvedTeamTaskRate()),
-            traitorVoteRates.Count == 0 ? null : traitorVoteRates.Average(),
-            outcomes.Average(outcome => outcome.PlayerCount()),
-            startedLockCount == 0 ? null : (double)locksWithOnlyTraitorInRange / startedLockCount);
+    private static double? Rate(int count, int total)
+    {
+        return total == 0 ? null : (double)count / total;
     }
 }

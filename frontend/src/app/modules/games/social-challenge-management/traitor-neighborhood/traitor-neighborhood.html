@@ -1,0 +1,20 @@
+@if (neighborhood(); as current) {
+  @if (current.quizzes.length < current.requiredQuizCount) {
+    <p>
+      Published quizzes nearby: {{ current.quizzes.length }}. A Traitor game needs at least
+      {{ current.requiredQuizCount }}.
+    </p>
+  } @else {
+    <p class="meta">
+      Published quizzes nearby: {{ current.quizzes.length }}. Enough for a Traitor game.
+    </p>
+  }
+} @else if (failed()) {
+  <p class="error">Could not load nearby quizzes.</p>
+} @else {
+  <p class="meta">Loading nearby quizzes...</p>
+}
+<div class="row">
+  <a class="button" routerLink="/games/challenges/quiz/create" target="_blank">Create quiz</a>
+  <button class="button" type="button" (click)="refresh.emit()">Refresh quizzes</button>
+</div>

@@ -8,4 +8,5 @@ public sealed record TraitorGameStatisticsDto(
     double? AverageSolvedTeamTaskRate,
     double? AverageTraitorVoteRate,
     double? AveragePlayerCount,
-    double? TraitorAloneInRangeLockRate);
+    double? TraitorAloneInRangeLockRate,
+    double? CancelledGameRate);

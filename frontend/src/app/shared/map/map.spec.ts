@@ -358,6 +358,61 @@ describe('MapView', () => {
     });
   });
 
+  describe('keeping the view', () => {
+    const SEARCH_AREA: MapCircle = { latitude: BEACH.latitude, longitude: BEACH.longitude, radiusMeters: 800 };
+    let leafletMap: L.Map;
+
+    // Keeps the Leaflet map the component creates, so a test can look at its view and move it.
+    beforeEach(() => {
+      const createMap = L.map;
+      vi.spyOn(L, 'map').mockImplementation((element, options) => {
+        leafletMap = createMap(element, options);
+        return leafletMap;
+      });
+    });
+
+    // Far from Novi Sad, so a jump back there cannot go unnoticed.
+    function moveToBelgrade(): void {
+      leafletMap.setView([44.8125, 20.4612], 15, { animate: false });
+    }
+
+    function expectBelgrade(): void {
+      expect(leafletMap.getCenter().lat).toBeCloseTo(44.8125, 3);
+      expect(leafletMap.getCenter().lng).toBeCloseTo(20.4612, 3);
+      expect(leafletMap.getZoom()).toBe(15);
+    }
+
+    it('starts an empty map at Novi Sad', async () => {
+      await show([], false);
+
+      expect(leafletMap.getCenter().lat).toBeCloseTo(45.2551, 3);
+      expect(leafletMap.getCenter().lng).toBeCloseTo(19.8451, 3);
+      expect(leafletMap.getZoom()).toBe(13);
+    });
+
+    it('stays where it is when the circle is removed', async () => {
+      fixture.componentRef.setInput('circle', SEARCH_AREA);
+      await fixture.whenStable();
+      moveToBelgrade();
+
+      fixture.componentRef.setInput('circle', null);
+      await fixture.whenStable();
+
+      expect(count('.map-circle')).toBe(0);
+      expectBelgrade();
+    });
+
+    it('stays where it is when the pins are removed', async () => {
+      await show([FORTRESS, SQUARE], false);
+      moveToBelgrade();
+
+      await show([], false);
+
+      expect(count('.leaflet-marker-icon')).toBe(0);
+      expectBelgrade();
+    });
+  });
+
   describe('showing zones', () => {
     // Two neighbouring squares of about 200 m in Novi Sad.
     const WEST_ZONE: MapZone = { id: 'west', south: 45.25, west: 19.84, north: 45.252, east: 19.843, label: '12', name: '12 searches' };

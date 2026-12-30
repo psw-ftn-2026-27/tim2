@@ -66,6 +66,15 @@ public sealed class TraitorGameLocks
         return _locks.FirstOrDefault(pointLock => pointLock.QuizId == quizId && pointLock.IsActive(now));
     }
 
+    // The locks that started without a record of who was in range then. Only while a lock lasts, because later positions
+    // say nothing about its start; when the task phase ended early, the lock's planned end still counts.
+    internal IReadOnlyList<TraitorPointLock> AwaitingStartRecord(DateTime now)
+    {
+        return StartedInTaskPhase()
+            .Where(pointLock => pointLock.PlayersInRangeAtStartIds is null && pointLock.IsActive(now))
+            .ToList();
+    }
+
     // Every lock that started before the end of the task phase, whatever the time now; the outcome counts these.
     internal IReadOnlyList<TraitorPointLock> StartedInTaskPhase()
     {

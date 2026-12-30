@@ -448,6 +448,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("ChallengeId")
                         .HasColumnType("uuid");
 
@@ -456,6 +459,12 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<DateTime?>("LastAnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastLeftAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastLockStartRecordedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("LastPointLockedAt")
@@ -505,6 +514,12 @@ namespace Games.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LeftAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("PlayerId")
                         .HasColumnType("uuid");
@@ -1036,6 +1051,11 @@ namespace Games.Infrastructure.Persistence.Migrations
                             b1.Property<TimeSpan>("TaskPhaseDuration")
                                 .HasColumnType("interval");
 
+                            b1.Property<TimeSpan>("TraitorAbsenceLimit")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("interval")
+                                .HasDefaultValue(new TimeSpan(0, 0, 2, 0, 0));
+
                             b1.Property<TimeSpan>("VotingDuration")
                                 .HasColumnType("interval");
 
@@ -1063,6 +1083,9 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                             b1.Property<DateTime>("EndsAt")
                                 .HasColumnType("timestamp with time zone");
+
+                            b1.PrimitiveCollection<List<Guid>>("PlayersInRangeAtStartIds")
+                                .HasColumnType("uuid[]");
 
                             b1.PrimitiveCollection<List<Guid>>("PlayersInRangeIds")
                                 .IsRequired()

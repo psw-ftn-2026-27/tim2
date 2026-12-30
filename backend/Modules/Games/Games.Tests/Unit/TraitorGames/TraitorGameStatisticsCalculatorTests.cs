@@ -131,6 +131,14 @@ public class TraitorGameStatisticsCalculatorTests
         return [offered, inProgress, voting, failed];
     }
 
+    private static TraitorGame CreateCancelledGame()
+    {
+        var players = CreatePlayers(4);
+        var game = CreateGameInProgress(players);
+        game.Leave(players[Traitor], Now.AddMinutes(1));
+        return game;
+    }
+
     private static void ShouldBeStatisticsOfFourFinishedGames(TraitorGameStatistics statistics)
     {
         statistics.TraitorWinRate.Should().BeApproximately(0.75, Precision);
@@ -159,16 +167,39 @@ public class TraitorGameStatisticsCalculatorTests
         var statistics = _calculator.Calculate(games);
 
         ShouldBeStatisticsOfFourFinishedGames(statistics);
+        statistics.CancelledGameRate.Should().BeApproximately(0, Precision);
+    }
+
+    // One cancelled game and four finished ones.
+    [Fact]
+    public void Cancelled_games_change_only_the_rate_of_cancelled_games()
+    {
+        var games = FourFinishedGames().Append(CreateCancelledGame()).ToList();
+
+        var statistics = _calculator.Calculate(games);
+
+        ShouldBeStatisticsOfFourFinishedGames(statistics);
+        statistics.CancelledGameRate.Should().BeApproximately(0.2, Precision);
     }
 
     [Fact]
-    public void Without_finished_games_all_six_values_are_empty_instead_of_zero()
+    public void With_only_cancelled_games_their_rate_is_one_and_the_other_values_are_empty()
+    {
+        List<TraitorGame> games = [CreateCancelledGame()];
+
+        var statistics = _calculator.Calculate(games);
+
+        statistics.Should().Be(new TraitorGameStatistics { CancelledGameRate = 1 });
+    }
+
+    [Fact]
+    public void Without_finished_and_cancelled_games_all_values_are_empty_instead_of_zero()
     {
         var games = UnfinishedGames();
 
         var statistics = _calculator.Calculate(games);
 
-        statistics.Should().Be(new TraitorGameStatistics(null, null, null, null, null, null));
+        statistics.Should().Be(new TraitorGameStatistics());
     }
 
     // The team solved 3/6 and 4/8 tasks, so the traitor wins both games without being found.
