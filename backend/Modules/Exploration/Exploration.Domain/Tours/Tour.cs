@@ -234,6 +234,13 @@ public sealed class Tour : AggregateRoot
         ArchivedAt = null;
     }
 
+    // Tells what holds before a purchase; authors always see the start of their own tour.
+    public bool IsStartHiddenFrom(Guid touristId)
+    {
+        return AuthorId != touristId
+            && _keyPoints.Any(keyPoint => keyPoint.Order == 1 && !keyPoint.IsVisibleBeforePurchase);
+    }
+
     // A changed list has no path yet, so its length waits for a new calculation; fewer than two points have no path at all.
     private void ResetLength()
     {

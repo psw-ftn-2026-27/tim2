@@ -53,7 +53,7 @@ public sealed class RegionOfferOverviewQueries
     private async Task<List<Tour>> FindToursWithHiddenStartAsync(Guid touristId, List<Tour> tours)
     {
         var toursWithHiddenStart = new List<Tour>();
-        foreach (var tour in tours.Where(tour => _offerCalculator.IsStartHiddenBeforePurchase(tour, touristId)))
+        foreach (var tour in tours.Where(tour => tour.IsStartHiddenFrom(touristId)))
         {
             if (!await _paymentApi.HasPurchasedAsync(touristId, tour.Id))
             {

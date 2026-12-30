@@ -54,7 +54,8 @@ public sealed class PreferredRegionManagementQueries
         return new PageResult<TourInRegionDto>(items, tours.TotalCount);
     }
 
-    // Payment is asked only about someone else's tour with a hidden first key point.
+    // Payment is asked only about someone else's tour with a hidden first key point. The rule is the one in
+    // Tour.IsStartHiddenFrom, repeated here because the page is projected without loading the tours.
     private async Task<bool> CanSeeLocationAsync(Guid touristId, TourFirstKeyPointDto tour)
     {
         return tour.IsVisibleBeforePurchase
