@@ -34,6 +34,13 @@ internal static class TourSeed
     public static readonly Tour ArchivedZrenjaninWithMixedSessions;
     public static readonly Tour ArchivedSuboticaWithOnlyActiveSessions;
     public static readonly Tour ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint;
+    public static readonly Tour SecondExplorersPublishedValjevoFortressFromItsZone;
+    public static readonly Tour SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches;
+    public static readonly Tour PublishedSabacFortressFromAHighlightedZone;
+    public static readonly Tour FirstPublishedSmederevoFortressFromItsZone;
+    public static readonly Tour SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone;
+    public static readonly Tour PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt;
+    public static readonly Tour DraftNisFortressFromItsZoneWithAKeyPointInIt;
 
     static TourSeed()
     {
@@ -220,7 +227,57 @@ internal static class TourSeed
         ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.SetCalculatedLength(2.4);
         ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.Publish();
         ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint.Archive();
+
+        SecondExplorersPublishedValjevoFortressFromItsZone = new(WellKnownUsers.SecondExplorer, "Valjevska Tešnjar čaršija", "Šetnja počinje u staroj Tešnjar čaršiji uz obalu Kolubare, prolazi pored zanatskih radnji iz devetnaestog veka i završava se na brdu Kličevac.", TourDifficulty.Easy, ["istorija"], sourceZone: new SearchZone(new Location(44.2751, 19.8982)));
+        SecondExplorersPublishedValjevoFortressFromItsZone.ChangeRecommendedGroupSize(1, 10);
+        SecondExplorersPublishedValjevoFortressFromItsZone.AddTransportTime(TransportMode.Walking, 60);
+        SecondExplorersPublishedValjevoFortressFromItsZone.AddKeyPoint("Tešnjar", "Stara čaršija uz Kolubaru.", "/images/tesnjar.jpg", new Location(44.2751, 19.8982), null, true);
+        SecondExplorersPublishedValjevoFortressFromItsZone.AddKeyPoint("Kličevac", "Brdo sa pogledom na grad.", "/images/klicevac.jpg", new Location(44.2900, 19.9200), null, true);
+        SecondExplorersPublishedValjevoFortressFromItsZone.SetCalculatedLength(2.4);
+        SecondExplorersPublishedValjevoFortressFromItsZone.Publish();
+
+        SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches = new(WellKnownUsers.SecondExplorer, "Valjevski Pećina park", "Obilazak vodi kroz park Pećina na južnom kraju Valjeva, pored izvora i starog mlina, i završava se kod spomenika Desanki Maksimović.", TourDifficulty.Easy, ["priroda"], sourceZone: new SearchZone(new Location(44.2600, 19.8982)));
+        SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches.ChangeRecommendedGroupSize(1, 10);
+        SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches.AddTransportTime(TransportMode.Walking, 40);
+        SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches.AddKeyPoint("Pećina", "Park sa izvorom.", "/images/pecina.jpg", new Location(44.2600, 19.8982), null, true);
+        SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches.AddKeyPoint("Spomenik Desanki", "Spomenik pesnikinji.", "/images/desanka.jpg", new Location(44.2700, 19.8900), null, true);
+        SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches.SetCalculatedLength(1.3);
+        SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches.Publish();
+
+        PublishedSabacFortressFromAHighlightedZone = new(WellKnownUsers.Explorer, "Šabačka tvrđava", "Tura počinje u centru Šapca kod crkve Svetih apostola, vodi Masarikovom ulicom do keja na Savi i završava se kod ostataka Šabačke tvrđave.", TourDifficulty.Easy, ["istorija"], sourceZone: new SearchZone(new Location(44.7553, 19.6923)));
+        PublishedSabacFortressFromAHighlightedZone.ChangeRecommendedGroupSize(1, 10);
+        PublishedSabacFortressFromAHighlightedZone.AddTransportTime(TransportMode.Walking, 50);
+        PublishedSabacFortressFromAHighlightedZone.AddKeyPoint("Crkva Svetih apostola", "Crkva u centru grada.", "/images/sabac-crkva.jpg", new Location(44.7553, 19.6923), null, true);
+        PublishedSabacFortressFromAHighlightedZone.AddKeyPoint("Šabačka tvrđava", "Ostaci tvrđave na Savi.", "/images/sabac-tvrdjava.jpg", new Location(44.7700, 19.7100), null, true);
+        PublishedSabacFortressFromAHighlightedZone.SetCalculatedLength(2.1);
+        PublishedSabacFortressFromAHighlightedZone.Publish();
+
+        FirstPublishedSmederevoFortressFromItsZone = new(WellKnownUsers.Explorer, "Smederevska tvrđava", "Obilazak počinje na glavnom trgu Smedereva, vodi do zidina Smederevske tvrđave na ušću Jezave u Dunav i obuhvata Mali grad i Veliki grad.", TourDifficulty.Easy, ["istorija"], sourceZone: new SearchZone(new Location(44.6653, 20.9300)));
+        FirstPublishedSmederevoFortressFromItsZone.ChangeRecommendedGroupSize(1, 10);
+        FirstPublishedSmederevoFortressFromItsZone.AddTransportTime(TransportMode.Walking, 70);
+        FirstPublishedSmederevoFortressFromItsZone.AddKeyPoint("Trg Smedereva", "Glavni gradski trg.", "/images/smederevo-trg.jpg", new Location(44.6653, 20.9300), null, true);
+        FirstPublishedSmederevoFortressFromItsZone.AddKeyPoint("Mali grad", "Unutrašnje utvrđenje tvrđave.", "/images/mali-grad.jpg", new Location(44.6700, 20.9500), null, true);
+        FirstPublishedSmederevoFortressFromItsZone.SetCalculatedLength(1.8);
+        FirstPublishedSmederevoFortressFromItsZone.Publish();
+
+        SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone = new(WellKnownUsers.SecondExplorer, "Smederevski kej", "Šetnja vodi od glavnog trga Smedereva do keja na Dunavu, pored starih vila i pristaništa, i završava se kod Zlatnog breza na ivici grada.", TourDifficulty.Easy, ["priroda"], sourceZone: new SearchZone(new Location(44.6653, 20.9300)));
+        SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone.ChangeRecommendedGroupSize(1, 10);
+        SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone.AddTransportTime(TransportMode.Walking, 45);
+        SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone.AddKeyPoint("Kej", "Šetalište uz Dunav.", "/images/smederevo-kej.jpg", new Location(44.6655, 20.9302), null, true);
+        SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone.AddKeyPoint("Zlatni brez", "Kraj šetališta.", "/images/zlatni-brez.jpg", new Location(44.6800, 20.9600), null, true);
+        SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone.SetCalculatedLength(2.6);
+        SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone.Publish();
+
+        PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt = new(WellKnownUsers.Explorer, "Kraljevo i Žiča", "Tura počinje na severu Kraljeva kod Narodnog muzeja, a nastavlja se do manastira Žiče, krunidbene crkve srpskih kraljeva, i vraća se u grad.", TourDifficulty.Moderate, ["istorija"], sourceZone: new SearchZone(new Location(43.7258, 20.6896)));
+        PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt.ChangeRecommendedGroupSize(1, 10);
+        PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt.AddTransportTime(TransportMode.Car, 30);
+        PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt.AddKeyPoint("Narodni muzej", "Muzej na severu grada.", "/images/kraljevo-muzej.jpg", new Location(43.7400, 20.7100), null, true);
+        PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt.AddKeyPoint("Žiča", "Krunidbeni manastir.", "/images/zica.jpg", new Location(43.7500, 20.7200), null, true);
+        PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt.SetCalculatedLength(9.5);
+        PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt.Publish();
+        DraftNisFortressFromItsZoneWithAKeyPointInIt = new(WellKnownUsers.SecondExplorer, "Niška tvrđava", "Kratak opis ture nastale iz zone koja još nije objavljena.", TourDifficulty.Easy, ["istorija"], sourceZone: new SearchZone(new Location(43.3247, 21.8958)));
+        DraftNisFortressFromItsZoneWithAKeyPointInIt.AddKeyPoint("Stambol kapija", "Ulaz u tvrđavu.", "/images/stambol-kapija.jpg", new Location(43.3247, 21.8958), null, true);
     }
 
-    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, DraftFortressHistoryFromSurvey, DraftNoviSadCentreFromZone, PublishableRiverside, PublishedVineyards, PublishedMonasteries, PublishedLakeside, PublishedFreeParkWalk, PublishedCheapGallery, PublishedModeratelyPricedFortress, PublishedExpensiveMountain, ArchivedCastle, DraftOldTownWithThreeKeyPoints, SecondExplorersDraftMarketWithTwoKeyPoints, PublishedBridgesWithTwoKeyPoints, PublishedKalemegdanWithVisibleKeyPointInBelgrade, PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade, PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade, DraftDorcolWithVisibleKeyPointInBelgrade, ArchivedTasmajdanWithVisibleKeyPointInBelgrade, PublishedSynagogueWithSecretOnVisibleKeyPoint, ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition, ArchivedZrenjaninWithMixedSessions, ArchivedSuboticaWithOnlyActiveSessions, ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint];
+    public static Tour[] All => [FortressWalk, CityStroll, SecondExplorersTrail, DraftFortressHistoryFromSurvey, DraftNoviSadCentreFromZone, PublishableRiverside, PublishedVineyards, PublishedMonasteries, PublishedLakeside, PublishedFreeParkWalk, PublishedCheapGallery, PublishedModeratelyPricedFortress, PublishedExpensiveMountain, ArchivedCastle, DraftOldTownWithThreeKeyPoints, SecondExplorersDraftMarketWithTwoKeyPoints, PublishedBridgesWithTwoKeyPoints, PublishedKalemegdanWithVisibleKeyPointInBelgrade, PublishedSkadarlijaWithOnlyHiddenKeyPointInBelgrade, PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade, DraftDorcolWithVisibleKeyPointInBelgrade, ArchivedTasmajdanWithVisibleKeyPointInBelgrade, PublishedSynagogueWithSecretOnVisibleKeyPoint, ArchivedKnezMihailovaWithSecondKeyPointAtSecondExplorersPosition, ArchivedZrenjaninWithMixedSessions, ArchivedSuboticaWithOnlyActiveSessions, ArchivedVrsacWithSessionsAbandonedBeforeFirstKeyPoint, SecondExplorersPublishedValjevoFortressFromItsZone, SecondExplorersPublishedValjevoParkFromAZoneWithoutSearches, PublishedSabacFortressFromAHighlightedZone, FirstPublishedSmederevoFortressFromItsZone, SecondExplorersLaterPublishedSmederevoRiversideFromTheSameZone, PublishedKraljevoTourFromAZoneWithoutAKeyPointInIt, DraftNisFortressFromItsZoneWithAKeyPointInIt];
 }

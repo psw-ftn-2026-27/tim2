@@ -88,6 +88,12 @@ function zoneTone(searchCount: number): MapTone {
   return (reached.at(-1) ?? zoneBands[0]).tone;
 }
 
+// Says what the square's colour and label mean when the mouse is over it.
+function zoneName(zone: SearchZoneDto): string {
+  const searches = `${zone.searchCount} searches, ${zone.averageResultCount.toFixed(1)} results on average`;
+  return zone.isCovered ? `${searches}, covered by a tour` : searches;
+}
+
 function zoneKey(zone: { row: number; column: number }): string {
   return `${zone.row}:${zone.column}`;
 }
@@ -145,22 +151,25 @@ export class LocationSearchAnalytics {
 
   protected readonly zoneBands = zoneBands;
 
-  protected readonly highlightedZones = computed<SearchZoneDto[]>(() =>
-    this.analytics.hasValue() ? this.analytics.value().highlightedZones : [],
+  // The highlighted and the covered zones of the area, each listed once.
+  protected readonly zones = computed<SearchZoneDto[]>(() =>
+    this.analytics.hasValue() ? this.analytics.value().zones : [],
   );
 
-  // Each highlighted zone is drawn as its square, coloured by its number of searches, which is also
-  // written on it, so the colour is never the only sign.
+  // Each zone is drawn as its square with its number of searches written on it. Only a highlighted
+  // zone is coloured by its number of searches; a covered zone that is not highlighted has no tone, so
+  // the map draws it in the accent colour. A covered zone carries a check mark before the number, so
+  // the colour is never the only sign.
   protected readonly zoneSquares = computed<MapZone[]>(() =>
-    this.highlightedZones().map((zone) => ({
+    this.zones().map((zone) => ({
       id: zoneKey(zone),
       south: zone.southLatitude,
       west: zone.westLongitude,
       north: zone.northLatitude,
       east: zone.eastLongitude,
-      label: String(zone.searchCount),
-      tone: zoneTone(zone.searchCount),
-      name: `${zone.searchCount} searches, ${zone.averageResultCount.toFixed(1)} results on average`,
+      label: zone.isCovered ? `✓${zone.searchCount}` : String(zone.searchCount),
+      tone: zone.isHighlighted ? zoneTone(zone.searchCount) : undefined,
+      name: zoneName(zone),
     })),
   );
 
@@ -194,7 +203,7 @@ export class LocationSearchAnalytics {
   });
 
   protected selectZone(square: MapZone): void {
-    const zone = this.highlightedZones().find((candidate) => zoneKey(candidate) === square.id);
+    const zone = this.zones().find((candidate) => zoneKey(candidate) === square.id);
     this.selectedZone.set(zone ?? null);
   }
 

@@ -442,6 +442,8 @@ export interface SearchZoneDto {
   eastLongitude: number;
   searchCount: number;
   averageResultCount: number;
+  isHighlighted: boolean;
+  isCovered: boolean;
 }
 
 export interface LocationSearchAnalyticsDto {
@@ -450,7 +452,7 @@ export interface LocationSearchAnalyticsDto {
   mostCommonDifficulties: DifficultyCountDto[];
   mostCommonTags: TagCountDto[];
   mostCommonPriceRanges: PriceRangeCountDto[];
-  highlightedZones: SearchZoneDto[];
+  zones: SearchZoneDto[];
 }
 
 export interface WeeklySearchCountDto {
@@ -463,6 +465,13 @@ export interface ZoneDetailsDto {
   mostCommonDifficulties: DifficultyCountDto[];
   mostCommonTags: TagCountDto[];
   weeks: WeeklySearchCountDto[];
+  coverage: ZoneCoverageDto | null;
+}
+
+export interface ZoneCoverageDto {
+  firstPublishedAt: string;
+  searchCountBeforePublication: number;
+  searchCountAfterPublication: number;
 }
 
 export interface PreferredRegionDto {
