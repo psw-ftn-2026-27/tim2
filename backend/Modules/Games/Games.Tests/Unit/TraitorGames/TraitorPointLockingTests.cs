@@ -73,6 +73,17 @@ public class TraitorPointLockingTests
         return game.Players.Single(player => player.PlayerId == playerId).Tasks.Single(task => task.QuizId == quizId).Answer;
     }
 
+    private static void AnswerAllTasks(TraitorGame game, DateTime now, Func<Guid, bool> onPoint)
+    {
+        foreach (var player in game.Players)
+        {
+            foreach (var task in player.Tasks.Where(task => onPoint(task.QuizId)))
+            {
+                game.AnswerTask(player.PlayerId, task.QuizId, new TraitorTaskAnswer(0, true), now);
+            }
+        }
+    }
+
     [Fact]
     public void Lock_remembers_the_point_a_start_60_seconds_after_the_activation_an_end_2_minutes_later_and_the_players_in_range()
     {
@@ -98,6 +109,65 @@ public class TraitorPointLockingTests
         game.LockPoint(Traitor, Points[0].QuizId, [Traitor, Players[0]], DuringTasks.AddSeconds(10));
 
         game.PointLocks.Should().ContainSingle().Which.PlayersInRangeIds.Should().Equal(Traitor);
+    }
+
+    // The lock starts 60 s after the activation and lasts 2 min.
+    [Theory]
+    [InlineData(59, false)]
+    [InlineData(60, true)]
+    [InlineData(179, true)]
+    [InlineData(180, false)]
+    public void Players_in_range_at_the_start_of_a_lock_are_recorded_only_while_it_lasts(int secondsAfterActivation, bool expected)
+    {
+        var game = CreateGameInTaskPhase();
+        LockAlone(game, 0, DuringTasks);
+
+        game.RecordPlayersAtLockStart(Points[0].QuizId, [Players[2]], DuringTasks.AddSeconds(secondsAfterActivation));
+
+        var recordedIds = game.PointLocks.Should().ContainSingle().Which.PlayersInRangeAtStartIds;
+        (recordedIds is not null).Should().Be(expected);
+        game.PointLocks[0].PlayersInRangeIds.Should().Equal(Traitor);
+    }
+
+    [Fact]
+    public void Later_record_does_not_change_the_first_one_even_when_nobody_was_in_range()
+    {
+        var game = CreateGameInTaskPhase();
+        LockAlone(game, 0, DuringTasks);
+        game.RecordPlayersAtLockStart(Points[0].QuizId, [], DuringTasks.AddSeconds(65));
+
+        game.RecordPlayersAtLockStart(Points[0].QuizId, [Players[2]], DuringTasks.AddSeconds(75));
+
+        game.PointLocks.Should().ContainSingle().Which.PlayersInRangeAtStartIds.Should().BeEmpty();
+        game.LastLockStartRecordedAt.Should().Be(DuringTasks.AddSeconds(65));
+    }
+
+    [Fact]
+    public void Player_who_left_before_the_start_of_a_lock_is_not_recorded_at_it()
+    {
+        var game = CreateGameInTaskPhase();
+        LockAlone(game, 0, DuringTasks);
+        game.Leave(Players[0], DuringTasks.AddSeconds(30));
+
+        game.RecordPlayersAtLockStart(Points[0].QuizId, [Players[0], Players[2]], DuringTasks.AddSeconds(65));
+
+        game.PointLocks.Should().ContainSingle().Which.PlayersInRangeAtStartIds.Should().Equal(Players[2]);
+    }
+
+    // Everyone answered before or after the start of the lock, and the check that starts the voting comes later.
+    [Theory]
+    [InlineData(59, false)]
+    [InlineData(61, true)]
+    public void Start_of_a_lock_is_recorded_only_when_it_came_before_the_end_of_the_task_phase(int secondsUntilLastAnswer, bool expected)
+    {
+        var game = CreateGameInTaskPhase();
+        LockAlone(game, 3, DuringTasks);
+        AnswerAllTasks(game, DuringTasks.AddSeconds(10), quizId => quizId == Points[3].QuizId);
+        AnswerAllTasks(game, DuringTasks.AddSeconds(secondsUntilLastAnswer), quizId => quizId != Points[3].QuizId);
+
+        var points = game.PointsAwaitingStartRecord(DuringTasks.AddSeconds(65));
+
+        points.Contains(Points[3].QuizId).Should().Be(expected);
     }
 
     [Theory]

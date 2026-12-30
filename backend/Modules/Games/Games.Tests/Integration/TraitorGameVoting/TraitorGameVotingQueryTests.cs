@@ -59,7 +59,7 @@ public class TraitorGameVotingQueryTests : BaseIntegrationTest
     }
 
     // SeventhExplorer, the traitor, was alone at the lock of PublishedFreedomSquare and with SecondExplorer at the lock
-    // of PublishedNameOfMaryChurch.
+    // of PublishedNameOfMaryChurch. Only for the first one it was recorded who was in range at its start.
     [Fact]
     public async Task Reveal_holds_the_started_locks_with_the_name_of_the_point_and_the_players_in_range()
     {
@@ -74,5 +74,9 @@ public class TraitorGameVotingQueryTests : BaseIntegrationTest
             .Should().BeEquivalentTo([WellKnownUsers.SeventhExplorer]);
         reveal.Locks.Single(pointLock => pointLock.PointName == QuizSeed.PublishedNameOfMaryChurch.Name).PlayersInRangeIds
             .Should().BeEquivalentTo([WellKnownUsers.SeventhExplorer, WellKnownUsers.SecondExplorer]);
+        reveal.Locks.Single(pointLock => pointLock.PointName == QuizSeed.PublishedFreedomSquare.Name).PlayersInRangeAtStartIds
+            .Should().Equal(WellKnownUsers.EighthExplorer);
+        reveal.Locks.Single(pointLock => pointLock.PointName == QuizSeed.PublishedNameOfMaryChurch.Name).PlayersInRangeAtStartIds
+            .Should().BeNull();
     }
 }

@@ -17,6 +17,7 @@ public class TraitorGameVotingCommandTests : BaseIntegrationTest
 
     private static readonly Guid VotingGameId = TraitorGameSeed.SynagogueEveningGameInVotingAwaitingOnlyEighthExplorer.Id;
     private static readonly Guid EndedTaskPhaseGameId = TraitorGameSeed.SynagogueEveningGameWithEndedTaskPhase.Id;
+    private static readonly Guid LockedPointsGameId = TraitorGameSeed.SynagogueEveningGameInProgressWithActiveAndPendingLock.Id;
     private static readonly Guid TraitorGoneGameId = TraitorGameSeed.SynagogueEveningGameInVotingWithTraitorGoneForFiveMinutes.Id;
 
     [Fact]
@@ -184,6 +185,44 @@ public class TraitorGameVotingCommandTests : BaseIntegrationTest
         var stored = assertContext.TraitorGames.Single(game => game.Id == gameId);
         stored.Status.Should().Be(TraitorGameStatus.InProgress);
         stored.Players.Single(player => player.PlayerId == WellKnownUsers.FourthExplorer).LastSeenAt.Should().BeAfter(seenBefore!.Value);
+    }
+
+    // One lock has started and the other is still pending. Of the players only FourthExplorer has a saved position at the
+    // synagogue.
+    [Fact]
+    public async Task First_check_after_the_start_of_a_lock_writes_the_players_in_range_and_leaves_a_pending_lock_unrecorded()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
+
+        var response = await client.PostAsync($"/api/games/traitor-games/{LockedPointsGameId}/voting-checks", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.TraitorGames.Single(game => game.Id == LockedPointsGameId);
+        stored.PointLocks.Should().HaveCount(2);
+        stored.PointLocks.Single(pointLock => pointLock.QuizId == QuizSeed.PublishedSynagogue.Id).PlayersInRangeAtStartIds
+            .Should().Equal(WellKnownUsers.FourthExplorer);
+        stored.PointLocks.Single(pointLock => pointLock.QuizId == QuizSeed.PublishedFreedomSquare.Id).PlayersInRangeAtStartIds
+            .Should().BeNull();
+    }
+
+    // The locks are in their own table; without LastLockStartRecordedAt the late record would replace the first one.
+    [Fact]
+    public async Task Second_of_two_simultaneous_records_of_the_start_of_a_lock_is_turned_away()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
+        using var lateContext = Factory.CreateContext<GamesDbContext>();
+        var game = lateContext.TraitorGames.Single(game => game.Id == LockedPointsGameId);
+        await client.PostAsync($"/api/games/traitor-games/{LockedPointsGameId}/voting-checks", null);
+        game.RecordPlayersAtLockStart(QuizSeed.PublishedSynagogue.Id, [WellKnownUsers.SecondExplorer], DateTime.UtcNow);
+
+        var save = () => lateContext.SaveChangesAsync();
+
+        await save.Should().ThrowAsync<DbUpdateConcurrencyException>();
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TraitorGames.Single(game => game.Id == LockedPointsGameId).PointLocks
+            .Single(pointLock => pointLock.QuizId == QuizSeed.PublishedSynagogue.Id).PlayersInRangeAtStartIds
+            .Should().Equal(WellKnownUsers.FourthExplorer);
     }
 
     [Fact]
