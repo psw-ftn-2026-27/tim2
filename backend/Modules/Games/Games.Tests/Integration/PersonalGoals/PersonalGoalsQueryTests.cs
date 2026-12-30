@@ -62,6 +62,18 @@ public class PersonalGoalsQueryTests : BaseIntegrationTest
         history.Statistics.Single(statistics => statistics.Type == GoalType.SolveSocialChallenges).CompletionRate.Should().Be(0);
     }
 
+    // The goal counts the market visit run and the challenge solved in a peak conquest.
+    [Fact]
+    public async Task Challenge_solved_in_a_peak_conquest_counts_towards_the_goal_of_solving_social_challenges()
+    {
+        var client = Factory.CreateClientFor(GoalPlayer, "explorer");
+        var goal = PersonalGoalSeed.XpHistoryPlayersSocialChallengesExpiredAtTheEndOfNovember;
+
+        var history = await client.GetFromJsonAsync<PersonalGoalHistoryDto>("/api/games/personal-goals/history", JsonOptions);
+
+        history!.Goals.Items.Single(ended => ended.Id == goal.Id).Progress.Should().Be(2);
+    }
+
     // The statistics still count the expired social challenges goal, which is only on the first page.
     [Fact]
     public async Task Second_small_page_continues_the_ended_goals_and_the_statistics_and_count_cover_all_ended_goals()
@@ -118,7 +130,7 @@ public class PersonalGoalsQueryTests : BaseIntegrationTest
 
         return
         [
-            new(socialChallenges.Id, socialChallenges.Type, socialChallenges.TargetValue, 1, socialChallenges.Deadline, GoalState.Expired, null),
+            new(socialChallenges.Id, socialChallenges.Type, socialChallenges.TargetValue, 2, socialChallenges.Deadline, GoalState.Expired, null),
             new(quizzes.Id, quizzes.Type, quizzes.TargetValue, 2, quizzes.Deadline, GoalState.Completed,
                 QuizAttemptSeed.XpHistoryPlayersDeletedQuizSolvedWithOneOfOne.SolvedAt)
         ];
@@ -147,6 +159,7 @@ public class PersonalGoalsQueryTests : BaseIntegrationTest
             + LocationChallengeAttemptSeed.XpHistoryPlayersSynagogueCourtyardSolvedInSecondRound.EarnedXp!.Value
             + LocationChallengeAttemptSeed.XpHistoryPlayersCathedralSolvedBeforeItWasArchived.EarnedXp!.Value
             + SocialChallengeRunSeed.MarketVisitSolvedWithXpHistoryPlayer.EarnedXp!.Value
+            + PeakConquestSeed.RetiredWithChallengeSolvedInNovember.Challenges[0].Content.Xp
             + TreasureHuntAttemptSeed.XpHistoryPlayersCompletedFortress.AwardedXp!.Value;
     }
 }

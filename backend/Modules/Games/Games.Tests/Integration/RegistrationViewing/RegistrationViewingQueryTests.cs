@@ -10,6 +10,7 @@ using Games.Domain.PeakConquests;
 using Games.Tests.Integration.Seeds;
 using Shared.Domain;
 using Shared.Tests;
+using Social.Tests.Integration.Seeds;
 using Xunit;
 
 namespace Games.Tests.Integration.RegistrationViewing;
@@ -31,7 +32,54 @@ public class RegistrationViewingQueryTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    // The fourth explorer was chosen for this registration, but has left the club since.
+    [Fact]
+    public async Task Former_member_does_not_get_the_registration_they_were_chosen_for()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+
+        var response = await client.GetAsync($"{Url}/{PeakConquestRegistrationSeed.PhotographersForRetiredWithOneFormerMember.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Participant_sees_the_progress_and_the_attempt_at_the_current_challenge_and_the_message_of_the_one_they_solved()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var seeded = PeakConquestRegistrationSeed.PhotographersOnSecondChallenge;
+        var solvedContent = PeakConquestSeed.PublishedOpenNow.Challenges[0].Content;
+
+        var registration = await client.GetFromJsonAsync<RegistrationDto>($"{Url}/{seeded.Id}", JsonOptions);
+
+        registration!.IsParticipant.Should().BeTrue();
+        registration.SolvedChallengeCount.Should().Be(1);
+        registration.CompletedAt.Should().BeNull();
+        registration.CurrentAttempt!.JoinedUserIds.Should().Equal(WellKnownUsers.SecondExplorer);
+        registration.CurrentAttempt.EndsAt.Should().Be(seeded.Attempts.Single(attempt => attempt.SolvedAt is null).EndsAt);
+        registration.Challenges
+            .Select(challenge => (challenge.State, challenge.HasTakenPart, challenge.EarnedXp, challenge.IsAlreadyAwarded, challenge.CompletionMessage))
+            .Should().Equal(
+                (RegistrationChallengeState.Solved, true, solvedContent.Xp, true, solvedContent.CompletionMessage),
+                (RegistrationChallengeState.Current, false, null, false, null),
+                (RegistrationChallengeState.Upcoming, false, null, false, null));
+    }
+
     // The messages of this conquest have only ASCII letters, so they would appear in the body as they are written.
+    [Fact]
+    public async Task Participant_who_was_not_in_the_solved_attempt_does_not_get_its_completion_message()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
+
+        var body = await client.GetStringAsync($"{Url}/{PeakConquestRegistrationSeed.PhotographersOnSecondChallenge.Id}");
+
+        var registration = JsonSerializer.Deserialize<RegistrationDto>(body, JsonOptions)!;
+        registration.Challenges[0].State.Should().Be(RegistrationChallengeState.Solved);
+        registration.Challenges[0].HasTakenPart.Should().BeFalse();
+        body.Should().NotContainAny(PeakConquestSeed.PublishedOpenNow.Challenges.Select(challenge => challenge.Content.CompletionMessage));
+    }
+
+    // The messages of the archived conquest have only ASCII letters, so they would appear in the body as they are written.
     [Fact]
     public async Task Participant_sees_the_challenges_of_an_archived_conquest_in_order_without_the_completion_messages()
     {
@@ -42,7 +90,7 @@ public class RegistrationViewingQueryTests : BaseIntegrationTest
 
         var registration = JsonSerializer.Deserialize<RegistrationDto>(body, JsonOptions)!;
         registration.IsOwner.Should().BeFalse();
-        registration.Challenges.Should().Equal(challenges.Select(challenge => new PlayerPeakChallengeDto(
+        registration.Challenges.Select(challenge => challenge.Challenge).Should().Equal(challenges.Select(challenge => new PlayerPeakChallengeDto(
             challenge.Id,
             challenge.Number,
             challenge.Content.Name,
@@ -85,12 +133,13 @@ public class RegistrationViewingQueryTests : BaseIntegrationTest
     public async Task Registration_list_shows_when_each_registration_was_made_and_what_ended_it()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var expected = PeakConquestRegistrationSeed.All.Where(seeded => seeded.ClubId == SocialReseed.PhotographersClubId).ToList();
 
         var registrations = await client.GetFromJsonAsync<PageResult<RegistrationSummaryDto>>($"{Url}?pageSize=100", JsonOptions);
 
-        registrations!.TotalCount.Should().Be(PeakConquestRegistrationSeed.All.Length);
+        registrations!.TotalCount.Should().Be(expected.Count);
         registrations.Items.Select(registration => (registration.Id, registration.RegisteredAt))
-            .Should().BeEquivalentTo(PeakConquestRegistrationSeed.All.Select(seeded => (seeded.Id, seeded.RegisteredAt)));
+            .Should().BeEquivalentTo(expected.Select(seeded => (seeded.Id, seeded.RegisteredAt)));
         var archived = registrations.Items.Single(registration => registration.Id == PeakConquestRegistrationSeed.PhotographersForArchived.Id);
         archived.ConquestName.Should().Be(PeakConquestSeed.ArchivedWithRegisteredPhotographers.Name);
         archived.State.Should().Be(PeakConquestRegistrationState.Archived);
@@ -104,7 +153,9 @@ public class RegistrationViewingQueryTests : BaseIntegrationTest
             .Should().BeEquivalentTo(
             [
                 PeakConquestRegistrationSeed.PhotographersForPublished.Id,
-                PeakConquestRegistrationSeed.PhotographersForRetiredWithOneFormerMember.Id
+                PeakConquestRegistrationSeed.PhotographersForRetiredWithOneFormerMember.Id,
+                PeakConquestRegistrationSeed.PhotographersOnSecondChallenge.Id,
+                PeakConquestRegistrationSeed.PhotographersAwaitingCheck.Id
             ]);
     }
 

@@ -1,4 +1,5 @@
 using Games.Application.LocationChallengeAttempts;
+using Games.Application.PeakConquestRegistrations;
 using Games.Application.QuizAttempts;
 using Games.Application.SocialChallengeRuns;
 using Games.Application.TreasureHuntAttempts;
@@ -17,6 +18,7 @@ public sealed class PersonalGoalsQueries
     private readonly IQuizAttemptRepository _quizAttemptRepository;
     private readonly ILocationChallengeAttemptRepository _locationChallengeAttemptRepository;
     private readonly ISocialChallengeRunRepository _socialChallengeRunRepository;
+    private readonly IPeakConquestRegistrationRepository _peakConquestRegistrationRepository;
     private readonly ITreasureHuntAttemptRepository _treasureHuntAttemptRepository;
     private readonly XpGainCollector _gainCollector;
     private readonly GoalPlanner _planner;
@@ -27,6 +29,7 @@ public sealed class PersonalGoalsQueries
         IQuizAttemptRepository quizAttemptRepository,
         ILocationChallengeAttemptRepository locationChallengeAttemptRepository,
         ISocialChallengeRunRepository socialChallengeRunRepository,
+        IPeakConquestRegistrationRepository peakConquestRegistrationRepository,
         ITreasureHuntAttemptRepository treasureHuntAttemptRepository,
         XpGainCollector gainCollector,
         GoalPlanner planner,
@@ -36,6 +39,7 @@ public sealed class PersonalGoalsQueries
         _quizAttemptRepository = quizAttemptRepository;
         _locationChallengeAttemptRepository = locationChallengeAttemptRepository;
         _socialChallengeRunRepository = socialChallengeRunRepository;
+        _peakConquestRegistrationRepository = peakConquestRegistrationRepository;
         _treasureHuntAttemptRepository = treasureHuntAttemptRepository;
         _gainCollector = gainCollector;
         _planner = planner;
@@ -108,8 +112,10 @@ public sealed class PersonalGoalsQueries
         var quizAttempts = await _quizAttemptRepository.GetSolvedByPlayerSinceAsync(playerId, since);
         var locationChallengeAttempts = await _locationChallengeAttemptRepository.GetSolvedByPlayerSinceAsync(playerId, since);
         var socialChallengeRuns = await _socialChallengeRunRepository.GetSolvedByPlayerSinceAsync(playerId, since);
+        var peakConquestRegistrations = await _peakConquestRegistrationRepository.GetAwardedToPlayerSinceAsync(playerId, since);
         var treasureHuntAttempts = await _treasureHuntAttemptRepository.GetCompletedByPlayerSinceAsync(playerId, since);
 
-        return _gainCollector.Collect(playerId, quizAttempts, locationChallengeAttempts, socialChallengeRuns, treasureHuntAttempts);
+        return _gainCollector.Collect(
+            playerId, quizAttempts, locationChallengeAttempts, socialChallengeRuns, peakConquestRegistrations, treasureHuntAttempts);
     }
 }

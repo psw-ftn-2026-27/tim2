@@ -34,11 +34,11 @@ public sealed class ClubRegistrationService
         var roster = await GetRosterAsync(dto.ClubId);
         roster.EnsureOwnedBy(userId);
         var conquest = await GetConquestAsync(dto.ConquestId);
-        var activeRegistration = await _registrationRepository.GetActiveAsync(dto.ConquestId, dto.ClubId);
+        var currentRegistration = await _registrationRepository.GetActiveOrCompletedAsync(dto.ConquestId, dto.ClubId);
         // Clubs cannot earn badges yet, so every club has none.
         var badges = new ClubBadges(0, 0);
 
-        var registration = _registrar.Register(conquest, roster, badges, activeRegistration, dto.ParticipantIds, DateTime.UtcNow);
+        var registration = _registrar.Register(conquest, roster, badges, currentRegistration, dto.ParticipantIds, DateTime.UtcNow);
         _registrationRepository.Add(registration);
         await _unitOfWork.SaveChangesAsync();
 
@@ -52,7 +52,7 @@ public sealed class ClubRegistrationService
         roster.EnsureOwnedBy(userId);
         var conquest = await GetConquestAsync(registration.ConquestId);
 
-        registration.Withdraw(conquest.Status, dto.LastSeenConquestStatus);
+        registration.Withdraw(conquest.Status, dto.LastSeenConquestStatus, dto.LastSeenSolvedChallengeCount);
         await _unitOfWork.SaveChangesAsync();
     }
 

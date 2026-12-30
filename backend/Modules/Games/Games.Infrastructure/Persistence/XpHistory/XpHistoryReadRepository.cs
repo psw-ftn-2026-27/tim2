@@ -1,5 +1,6 @@
 using Games.Application.Challenges;
 using Games.Application.XpHistory;
+using Games.Domain.PeakConquests;
 using Games.Domain.SocialChallengeRuns;
 using Games.Domain.TreasureHuntAttempts;
 using Microsoft.EntityFrameworkCore;
@@ -34,12 +35,13 @@ internal sealed class XpHistoryReadRepository : IXpHistoryReadRepository
         return new XpHistoryDto(totalXp, new PageResult<XpGainDto>(items, totalCount));
     }
 
-    // All four tables are projected to the same row shape, so the database sums, counts and pages them as one list.
+    // All five sources are projected to the same row shape, so the database sums, counts and pages them as one list.
     private IQueryable<GainRow> SelectGains(Guid playerId)
     {
         return SelectQuizGains(playerId)
             .Concat(SelectLocationChallengeGains(playerId))
             .Concat(SelectSocialChallengeGains(playerId))
+            .Concat(SelectPeakChallengeGains(playerId))
             .Concat(SelectTreasureHuntGains(playerId));
     }
 
@@ -97,6 +99,27 @@ internal sealed class XpHistoryReadRepository : IXpHistoryReadRepository
                 Xp = run.EarnedXp!.Value,
                 EarnedAt = run.SolvedAt!.Value
             });
+    }
+
+    // A challenge of a peak conquest is a social challenge too. A participant who already had its XP earned none, so for
+    // that player this solution is not a gain.
+    private IQueryable<GainRow> SelectPeakChallengeGains(Guid playerId)
+    {
+        return _dbContext.PeakConquestRegistrations
+            .SelectMany(registration => registration.Attempts)
+            .SelectMany(
+                attempt => attempt.Participants.Where(participant => participant.PlayerId == playerId && participant.EarnedXp > 0),
+                (attempt, participant) => new GainRow
+                {
+                    Id = participant.Id,
+                    Source = ChallengeType.SocialChallenge,
+                    ChallengeName = _dbContext.Set<PeakChallenge>()
+                        .Where(challenge => challenge.Id == attempt.ChallengeId)
+                        .Select(challenge => challenge.Content.Name)
+                        .FirstOrDefault(),
+                    Xp = participant.EarnedXp!.Value,
+                    EarnedAt = attempt.SolvedAt!.Value
+                });
     }
 
     // Only a completed attempt awards XP; an abandoned or expired one is not a gain.

@@ -38,6 +38,16 @@ internal sealed class PeakConquestRegistrationReadRepository : IPeakConquestRegi
         return ProjectToDtos(_dbContext.PeakConquestRegistrations.Where(registration => registration.Id == id)).FirstOrDefaultAsync();
     }
 
+    public Task<List<Guid>> GetAwardedChallengeIdsAsync(Guid userId, Guid conquestId)
+    {
+        return _dbContext.PeakConquestRegistrations
+            .Where(registration => registration.ConquestId == conquestId)
+            .SelectMany(registration => registration.Attempts)
+            .Where(attempt => attempt.Participants.Any(participant => participant.PlayerId == userId && participant.EarnedXp != null))
+            .Select(attempt => attempt.ChallengeId)
+            .ToListAsync();
+    }
+
     // Sorted here once more, because a join does not have to keep the order of the page.
     private IQueryable<StoredRegistrationDto> ProjectToDtos(IQueryable<PeakConquestRegistration> registrations)
     {

@@ -18,7 +18,7 @@ public class PeakConquestRegistrationTests
     private static PeakConquestRegistration CreateWithdrawnRegistration()
     {
         var registration = CreateRegistration();
-        registration.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published);
+        registration.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published, 0);
         return registration;
     }
 
@@ -63,7 +63,7 @@ public class PeakConquestRegistrationTests
     {
         var registration = CreateRegistration();
 
-        registration.Withdraw(conquestStatus, conquestStatus);
+        registration.Withdraw(conquestStatus, conquestStatus, 0);
 
         registration.Status.Should().Be(PeakConquestRegistrationStatus.Withdrawn);
         registration.ParticipantIds.Should().Equal(Owner, Member, FormerMember);
@@ -75,7 +75,7 @@ public class PeakConquestRegistrationTests
     {
         var registration = CreateWithdrawnRegistration();
 
-        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published);
+        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Published, PeakConquestStatus.Published, 0);
 
         withdrawal.Should().Throw<DomainException>();
         registration.Status.Should().Be(PeakConquestRegistrationStatus.Withdrawn);
@@ -86,7 +86,7 @@ public class PeakConquestRegistrationTests
     {
         var registration = CreateRegistration();
 
-        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Archived, PeakConquestStatus.Archived);
+        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Archived, PeakConquestStatus.Archived, 0);
 
         withdrawal.Should().Throw<DomainException>();
         registration.StateFor(PeakConquestStatus.Archived).Should().Be(PeakConquestRegistrationState.Archived);
@@ -97,7 +97,7 @@ public class PeakConquestRegistrationTests
     {
         var registration = CreateRegistration();
 
-        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Retired, PeakConquestStatus.Published);
+        var withdrawal = () => registration.Withdraw(PeakConquestStatus.Retired, PeakConquestStatus.Published, 0);
 
         withdrawal.Should().Throw<DomainException>();
         registration.Status.Should().Be(PeakConquestRegistrationStatus.Active);

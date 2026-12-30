@@ -47,7 +47,8 @@ public sealed class ClubRegistrationQueries
             throw new NotFoundException($"Peak conquest {conquestId} is not available.");
         }
 
-        var activeRegistration = await _registrationRepository.GetActiveAsync(conquestId, clubId);
+        var registration = await _registrationRepository.GetActiveOrCompletedAsync(conquestId, clubId);
+        var hasCompletedConquest = registration?.Status == PeakConquestRegistrationStatus.Completed;
         // Clubs cannot earn badges yet, so every club has none.
         var missingBadges = conquest.MissingBadges(new ClubBadges(0, 0));
         var emails = await GetEmailsAsync(club.MemberIds);
@@ -56,7 +57,8 @@ public sealed class ClubRegistrationQueries
                 .Select(memberId => new ClubMemberDto(memberId, emails.GetValueOrDefault(memberId, UnknownPlayer)))
                 .OrderBy(member => member.Email)
                 .ToList(),
-            activeRegistration?.Id,
+            hasCompletedConquest ? null : registration?.Id,
+            hasCompletedConquest,
             missingBadges is null ? null : new MissingBadgesDto(missingBadges.Count, missingBadges.Difficulty));
     }
 

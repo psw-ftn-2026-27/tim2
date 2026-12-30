@@ -150,7 +150,7 @@ public class ClubRegistrationCommandTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
         var registration = PeakConquestRegistrationSeed.PhotographersForPublished;
 
-        var response = await client.PostAsJsonAsync(WithdrawUrl(registration), new WithdrawRegistrationDto(PeakConquestStatus.Published), JsonOptions);
+        var response = await client.PostAsJsonAsync(WithdrawUrl(registration), new WithdrawRegistrationDto(PeakConquestStatus.Published, 0), JsonOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         LoadStored(registration).Status.Should().Be(PeakConquestRegistrationStatus.Withdrawn);
@@ -163,7 +163,20 @@ public class ClubRegistrationCommandTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
         var registration = PeakConquestRegistrationSeed.PhotographersForRetiredWithOneFormerMember;
 
-        var response = await client.PostAsJsonAsync(WithdrawUrl(registration), new WithdrawRegistrationDto(PeakConquestStatus.Published), JsonOptions);
+        var response = await client.PostAsJsonAsync(WithdrawUrl(registration), new WithdrawRegistrationDto(PeakConquestStatus.Published, 0), JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        LoadStored(registration).Status.Should().Be(PeakConquestRegistrationStatus.Active);
+    }
+
+    // The team has solved one challenge, while the owner's page still showed none.
+    [Fact]
+    public async Task Withdrawing_with_an_old_number_of_solved_challenges_is_rejected_and_the_registration_stays_active()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var registration = PeakConquestRegistrationSeed.PhotographersOnSecondChallenge;
+
+        var response = await client.PostAsJsonAsync(WithdrawUrl(registration), new WithdrawRegistrationDto(PeakConquestStatus.Published, 0), JsonOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         LoadStored(registration).Status.Should().Be(PeakConquestRegistrationStatus.Active);
@@ -176,7 +189,7 @@ public class ClubRegistrationCommandTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var registration = PeakConquestRegistrationSeed.PhotographersForPublished;
 
-        var response = await client.PostAsJsonAsync(WithdrawUrl(registration), new WithdrawRegistrationDto(PeakConquestStatus.Published), JsonOptions);
+        var response = await client.PostAsJsonAsync(WithdrawUrl(registration), new WithdrawRegistrationDto(PeakConquestStatus.Published, 0), JsonOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         LoadStored(registration).Status.Should().Be(PeakConquestRegistrationStatus.Active);
@@ -188,7 +201,7 @@ public class ClubRegistrationCommandTests : BaseIntegrationTest
         var client = Factory.CreateClient();
 
         var response = await client.PostAsJsonAsync(
-            WithdrawUrl(PeakConquestRegistrationSeed.PhotographersForPublished), new WithdrawRegistrationDto(PeakConquestStatus.Published), JsonOptions);
+            WithdrawUrl(PeakConquestRegistrationSeed.PhotographersForPublished), new WithdrawRegistrationDto(PeakConquestStatus.Published, 0), JsonOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -199,7 +212,7 @@ public class ClubRegistrationCommandTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
 
         var response = await client.PostAsJsonAsync(
-            WithdrawUrl(PeakConquestRegistrationSeed.PhotographersForPublished), new WithdrawRegistrationDto(PeakConquestStatus.Published), JsonOptions);
+            WithdrawUrl(PeakConquestRegistrationSeed.PhotographersForPublished), new WithdrawRegistrationDto(PeakConquestStatus.Published, 0), JsonOptions);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }

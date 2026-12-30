@@ -10,7 +10,7 @@ using Social.Contracts;
 namespace Games.Application.RegistrationViewing;
 
 // Stored data is projected. The conquest and the registrations are loaded only for the values their own rules give:
-// the minimum team size, the state of a registration and who still takes part in it.
+// the minimum team size, the state and the progress of a registration and who still takes part in it.
 public sealed class RegistrationViewingQueries
 {
     private const string UnknownPlayer = "Unknown player";
@@ -77,11 +77,13 @@ public sealed class RegistrationViewingQueries
         var registration = (await _registrationRepository.GetByIdAsync(registrationId))!;
         registration.EnsureVisibleTo(roster, userId);
 
-        var minimumTeamSize = (await _conquestRepository.GetByIdAsync(stored.ConquestId))!.MinimumTeamSize();
+        var conquest = (await _conquestRepository.GetByIdAsync(stored.ConquestId))!;
+        var minimumTeamSize = conquest.MinimumTeamSize();
         var isActive = registration.IsActive(stored.ConquestStatus);
         var currentParticipants = registration.CurrentParticipants(roster);
         var emails = await GetEmailsAsync(registration.ParticipantIds);
         var challenges = await _conquestReadRepository.GetChallengesAsync(stored.ConquestId);
+        var awardedChallengeIds = await _registrationReadRepository.GetAwardedChallengeIdsAsync(userId, stored.ConquestId);
         return new RegistrationDto(
             stored.Id,
             stored.ConquestId,
@@ -93,14 +95,66 @@ public sealed class RegistrationViewingQueries
             minimumTeamSize,
             isActive && currentParticipants.Count < minimumTeamSize,
             roster.IsOwnedBy(userId),
-            registration.ParticipantIds
-                .Select(participantId => new RegistrationParticipantDto(
-                    participantId,
-                    emails.GetValueOrDefault(participantId, UnknownPlayer),
-                    currentParticipants.Contains(participantId)))
-                .OrderBy(participant => participant.Email)
-                .ToList(),
-            challenges);
+            registration.ParticipantIds.Contains(userId),
+            registration.SolvedChallengeCount(),
+            registration.CompletedAt,
+            isActive ? ToAttemptDto(registration, roster, DateTime.UtcNow) : null,
+            ToParticipantDtos(registration, currentParticipants, emails),
+            ToChallengeDtos(challenges, conquest, registration, isActive, awardedChallengeIds, userId));
+    }
+
+    private static List<RegistrationParticipantDto> ToParticipantDtos(
+        PeakConquestRegistration registration, List<Guid> currentParticipants, Dictionary<Guid, string> emails)
+    {
+        return registration.ParticipantIds
+            .Select(participantId => new RegistrationParticipantDto(
+                participantId,
+                emails.GetValueOrDefault(participantId, UnknownPlayer),
+                currentParticipants.Contains(participantId)))
+            .OrderBy(participant => participant.Email)
+            .ToList();
+    }
+
+    private static RegistrationAttemptDto? ToAttemptDto(PeakConquestRegistration registration, ClubRoster roster, DateTime now)
+    {
+        var attempt = registration.AttemptInProgress(now);
+        return attempt is null ? null : new RegistrationAttemptDto(registration.JoinedPlayers(roster, now), attempt.EndsAt);
+    }
+
+    // The completion message is taken from the conquest only for a user who was in the solved attempt.
+    private static List<RegistrationChallengeDto> ToChallengeDtos(
+        List<PlayerPeakChallengeDto> challenges,
+        PeakConquest conquest,
+        PeakConquestRegistration registration,
+        bool isActive,
+        List<Guid> awardedChallengeIds,
+        Guid userId)
+    {
+        var currentChallengeId = isActive ? registration.CurrentChallenge(conquest)?.Id : null;
+        var completionMessages = conquest.Challenges.ToDictionary(challenge => challenge.Id, challenge => challenge.Content.CompletionMessage);
+        return challenges
+            .Select(challenge =>
+            {
+                var solvedAttempt = registration.SolvedAttempt(challenge.Id);
+                var participation = solvedAttempt?.Participants.FirstOrDefault(participant => participant.PlayerId == userId);
+                return new RegistrationChallengeDto(
+                    challenge,
+                    ToState(challenge.Id, solvedAttempt, currentChallengeId),
+                    participation is not null,
+                    participation?.EarnedXp,
+                    awardedChallengeIds.Contains(challenge.Id),
+                    participation is null ? null : completionMessages[challenge.Id]);
+            })
+            .ToList();
+    }
+
+    private static RegistrationChallengeState ToState(Guid challengeId, PeakChallengeAttempt? solvedAttempt, Guid? currentChallengeId)
+    {
+        if (solvedAttempt is not null)
+        {
+            return RegistrationChallengeState.Solved;
+        }
+        return challengeId == currentChallengeId ? RegistrationChallengeState.Current : RegistrationChallengeState.Upcoming;
     }
 
     private async Task<ClubSummary> GetClubAsync(Guid clubId)

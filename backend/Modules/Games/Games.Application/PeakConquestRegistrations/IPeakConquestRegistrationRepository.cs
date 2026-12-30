@@ -6,7 +6,13 @@ public interface IPeakConquestRegistrationRepository
 {
     Task<PeakConquestRegistration?> GetByIdAsync(Guid id);
     Task<List<PeakConquestRegistration>> GetByIdsAsync(List<Guid> ids);
-    Task<PeakConquestRegistration?> GetActiveAsync(Guid conquestId, Guid clubId);
+    Task<PeakConquestRegistration?> GetActiveOrCompletedAsync(Guid conquestId, Guid clubId);
+
+    // The registrations with a challenge solved since then for which the player got XP.
+    Task<List<PeakConquestRegistration>> GetAwardedToPlayerSinceAsync(Guid playerId, DateTime since);
+
+    // The players who already got the XP of the challenge, in any registration of any club.
+    Task<List<Guid>> GetAwardedPlayerIdsAsync(Guid challengeId);
     Task<bool> ExistsForConquestAsync(Guid conquestId);
     void Add(PeakConquestRegistration registration);
 }

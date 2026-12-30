@@ -13,6 +13,29 @@
           ({{ challenge.duration.slice(0, 5) }})
         </p>
         <p>{{ challenge.requiredParticipants }} people within {{ challenge.rangeInMeters }} m</p>
+
+        @if (progressOf(challenge.id); as progress) {
+          <p>
+            <span class="badge" [class.badge--muted]="progress.state === 'Upcoming'">
+              {{ progress.state }}
+            </span>
+          </p>
+          @if (progress.hasTakenPart) {
+            <p>{{ progress.completionMessage }}</p>
+            @if (progress.earnedXp !== null) {
+              <p>You earned <span class="amount">{{ progress.earnedXp }} XP</span></p>
+            } @else {
+              <p>You already got the XP for this challenge before.</p>
+            }
+          } @else {
+            @if (progress.state === 'Solved' && isParticipant()) {
+              <p>You did not take part in this challenge.</p>
+            }
+            @if (progress.isAlreadyAwarded) {
+              <p>You already got the XP for this challenge before.</p>
+            }
+          }
+        }
       </li>
     }
   </ol>

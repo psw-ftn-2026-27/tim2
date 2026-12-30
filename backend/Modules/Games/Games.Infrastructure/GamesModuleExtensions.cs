@@ -14,6 +14,7 @@ using Games.Application.PeakConquestLifecycle;
 using Games.Application.PeakConquestManagement;
 using Games.Application.PeakConquestRegistrations;
 using Games.Application.PeakConquests;
+using Games.Application.PeakConquestSolving;
 using Games.Application.PersonalGoals;
 using Games.Application.QuizAttempts;
 using Games.Application.QuizLifecycle;
@@ -134,6 +135,7 @@ public static class GamesModuleExtensions
         services.AddScoped<TraitorTaskSolver>();
         services.AddScoped<PeakConquestRegistrar>();
         services.AddScoped<PeakConquestRemover>();
+        services.AddScoped<PeakChallengeSolver>();
         services.AddScoped<SocialChallengeManagementService>();
         services.AddScoped<SocialChallengeLifecycleService>();
         services.AddScoped<QuizManagementService>();
@@ -154,6 +156,7 @@ public static class GamesModuleExtensions
         services.AddScoped<PeakChallengeManagementService>();
         services.AddScoped<PeakConquestLifecycleService>();
         services.AddScoped<ClubRegistrationService>();
+        services.AddScoped<PeakConquestSolvingService>();
     }
 
     private static void AddQueries(IServiceCollection services)

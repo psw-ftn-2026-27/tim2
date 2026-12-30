@@ -46,7 +46,9 @@
 
               @if (club.hasValue()) {
                 @if (club.value(); as chosen) {
-                  @if (chosen.activeRegistrationId; as registrationId) {
+                  @if (chosen.hasCompletedConquest) {
+                    <p>This club has already completed this peak conquest.</p>
+                  } @else if (chosen.activeRegistrationId; as registrationId) {
                     <p>
                       This club is already registered for this peak conquest.
                       <a [routerLink]="['/games/play/peak-conquest-registrations', registrationId]">
