@@ -41,7 +41,9 @@ frontend/src/
                              unread count shown in the header, and the live
                              connection that delivers new notifications),
                              cart (the explorer's cart item count shown in the
-                             header), app.routes.ts                           [platform]
+                             header), chat (the unread message count shown
+                             in the header and its live connection),
+                             app.routes.ts                                   [platform]
     shared/
       util/
       api/                   shared types (PageResult, ProblemDetails, UploadedImageDto,
@@ -126,7 +128,9 @@ nothing.
   reads Exploration's agreed featured-tours address (`GET /api/exploration/tours/featured`)
   directly, with its own type in `core/home`, and the header's cart count (`core/cart`)
   reads Payment's agreed address (`GET /api/payment/shopping/cart/count`) with its own type
-  in `core/cart`. Neither address changes without agreement with the platform team.
+  in `core/cart`, and the header's unread message count (`core/chat`) reads Chat's agreed address
+  (`GET /api/chat/conversations/unread-count`) with its own type in `core/chat`. None of these
+  addresses changes without agreement with the platform team.
 - A module's route paths are its only surface toward other modules. Renaming or
   removing a path another module links to is a cross-team change; flag it.
 - The one legitimately shared state is the current user (identity, roles) in `core/`.
@@ -160,11 +164,16 @@ construct means adding a lesson, so treat it as a platform decision.
   chosen or the component is destroyed, so a presentational component still injects
   nothing. Two more one-off effects serve live notifications in `core/notifications`. In
   `NotificationConnection` the token drives the connection to the server's hub, which lives
-  outside the component tree: a login opens one, a logout closes it. The notifications page
+  outside the component tree: a login opens one, a logout closes it. The chat page
+  (`modules/chat`) does the same for the connection of one open chat, and closes it in the
+  effect's `onCleanup` when the user leaves the page. `ChatConnection` in `core/chat` does it
+  for the count of unread messages in the header. The chat page also has an effect that tells
+  the server the opened chat was read, because reading happens by the chat being shown, not
+  by a click. The notifications page
   reloads its list when the service's `listChanges` count grows, because a notification
   that arrives live, or is opened from the strip under the header, is not in the list it
-  already loaded. That connection is the one use of `@microsoft/signalr`, only in
-  `notification-connection.ts`.
+  already loaded. Those three connections are the only uses of `@microsoft/signalr`, in
+  `notification-connection.ts`, `chat-connection.ts` and in the chat page.
   Page-scoped state, including its read resources, lives in the page.
   State that outlives a page lives in a service holding signals, `providedIn: 'root'`.
 - Timers: the one `setTimeout` hides the strip of a new notification after 8 seconds in
@@ -179,8 +188,9 @@ construct means adding a lesson, so treat it as a platform decision.
 - HTTP: `httpResource()` in the page for reads (it carries loading and error state as
   signals, and a fresh one is created on every visit); `HttpClient` with
   `firstValueFrom` in the group's service for writes. Functional interceptors
-  (`HttpInterceptorFn`, `withInterceptors`) in `core/`. The two reads outside a page are
-  the counts the header shows on every page: the unread notification count in
+  (`HttpInterceptorFn`, `withInterceptors`) in `core/`. The three reads outside a page are
+  the counts the header shows on every page: the unread message count in
+  `core/chat/unread-messages.ts`, the unread notification count in
   `core/notifications/unread-notifications.ts` and the explorer's cart item count in
   `core/cart/cart-item-count.ts`. A `providedIn: 'root'` service holds each one's
   `httpResource`, whose address reads `Auth.user()` so it reloads on login and stops on

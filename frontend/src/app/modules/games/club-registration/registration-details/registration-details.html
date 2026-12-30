@@ -7,13 +7,20 @@
       @if (registration.value(); as current) {
         <header class="page-header">
           <h1>{{ current.conquestName }}</h1>
-          <span class="badge" [class.badge--muted]="current.state !== 'Active'">
+          <span
+            class="badge"
+            [class.badge--muted]="current.state === 'Withdrawn' || current.state === 'Archived'"
+          >
             {{ current.state }}
           </span>
         </header>
 
         <p>Club: {{ current.clubName }}</p>
         <p>Registered: {{ formatDate(current.registeredAt) }}</p>
+        <p>{{ current.solvedChallengeCount }} of {{ current.challenges.length }} challenges solved</p>
+        @if (current.completedAt) {
+          <p>Completed: {{ formatDate(current.completedAt) }}</p>
+        }
 
         <section class="card stack">
           <h2>Participants ({{ current.participants.length }})</h2>
@@ -37,54 +44,129 @@
           </ul>
         </section>
 
-        @if (withdrawError()) {
-          <p class="error">{{ withdrawError() }}</p>
+        @if (outcome(); as ended) {
+          <section class="card stack">
+            <h2>{{ ended.challenge.challenge.name }}</h2>
+            @switch (ended.reason) {
+              @case ('Solved') {
+                <p>The challenge is solved.</p>
+                <p>{{ ended.challenge.completionMessage }}</p>
+                @if (ended.challenge.earnedXp !== null) {
+                  <p>You earned <span class="amount">{{ ended.challenge.earnedXp }} XP</span></p>
+                } @else {
+                  <p>You already got the XP for this challenge before.</p>
+                }
+              }
+              @case ('SolvedWithoutUser') {
+                <p>
+                  Your team solved the challenge after you dropped out (out of range or no check for more
+                  than 20 s).
+                </p>
+              }
+              @case ('Withdrawn') {
+                <p>The attempt was stopped, because the owner withdrew the club from the peak conquest.</p>
+              }
+              @case ('Archived') {
+                <p>The attempt was stopped, because the peak conquest was archived.</p>
+              }
+              @case ('Expired') {
+                <p>
+                  The time window has ended, so the attempt failed. Your team can try again when the window
+                  opens next time.
+                </p>
+              }
+              @case ('Dropped') {
+                <p>
+                  You dropped out of the attempt (out of range or no check for more than 20 s). You can join
+                  again.
+                </p>
+              }
+            }
+          </section>
         }
 
-        @if (current.state === 'Active') {
-          @if (confirmingWithdraw()) {
-            @if (current.conquestStatus === 'Published') {
-              <p>
-                Withdrawing ends this registration and cannot be undone. The club can register again
-                only while the peak conquest is published, and it then starts from the first challenge.
-              </p>
-            } @else {
-              <p>
-                Withdrawing cannot be undone. This peak conquest is retired, so the club will not be
-                able to register for it again.
-              </p>
-            }
-            <div class="row">
-              <button
-                class="button button--danger"
-                type="button"
-                [disabled]="busy()"
-                (click)="withdraw(current)"
-              >
-                Confirm withdraw
-              </button>
-              <button class="button" type="button" [disabled]="busy()" (click)="cancelWithdraw()">
-                Cancel
-              </button>
-            </div>
-          } @else {
-            <div class="row">
-              <button
-                class="button button--danger"
-                type="button"
-                [disabled]="busy()"
-                (click)="askToWithdraw()"
-              >
-                Withdraw
-              </button>
-            </div>
+        @if (currentChallenge(); as challenge) {
+          <app-current-challenge
+            [challenge]="challenge"
+            [attempt]="current.currentAttempt"
+            [participants]="current.participants"
+            [isParticipant]="current.isParticipant"
+            [isJoined]="joinedChallengeId() !== null"
+            [youAreHere]="youAreHere()"
+            [saving]="saving()"
+            [saved]="saved()"
+            [failed]="failed()"
+            [busy]="joining() || saving() || registration.isLoading()"
+            [joinError]="joinError()"
+            [checkError]="checkError()"
+            (locationPicked)="save($event)"
+            (join)="join(current, challenge.id)"
+          />
+        }
+
+        <app-peak-challenge-list
+          [challenges]="challenges()"
+          [progress]="current.challenges"
+          [isParticipant]="current.isParticipant"
+        />
+
+        @if (current.isOwner) {
+          @if (withdrawError()) {
+            <p class="error">{{ withdrawError() }}</p>
           }
-        } @else if (current.state === 'Withdrawn' && current.conquestStatus === 'Published') {
-          <p>
-            <a [routerLink]="['/games/play/peak-conquests', current.conquestId]">See the peak conquest</a>
-          </p>
+
+          @if (current.state === 'Active') {
+            @if (seenBeforeWithdraw(); as seen) {
+              @if (seen.conquestStatus === 'Published') {
+                <p>
+                  Withdrawing ends this registration and cannot be undone. The club can register again
+                  only while the peak conquest is published, and it then starts from the first challenge.
+                </p>
+              } @else {
+                <p>
+                  Withdrawing cannot be undone. This peak conquest is retired, so the club will not be
+                  able to register for it again.
+                </p>
+              }
+              <p>
+                {{ seen.solvedChallengeCount }} of {{ seen.challenges.length }} challenges are solved. The
+                club loses this progress, but the participants keep the XP they earned.
+              </p>
+              <div class="row">
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="pending()"
+                  (click)="withdraw(seen)"
+                >
+                  Confirm withdraw
+                </button>
+                <button class="button" type="button" [disabled]="pending()" (click)="cancelWithdraw()">
+                  Cancel
+                </button>
+              </div>
+            } @else {
+              <div class="row">
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="askToWithdraw(current)"
+                >
+                  Withdraw
+                </button>
+              </div>
+            }
+          } @else if (current.state === 'Withdrawn' && current.conquestStatus === 'Published') {
+            <p>
+              <a [routerLink]="['/games/play/peak-conquests', current.conquestId]">See the peak conquest</a>
+            </p>
+          }
         }
       }
+    } @else if (noLongerInTeam()) {
+      <p class="error">You are no longer in the team of this registration, or the club was deleted.</p>
+      <p><a routerLink="/games/play/peak-conquest-registrations">See my club registrations</a></p>
     } @else if (notFound()) {
       <p class="error">Registration not found.</p>
       <p><a routerLink="/games/play/peak-conquest-registrations">See my club registrations</a></p>

@@ -1,4 +1,5 @@
 ﻿using Exploration.Application;
+using Exploration.Domain.Regions;
 using Exploration.Domain.SurveyAnswers;
 using Exploration.Domain.Surveys;
 using Exploration.Domain.TourLocationSearchRecords;
@@ -6,6 +7,7 @@ using Exploration.Domain.TourPreferences;
 using Exploration.Domain.TourReviews;
 using Exploration.Domain.TourSessions;
 using Exploration.Domain.Tours;
+using Exploration.Infrastructure.Persistence.Regions;
 using Exploration.Infrastructure.Persistence.TourLocationSearchRecords;
 using Exploration.Infrastructure.Persistence.TourPreferences;
 using Exploration.Infrastructure.Persistence.TourReviews;
@@ -28,6 +30,7 @@ internal sealed class ExplorationDbContext : DbContext, IUnitOfWork
     public DbSet<Survey> Surveys => Set<Survey>();
     public DbSet<SurveyAnswer> SurveyAnswers => Set<SurveyAnswer>();
     public DbSet<TourReview> TourReviews => Set<TourReview>();
+    public DbSet<PreferredRegions> PreferredRegions => Set<PreferredRegions>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -39,5 +42,6 @@ internal sealed class ExplorationDbContext : DbContext, IUnitOfWork
         builder.ConfigureSurveys();
         builder.ConfigureSurveyAnswers();
         builder.ConfigureTourReviews();
+        builder.ConfigurePreferredRegions();
     }
 }

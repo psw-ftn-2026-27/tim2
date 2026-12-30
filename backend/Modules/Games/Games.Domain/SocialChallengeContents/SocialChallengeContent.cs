@@ -56,6 +56,17 @@ public sealed record SocialChallengeContent
         Location = location;
     }
 
+    public bool IsWithinRange(Location position)
+    {
+        return Location is not null
+            && Location.DistanceInMetersTo(position) <= RangeInMeters;
+    }
+
+    public bool IsOpenAt(DateTime utcNow)
+    {
+        return Window.Contains(utcNow);
+    }
+
     private static void Validate(string name, int requiredParticipants, int rangeInMeters, int xp, string completionMessage)
     {
         var trimmedName = name?.Trim() ?? string.Empty;

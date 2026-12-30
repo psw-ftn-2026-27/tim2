@@ -22,10 +22,15 @@ public sealed record ClubRoster
         return _memberIds.Contains(userId);
     }
 
+    public bool IsOwnedBy(Guid userId)
+    {
+        return OwnerId == userId;
+    }
+
     // Someone else's club gets the same answer as a missing one.
     public void EnsureOwnedBy(Guid userId)
     {
-        if (OwnerId != userId)
+        if (!IsOwnedBy(userId))
         {
             throw new NotFoundException($"Club {ClubId} does not exist.");
         }

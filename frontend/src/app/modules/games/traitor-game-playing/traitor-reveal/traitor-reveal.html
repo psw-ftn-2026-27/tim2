@@ -1,0 +1,40 @@
+<section class="card stack">
+  <h2>The reveal</h2>
+
+  @if (reveal().winner === 'Team') {
+    <p>The <strong>team</strong> won.</p>
+  } @else {
+    <p>The <strong>traitor</strong> won.</p>
+  }
+  <p>The traitor was <strong>{{ nameOf(reveal().traitorId) }}</strong>.</p>
+  @if (reveal().isTraitorFound) {
+    <p>The vote found the traitor.</p>
+  } @else {
+    <p>The vote did not find the traitor.</p>
+  }
+  <p>The team solved {{ reveal().solvedTeamTaskCount }} of {{ reveal().teamTaskCount }} tasks.</p>
+
+  <h3>Votes</h3>
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">Player</th>
+        <th scope="col">Voted for</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (vote of reveal().votes; track vote.playerId) {
+        <tr>
+          <td>{{ nameOf(vote.playerId) }}</td>
+          <td>
+            @if (vote.votedForPlayerId; as votedForPlayerId) {
+              {{ nameOf(votedForPlayerId) }}
+            } @else {
+              <span class="meta">Did not vote</span>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

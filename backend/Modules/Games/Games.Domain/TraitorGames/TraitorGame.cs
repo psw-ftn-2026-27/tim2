@@ -9,7 +9,6 @@ public sealed class TraitorGame : AggregateRoot
 {
     public const int MinimumPlayers = 4;
     public const int MinimumPoints = 4;
-    private static readonly TimeSpan LateRequestLimit = TimeSpan.FromMinutes(1);
 
     private readonly List<TraitorGamePlayer> _players = [];
 
@@ -27,6 +26,10 @@ public sealed class TraitorGame : AggregateRoot
     // The same for the answers to tasks, which change only a task's row. It is never returned to the players,
     // so they cannot see when someone else answered.
     public DateTime? LastTaskAnsweredAt { get; private set; }
+    // The actual end of the task phase, not the time of the check that noticed it.
+    public DateTime? VotingStartedAt { get; private set; }
+    // The votes too change only a player's row, so without this a vote and the end of the voting could both pass.
+    public DateTime? LastVotedAt { get; private set; }
     public TraitorGameSettings Settings { get; private set; }
     public IReadOnlyList<TraitorGamePlayer> Players => _players;
 
@@ -76,36 +79,20 @@ public sealed class TraitorGame : AggregateRoot
 
         GetPlayer(playerId).Decline();
         LastAnsweredAt = now;
-        if (CountPlayers(TraitorGameResponse.Accepted) + CountPlayers(TraitorGameResponse.Pending) < MinimumPlayers)
-        {
-            Fail(TraitorGameFailureReason.NotEnoughPlayers);
-        }
+        FailIfCannotStart(now);
     }
 
     public bool IsReadyToStart(DateTime now)
     {
-        var everyoneAnswered = CountPlayers(TraitorGameResponse.Pending) == 0;
-        return Status == TraitorGameStatus.Offered
-            && (everyoneAnswered || now >= OfferEndsAt)
-            && CountPlayers(TraitorGameResponse.Accepted) >= MinimumPlayers;
+        return Status == TraitorGameStatus.Offered && Offer().IsReadyToStart(now);
     }
 
-    // An offer that ended without enough confirmations fails for lack of players. One with enough confirmations
-    // fails only when its first request after the end comes more than a minute late. Any other state stays as it is.
+    // Any state other than an open or ended offer stays as it is.
     public void FailIfCannotStart(DateTime now)
     {
-        if (Status != TraitorGameStatus.Offered || now < OfferEndsAt)
+        if (Status == TraitorGameStatus.Offered && Offer().FailureReasonAt(now) is { } reason)
         {
-            return;
-        }
-
-        if (CountPlayers(TraitorGameResponse.Accepted) < MinimumPlayers)
-        {
-            Fail(TraitorGameFailureReason.NotEnoughPlayers);
-        }
-        else if (now > OfferEndsAt + LateRequestLimit)
-        {
-            Fail(TraitorGameFailureReason.StartedTooLate);
+            Fail(reason);
         }
     }
 
@@ -133,14 +120,15 @@ public sealed class TraitorGame : AggregateRoot
         Status = TraitorGameStatus.InProgress;
     }
 
-    // An offer is active for a player who accepted it until a minute after its end, a game in progress until
-    // its voting ends, and a failed game not at all.
+    // An offer is active for a player who accepted it until a minute after its end, and a started game until its
+    // voting ends, even when no check has moved it to the voting or finished it yet. A finished or failed game is not.
     public bool IsActiveAt(DateTime now)
     {
         return Status switch
         {
-            TraitorGameStatus.Offered => now <= OfferEndsAt + LateRequestLimit,
-            TraitorGameStatus.InProgress => now <= TasksEndAt!.Value + Settings.VotingDuration,
+            TraitorGameStatus.Offered => Offer().IsActiveAt(now),
+            TraitorGameStatus.InProgress => now < TaskPhaseEnd() + Settings.VotingDuration,
+            TraitorGameStatus.Voting => now < VotingEndsAt(),
             _ => false
         };
     }
@@ -166,6 +154,77 @@ public sealed class TraitorGame : AggregateRoot
         LastTaskAnsweredAt = now;
     }
 
+    // The planned end of the voting; empty until the voting starts.
+    public DateTime? VotingEndsAt()
+    {
+        return VotingStartedAt + Settings.VotingDuration;
+    }
+
+    // Any player's check may be the one that starts the voting, so a call that comes too early or again changes nothing.
+    public void StartVotingIfDue(DateTime now)
+    {
+        if (Status != TraitorGameStatus.InProgress || now < TaskPhaseEnd())
+        {
+            return;
+        }
+
+        VotingStartedAt = TaskPhaseEnd();
+        Status = TraitorGameStatus.Voting;
+    }
+
+    // The traitor votes like everyone else, and every rejection is the same for all players.
+    public void CastVote(Guid playerId, Guid votedForPlayerId, DateTime now)
+    {
+        if (Status != TraitorGameStatus.Voting || now >= VotingEndsAt())
+        {
+            throw new DomainException("This Traitor game is not in its voting phase.");
+        }
+        EnsureIsPlaying(playerId);
+        if (playerId == votedForPlayerId)
+        {
+            throw new DomainException("You cannot vote for yourself.");
+        }
+        if (!HasAccepted(votedForPlayerId))
+        {
+            throw new DomainException("You can vote only for a player of this Traitor game.");
+        }
+
+        GetPlayer(playerId).CastVote(votedForPlayerId);
+        LastVotedAt = now;
+    }
+
+    // The voting ends once everyone has voted, and at its planned end at the latest. Like the start, it is safe to repeat.
+    public void FinishVotingIfDue(DateTime now)
+    {
+        if (Status != TraitorGameStatus.Voting)
+        {
+            return;
+        }
+
+        var everyoneVoted = AcceptedPlayers().All(player => player.Vote is not null);
+        if (everyoneVoted || now >= VotingEndsAt())
+        {
+            Status = TraitorGameStatus.Finished;
+        }
+    }
+
+    // Empty until the game is finished, so the outcome cannot leak while the voting lasts.
+    public TraitorGameOutcome? Outcome()
+    {
+        return Status == TraitorGameStatus.Finished
+            ? new TraitorGameOutcome(AcceptedPlayers().ToList(), TraitorId!.Value)
+            : null;
+    }
+
+    // Stricter than EnsureIsInOffer, which also lets in a player who declined the offer or did not answer it.
+    public void EnsureIsPlaying(Guid playerId)
+    {
+        if (!HasAccepted(playerId))
+        {
+            throw new DomainException("You are not playing this Traitor game.");
+        }
+    }
+
     // Only a player of the offer may check it, whatever their answer.
     public void EnsureIsInOffer(Guid playerId)
     {
@@ -183,34 +242,24 @@ public sealed class TraitorGame : AggregateRoot
         {
             throw new DomainException("This Traitor game cannot start now.");
         }
-        EnsureOrderHoldsExactlyTheAcceptedPlayers(playerOrder);
-        if (!HasAccepted(traitorId))
-        {
-            throw new DomainException("The traitor must be one of the players who accepted the offer.");
-        }
+        Offer().EnsureOrderAndTraitorAccepted(playerOrder, traitorId);
         if (points.Select(point => point.QuizId).Distinct().Count() != points.Count)
         {
             throw new DomainException("A quiz can be only one point of a Traitor game.");
         }
     }
 
-    private void EnsureOrderHoldsExactlyTheAcceptedPlayers(IReadOnlyList<Guid> playerOrder)
-    {
-        var holdsEachOnce = playerOrder.Distinct().Count() == playerOrder.Count;
-        if (!holdsEachOnce
-            || playerOrder.Count != CountPlayers(TraitorGameResponse.Accepted)
-            || !playerOrder.All(HasAccepted))
-        {
-            throw new DomainException("The order of a Traitor game must hold exactly the players who accepted the offer.");
-        }
-    }
-
     private void EnsureOfferIsOpenAt(DateTime now)
     {
-        if (Status != TraitorGameStatus.Offered || now >= OfferEndsAt)
+        if (Status != TraitorGameStatus.Offered || !Offer().IsOpenAt(now))
         {
             throw new DomainException("This Traitor game offer is closed.");
         }
+    }
+
+    private TraitorGameOffer Offer()
+    {
+        return new TraitorGameOffer(_players, OfferEndsAt);
     }
 
     private TraitorGamePlayer GetPlayerInTaskPhase(Guid playerId, DateTime now)
@@ -219,11 +268,21 @@ public sealed class TraitorGame : AggregateRoot
         {
             throw new DomainException("This Traitor game is not in its task phase.");
         }
-        if (!HasAccepted(playerId))
-        {
-            throw new DomainException("You are not playing this Traitor game.");
-        }
+        EnsureIsPlaying(playerId);
         return GetPlayer(playerId);
+    }
+
+    // The task phase ends with the last answer when everyone who plays has answered all of their tasks, and otherwise
+    // at its planned end. The time does not depend on when a check comes.
+    private DateTime? TaskPhaseEnd()
+    {
+        var everyoneAnswered = AcceptedPlayers().All(player => player.HasAnsweredAllTasks());
+        return everyoneAnswered ? LastTaskAnsweredAt : TasksEndAt;
+    }
+
+    private IEnumerable<TraitorGamePlayer> AcceptedPlayers()
+    {
+        return _players.Where(player => player.Response == TraitorGameResponse.Accepted);
     }
 
     private TraitorGamePlayer GetPlayer(Guid playerId)
@@ -234,11 +293,6 @@ public sealed class TraitorGame : AggregateRoot
             throw new DomainException("You are not in this Traitor game offer.");
         }
         return player;
-    }
-
-    private int CountPlayers(TraitorGameResponse response)
-    {
-        return _players.Count(player => player.Response == response);
     }
 
     private void Fail(TraitorGameFailureReason reason)

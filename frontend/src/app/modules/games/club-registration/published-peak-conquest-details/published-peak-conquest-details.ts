@@ -4,7 +4,6 @@ import { FormField, form } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
-import { MapLocation, MapView } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   ClubForRegistrationDto,
@@ -12,9 +11,10 @@ import {
   PublishedPeakConquestDto,
 } from '../../api/games-api-types';
 import { ClubRegistration } from '../club-registration';
+import { PeakChallengeList } from '../peak-challenge-list/peak-challenge-list';
 
 @Component({
-  imports: [FormField, LoginRequired, MapView, RouterLink],
+  imports: [FormField, LoginRequired, PeakChallengeList, RouterLink],
   selector: 'app-published-peak-conquest-details',
   styleUrl: './published-peak-conquest-details.scss',
   templateUrl: './published-peak-conquest-details.html',
@@ -34,18 +34,6 @@ export class PublishedPeakConquestDetails {
   protected readonly notAvailable = computed(() => {
     const error = this.conquest.error();
     return error instanceof HttpErrorResponse && error.status === 404;
-  });
-
-  protected readonly challengeLocations = computed<MapLocation[]>(() => {
-    if (!this.conquest.hasValue()) {
-      return [];
-    }
-    return this.conquest.value().challenges.map((challenge) => ({
-      latitude: challenge.location.latitude,
-      longitude: challenge.location.longitude,
-      name: challenge.name,
-      label: String(challenge.number),
-    }));
   });
 
   protected readonly ownedClubs = httpResource<OwnedClubDto[]>(
