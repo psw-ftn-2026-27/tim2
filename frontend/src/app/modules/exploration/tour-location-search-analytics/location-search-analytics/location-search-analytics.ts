@@ -4,9 +4,15 @@ import { FormField, SchemaPathTree, form, required, validate } from '@angular/fo
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../../core/auth/auth';
 import { LoginRequired } from '../../../../core/auth/login-required/login-required';
-import { MapCircle, MapLocation, MapView } from '../../../../shared/map/map';
+import { MapCircle, MapLocation, MapTone, MapView, MapZone } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { LocationSearchAnalyticsDto, PriceRangeCountDto } from '../../api/exploration-api-types';
+import {
+  LocationSearchAnalyticsDto,
+  PriceRangeCountDto,
+  SearchZoneDto,
+  ZoneDetailsDto,
+} from '../../api/exploration-api-types';
+import { ZoneDetails } from '../zone-details/zone-details';
 
 // The client-only model of the form: the area (a picked point and a radius) and the period.
 // Dates are yyyy-MM-dd, as the date input gives them and the server reads them.
@@ -61,8 +67,33 @@ function analyticsFilterSchema(path: SchemaPathTree<AnalyticsFilterModel>): void
   });
 }
 
+// The colour of a highlighted zone grows with its number of searches (P7). Every highlighted zone has
+// at least 10 searches, so the lowest band starts there. The legend is drawn from the same list, so it
+// always names what each colour means.
+interface ZoneBand {
+  tone: MapTone;
+  minSearchCount: number;
+  text: string;
+}
+
+const zoneBands: ZoneBand[] = [
+  { tone: 'low', minSearchCount: 10, text: '10 to 19 searches' },
+  { tone: 'medium', minSearchCount: 20, text: '20 to 49 searches' },
+  { tone: 'high', minSearchCount: 50, text: '50 or more searches' },
+];
+
+// The last band whose lower bound the zone reaches; the list goes from the fewest searches up.
+function zoneTone(searchCount: number): MapTone {
+  const reached = zoneBands.filter((band) => searchCount >= band.minSearchCount);
+  return (reached.at(-1) ?? zoneBands[0]).tone;
+}
+
+function zoneKey(zone: { row: number; column: number }): string {
+  return `${zone.row}:${zone.column}`;
+}
+
 @Component({
-  imports: [FormField, LoginRequired, MapView, RouterLink],
+  imports: [FormField, LoginRequired, MapView, RouterLink, ZoneDetails],
   selector: 'app-location-search-analytics',
   styleUrl: './location-search-analytics.scss',
   templateUrl: './location-search-analytics.html',
@@ -112,6 +143,53 @@ export class LocationSearchAnalytics {
     return `/api/exploration/tour-location-searches/analytics?${params}`;
   });
 
+  protected readonly zoneBands = zoneBands;
+
+  protected readonly highlightedZones = computed<SearchZoneDto[]>(() =>
+    this.analytics.hasValue() ? this.analytics.value().highlightedZones : [],
+  );
+
+  // Each highlighted zone is drawn as its square, coloured by its number of searches, which is also
+  // written on it, so the colour is never the only sign.
+  protected readonly zoneSquares = computed<MapZone[]>(() =>
+    this.highlightedZones().map((zone) => ({
+      id: zoneKey(zone),
+      south: zone.southLatitude,
+      west: zone.westLongitude,
+      north: zone.northLatitude,
+      east: zone.eastLongitude,
+      label: String(zone.searchCount),
+      tone: zoneTone(zone.searchCount),
+      name: `${zone.searchCount} searches, ${zone.averageResultCount.toFixed(1)} results on average`,
+    })),
+  );
+
+  protected readonly selectedZone = signal<SearchZoneDto | null>(null);
+
+  // The details are read for the period of the analytics they were opened from.
+  protected readonly zoneDetails = httpResource<ZoneDetailsDto>(() => {
+    const zone = this.selectedZone();
+    const filter = this.shownFilter();
+    if (zone === null || filter === null) {
+      return undefined;
+    }
+    const params = new URLSearchParams({ from: filter.from, to: filter.to });
+    return `/api/exploration/tour-location-searches/zones/${zone.row}/${zone.column}?${params}`;
+  });
+
+  protected selectZone(square: MapZone): void {
+    const zone = this.highlightedZones().find((candidate) => zoneKey(candidate) === square.id);
+    this.selectedZone.set(zone ?? null);
+  }
+
+  protected closeZoneDetails(): void {
+    this.selectedZone.set(null);
+  }
+
+  protected zoneDetailsErrorMessage(): string {
+    return serverMessage(this.zoneDetails.error(), 'Could not load the details of the zone.');
+  }
+
   protected pickLocation(location: MapLocation): void {
     this.form.latitude().value.set(location.latitude);
     this.form.longitude().value.set(location.longitude);
@@ -122,6 +200,7 @@ export class LocationSearchAnalytics {
     if (this.form().invalid()) {
       return;
     }
+    this.selectedZone.set(null);
     this.shownFilter.set(this.model());
   }
 

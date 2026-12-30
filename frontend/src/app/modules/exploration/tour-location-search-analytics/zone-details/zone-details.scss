@@ -1,0 +1,37 @@
+// The difficulty and tag cards share the width equally; on a narrow screen each takes a row.
+.dashboard {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.dashboard h3 {
+  margin: 0;
+}
+
+.figure {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  margin: var(--space-1) 0 0;
+}
+
+.week {
+  white-space: nowrap;
+  width: 1%;
+}
+
+// A bar of the weekly chart: its length is the week's share of the busiest week, and the number
+// next to it says the count, so the bar is never the only sign.
+.bar-cell {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.bar {
+  background: var(--color-accent);
+  border-radius: var(--radius);
+  display: inline-block;
+  height: var(--space-3);
+}
