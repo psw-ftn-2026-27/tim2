@@ -48,6 +48,7 @@
           <th scope="col">Point</th>
           <th scope="col">Locked at</th>
           <th scope="col">Players in range when the lock was set</th>
+          <th scope="col">Players in range when the lock started</th>
         </tr>
       </thead>
       <tbody>
@@ -56,6 +57,7 @@
             <td>{{ lock.pointName ?? 'The quiz of this point no longer exists' }}</td>
             <td>{{ formatTime(lock.startsAt) }}</td>
             <td>{{ namesOf(lock.playersInRangeIds) }}</td>
+            <td>{{ playersAtStart(lock) }}</td>
           </tr>
         }
       </tbody>

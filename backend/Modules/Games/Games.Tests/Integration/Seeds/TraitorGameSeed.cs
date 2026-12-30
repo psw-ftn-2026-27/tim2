@@ -233,6 +233,7 @@ internal static class TraitorGameSeed
         // The team solved three of its six tasks, and the traitor, SeventhExplorer, got two votes against one for
         // SecondExplorer. SixthExplorer abstained, so the voting finished at its planned end. Both locks started in the
         // task phase: at the first only the traitor was in range, at the second SecondExplorer too.
+        // When the first one started EighthExplorer was in range; for the second one nobody recorded that.
         SynagogueEveningGameFinishedWithTeamWinning = new(
             SocialChallengeSeed.PublishedSynagogueEveningOffersTraitor.Id,
             SocialChallengeRunSeed.SynagogueEveningSolvedForFinishedGame.Id,
@@ -256,6 +257,8 @@ internal static class TraitorGameSeed
             DateTime.UtcNow.AddMinutes(-58));
         SynagogueEveningGameFinishedWithTeamWinning.LockPoint(
             WellKnownUsers.SeventhExplorer, QuizSeed.PublishedFreedomSquare.Id, [WellKnownUsers.SeventhExplorer], DateTime.UtcNow.AddMinutes(-56));
+        SynagogueEveningGameFinishedWithTeamWinning.RecordPlayersAtLockStart(
+            QuizSeed.PublishedFreedomSquare.Id, [WellKnownUsers.EighthExplorer], DateTime.UtcNow.AddMinutes(-54));
         SynagogueEveningGameFinishedWithTeamWinning.AnswerTask(
             WellKnownUsers.SecondExplorer, QuizSeed.RetiredSynagogueGarden.Id, new TraitorTaskAnswer(0, true), DateTime.UtcNow.AddMinutes(-50));
         SynagogueEveningGameFinishedWithTeamWinning.AnswerTask(

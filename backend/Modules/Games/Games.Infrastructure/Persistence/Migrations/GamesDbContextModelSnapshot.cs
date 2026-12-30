@@ -464,6 +464,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("LastLeftAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("LastLockStartRecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("LastPointLockedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1080,6 +1083,9 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                             b1.Property<DateTime>("EndsAt")
                                 .HasColumnType("timestamp with time zone");
+
+                            b1.PrimitiveCollection<List<Guid>>("PlayersInRangeAtStartIds")
+                                .HasColumnType("uuid[]");
 
                             b1.PrimitiveCollection<List<Guid>>("PlayersInRangeIds")
                                 .IsRequired()
