@@ -101,10 +101,11 @@ export class ChatPage {
 
   constructor() {
     // Opening a chat, or a message arriving while it is open, tells the server it was read. That is
-    // outside the component tree, so it is an effect.
+    // outside the component tree, so it is an effect. Older pages do not show the new messages, so
+    // nothing is marked there until the user is back on the newest page.
     effect(() => {
       const chat = this.loadedChat();
-      if (chat !== null && chat.unreadCount > 0) {
+      if (chat !== null && chat.unreadCount > 0 && this.page() === 1) {
         this.markRead();
       }
     });
