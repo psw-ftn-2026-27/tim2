@@ -1,26 +1,57 @@
-# Analiza kvaliteta automatskih testova E42 — razgovor sa agentom
+# Analiza efikasnosti automatskih testova – E42
 
-Autor: jovana257  
-Datum: 2026-12-30  
-Alat: Claude Code (Claude Opus 5.5)
+**Autor:** jovana257 · **Datum:** 2026-12-30 · **Alat:** Claude Code (Claude Opus 5.5)
 
-Zapis razgovora od početka analize do završetka. Prikazane su poruke studenta i odgovori agenta; pozivi alata su navedeni samo opisom, bez njihovog izlaza. Delovi razgovora koji ne pripadaju analizi (pregledi PR-ova, povlačenje grane `development`, provera alata i zahtev za čuvanje ovog dokumenta) su izostavljeni.
+**Propratni fajlovi:**
+- [`mutacije-e42.sh`](mutacije-e42.sh): skripta koja ponavlja ručno mutaciono testiranje (M1, M2a, M2b, M3) u privremenom worktree-u.
+- [`eksperiment-2b-test-roka.patch`](eksperiment-2b-test-roka.patch): eksperimentalni test za problem 2b, koji je posle uklonjen iz koda.
 
-Propratni sadržaj u istom direktorijumu:
+> **Napomena:** odeljci *Uvod*, *Glavni nalaz* i *Pregled rezultata* napisani su naknadno, kao pregled. Nisu deo razgovora. Originalni razgovor počinje u odeljku *Transkript razgovora*.
 
-- `mutacije-e42.sh`: skripta koja ponavlja ručno mutaciono testiranje (M1, M2a, M2b, M3) u privremenom worktree-u.
-- `eksperiment-2b-test-roka.patch`: eksperimentalni test za problem 2b, koji je posle uklonjen iz koda (vidi kraj razgovora).
+## Uvod
+
+Cilj analize je da se utvrdi da li automatski testovi funkcionalnosti E42 (istorija, nastavak i statistika izvedbi ture) zaista otkrivaju greške, ili samo podižu pokrivenost koda. Analiza je sprovedena u razgovoru sa AI agentom (Claude Code). Glavni metod je ručno mutaciono testiranje: u kod se namerno unese verovatna greška, pokrenu se testovi i gleda se da li neki pada.
+
+## Glavni nalaz
+
+Mutacija **M2b** nije otkrivena postojećim testovima. Kad se iz upita `GetResumableSessionIdAsync` ukloni provera roka od 7 dana, svih 423 testa prolazi. Pravilo od 7 dana postoji na dva mesta: u agregatu (`TourSession.Resume`), gde je testirano, i u upitu koji odlučuje da li se nudi dugme Resume, gde nije testirano. Seed nema izvedbu napuštenu pre više od 7 dana, pa nijedan test ne zavisi od tog uslova.
+
+## Pregled rezultata
+
+Mutacije na `origin/development` u trenutku analize (423 testa modula Exploration):
+
+| # | Mutacija | Gde | Otkrivena? | Koji test |
+|---|---|---|---|---|
+| M1 | `TraveledMeters +=` → `=` | `TourSession.RecordActivity` | da, 1 od 423 | `Three_consecutive_recorded_positions_add_both_distances…` |
+| M2a | granica 7 dana `>` → `>=` | `TourSession.Resume` (komanda) | da, 1 od 423 | `Session_abandoned_exactly_7_days_ago_can_be_resumed` |
+| M2b | uklonjen uslov od 7 dana | `GetResumableSessionIdAsync` (ponuda nastavka) | **ne**, 423 od 423 prolazi | nijedan |
+| M3 | aktivne izvedbe ulaze u procenat | `TourSessionStatisticsReader` | da, 1 od 423 | `Counts_of_completed_and_abandoned_sessions…leave_out_the_tourists_active_sessions` |
+
+Eksperiment za M2b (jedan dodatni integracioni test sa izvedbom napuštenom pre 8 dana):
+
+| | Pre eksperimenta | Sa dodatnim testom |
+|---|---|---|
+| Ispravan kod | 423/423 prolazi | 469/469 prolazi |
+| Mutacija M2b | 423/423 prolazi (nije uhvaćena) | pada samo novi test, 468 prolazi |
+
+Broj testova je porastao sa 423 na 468 zato što su u međuvremenu na `development` spojene izmene drugih članova tima. Eksperiment je posle uklonjen iz koda, jer je zadatak bio analiza, a ne popravka (odeljak 6 transkripta).
 
 ---
 
-## Student
+## Transkript razgovora
+
+Tekst poruka je neizmenjen. Dodati su samo naslovi tema i oznake govornika, a naslovi unutar odgovora agenta spušteni su za dva nivoa, da se uklope u strukturu. Pozivi alata navedeni su samo opisom, bez izlaza. Delovi razgovora koji ne pripadaju analizi (pregledi PR-ova, povlačenje grane `development`, provera alata i zahtev za čuvanje dokumenta) su izostavljeni.
+
+## 1. Kriterijumi analize
+
+### Jovana (student)
 
 Želim da sprovedemo analizu kvaliteta automatskih testova u ovom rešenju, gde me zanima da li smo nabili code coverage ili stvarno imamo dobre testove koji štite od regresije.
 
 Pre analize mi treba tvoja pomoć da razumem šta se konkretno treba uzeti u obzir da se ova analiza dobro sprovede. Brine me da ako ostanemo na visokom nivou (npr. analiziraj kvalitet), tvoja pažnja će povući u pravcu koji nije najbolji.
 Objasni šta sve konkretno ima smisla analizirati da se ostvari viši cilj. Daj mi dovoljno informacije da razumem bez da me preopteretiš sa tekstom.
 
-## Agent
+### Agent (Claude Code)
 
 > Alat `Bash`: List testing lessons and their headings
 
@@ -64,7 +95,9 @@ Mutaciono testiranje, ručno: namerno pokvariš jedan red, npr. `>=` u `>`, `+=`
 
 **Obim:** cela aplikacija je prevelika za smislenu analizu. Predlažem Exploration, ili samo tvoje funkcionalnosti (E42, ocena ture i ostale), sa tačkama 1, 2 i ručnom mutacijom kao jezgrom. Ostale tačke idu kao kraći pregled.
 
-## Student
+## 2. Analiza E42: pravila, testovi i mutacije
+
+### Jovana (student)
 
 Slažem se sa predloženim kriterijumima. Želim da analizu ograničimo na moju E42 funkcionalnost, kako bismo je sproveli dovoljno detaljno.
 
@@ -88,7 +121,7 @@ Za svaki pronađeni problem navedi konkretan test, razlog zbog kojeg je slab i p
 
 Na kraju mi prikaži rezultate u preglednoj tabeli i preporuči jedan problem na koji možemo detaljnije da se fokusiramo za odbranu.
 
-## Agent
+### Agent (Claude Code)
 
 Analizu radim u privremenom worktree-u na `origin/development`, gde su sva tri E42 PR-a spojena. Mutacije tako ne diraju tvoju radnu kopiju, a worktree na kraju brišem. Prvo čitam pravila i testove.
 
@@ -114,7 +147,7 @@ Pročitala sam pravila i testove. Sledi jedna po jedna mutacija u privremenom wo
 
 Analiza je gotova. Sve mutacije su vraćene, privremeni worktree je obrisan, a tvoja radna kopija nije dirana: tu su i dalje samo `angular.json` i `knowledge-base.zip`.
 
-## Rezultati mutacija
+#### Rezultati mutacija
 
 | # | Mutacija | Gde | Otkrivena? | Koji test |
 |---|---|---|---|---|
@@ -123,7 +156,7 @@ Analiza je gotova. Sve mutacije su vraćene, privremeni worktree je obrisan, a t
 | 2b | uklonjen uslov od 7 dana | `GetResumableSessionIdAsync` (ponuda nastavka) | **ne**, 423 od 423 prolazi | nijedan |
 | 3 | aktivne izvedbe ulaze u procenat | `TourSessionStatisticsReader` | da, 1 od 423 | `Counts_of_completed_and_abandoned_sessions…leave_out_the_tourists_active_sessions` |
 
-## Pronađeni problemi
+#### Pronađeni problemi
 
 | Problem | Test | Zašto je slab | Predlog |
 |---|---|---|---|
@@ -136,18 +169,20 @@ Analiza je gotova. Sve mutacije su vraćene, privremeni worktree je obrisan, a t
 - Seed ima 27 mesta sa `DateTime.UtcNow`. Testovi se oslanjaju na relativna vremena (`BeCloseTo(..., 1 min)`, `AbandonedAt.AddDays(7)`), pa ne zavise od datuma pokretanja. To je dobro.
 - Očekivani brojevi su izvedeni iz `TourSessionSeed.All`, a ne zakucani, pa nova izvedba u seed-u ne obara tuđe testove. Cena toga je problem „očekivanje iz istog koda” iz tabele.
 
-## Šta je dobro
+#### Šta je dobro
 - Pravila iz agregata (P1 razdaljina, 7 dana, P6 od 5 minuta, nastavak) imaju jedinične testove sa kontrolisanim vremenom i tačnim granicama (`AddDays(7)` prema `AddDays(7).AddTicks(1)`).
 - Test sa tri pozicije, dodat posle recenzije, sada je jedini koji štiti sabiranje razdaljine. To je dokaz da je ta primedba bila tačna.
 
-## Preporuka za odbranu
+#### Preporuka za odbranu
 Uzmi mutaciju 2b. Ona pokazuje sve što lekcija tvrdi:
 - pokrivenost je visoka, jer se linija sa uslovom izvršava;
 - svih 423 testa ipak prolazi kada uslov nestane.
 
 Razlog je arhitektonski i lako se objašnjava: isto pravilo stoji u agregatu za komandu i u projekciji read repozitorijuma za prikaz, a test postoji samo za prvo. Ispravka je mala i konkretna: seed izvedba starija od 8 dana i jedan integracioni test.
 
-## Student
+## 3. Problem 2b: zašto mutacija nije otkrivena
+
+### Jovana (student)
 
 Želim da se u nastavku analize fokusiramo na problem 2b, jer mi je najzanimljivije što svih 423 testova prolazi čak i kada uklonimo proveru roka od sedam dana iz `GetResumableSessionIdAsync`.
 
@@ -162,11 +197,11 @@ Za sada nemoj ništa da menjaš u kodu. Želim prvo da razumem problem i predlo�
 
 Na kraju mi reci da li je dovoljan jedan dodatni integracioni test ili bi trebalo menjati i samu implementaciju.
 
-## Agent
+### Agent (Claude Code)
 
 > Alat `Bash`: Gather the resume offer path code
 
-## 1. Zašto se greška u `Resume` otkriva, a u upitu ne
+#### 1. Zašto se greška u `Resume` otkriva, a u upitu ne
 
 Pravilo od 7 dana napisano je **dva puta**, za dve različite svrhe.
 
@@ -187,7 +222,7 @@ Agregat ima jedinične testove sa tačnom granicom, `AddDays(7)` i `AddDays(7).A
 
 Upit ima samo integracione testove, a seed ne sadrži nijednu izvedbu napuštenu pre više od 7 dana. Sve seed izvedbe su napuštene „sada”, pa je uslov `AbandonedAt >= abandonedSince` za njih uvek tačan. Kad ga obrišemo, rezultat je isti za svaki postojeći podatak. Linija se izvršava, pa je pokrivena, ali nijedan test ne zavisi od njenog ishoda.
 
-## 2. Putanja do dugmeta
+#### 2. Putanja do dugmeta
 
 1. `tour-details` stranica čita `GET /api/exploration/tours/{id}` kroz `httpResource`.
 2. `TourBrowsingController` → `TourBrowsingQueries.GetTourDetailsAsync`. Ako je tura kupljena, poziva:
@@ -202,7 +237,7 @@ Detalji izvedbe idu istom metodom: `TourSessionHistoryQueries.GetSessionDetailsA
 
 **Posledica greške:** turista vidi „Resume” za izvedbu od pre 8 dana, klikne, i komanda ga odbije porukom iz agregata. Podaci ostaju ispravni, ali ekran nudi nešto što ne može da se uradi.
 
-## 3. Test sa izvedbom napuštenom pre 8 dana
+#### 3. Test sa izvedbom napuštenom pre 8 dana
 
 **Podaci:** izvedba za koju važi **sve** osim roka: poslednja izvedba te ture, turista nema drugu aktivnu, tura je kupljena, a napuštena je pre 8 dana. Tako je rok jedini razlog da `CanResume` bude `false`. Bez toga test može da prođe iz pogrešnog razloga, npr. zato što izvedba nije poslednja.
 
@@ -214,21 +249,23 @@ Ili preko detalja ture: `ResumableSessionId == null`. Jedan od ta dva je dovolja
 
 **Problem pri pravljenju seed-a:** `TourSession` konstruktor sam postavlja `StartedAt = DateTime.UtcNow`. Može se pozvati `Abandon(DateTime.UtcNow.AddDays(-8))`, ali tada je napuštanje pre početka. Razmak je negativan i trajanje te izvedbe bilo bi −8 dana. To je isti „pomešan sat” na koji je drugarica ukazala za `CompleteKeyPoint`, samo u konstruktoru.
 
-## 4. Zašto `CanResume = false`, a ne samo status
+#### 4. Zašto `CanResume = false`, a ne samo status
 Status je 200 OK i sa greškom i bez nje, jer izvedba postoji i pripada turisti. Greška ne menja odgovor servera na nivou HTTP-a, nego **sadržaj**: `true` umesto `false`. Test koji proverava samo status prošao bi i nad mutacijom 2b. To je primer iz lekcije `testovi/2-aspekti-kvaliteta-testa.md`: test bez prave provere daje istu pokrivenost kao dobar test.
 
-## Da li je dovoljan jedan test?
+#### Da li je dovoljan jedan test?
 **Jedan integracioni test je dovoljan za zaštitu, uz jednu malu izmenu implementacije koja ga čini mogućim:** konstruktor `TourSession` treba da prima vreme početka (`now`), kao `RecordActivity`, `Abandon`, `Resume` i `CompleteKeyPoint`. Tada seed može da napravi izvedbu započetu pre 8 dana i napuštenu par minuta kasnije, sa ispravnim trajanjem.
 
 Druga mogućnost je da pravilo postoji samo jednom: upit učitava agregat i pita ga. To ovde nije vredno. Odluka zavisi i od drugih izvedbi (poslednja, nema aktivne), pa bi se za prikaz učitavalo više agregata, a `backend/AGENTS.md` to izbegava za prikaz. Granica se već deli preko konstante `TourSession.ResumeWindow`, a duplira se samo poređenje. Test čuva da se dva mesta ne raziđu.
 
 **Za tri minuta odbrane:** pravilo na dva mesta, test na jednom. Mutacija dokazuje da pokrivenost ne garantuje zaštitu. Rešenje je test sa podacima koji se razlikuju samo po roku i koji proverava sadržaj, a ne status.
 
-## Student
+## 4. Izbor sledećeg koraka
+
+### Jovana (student)
 
 ajde nastavljamo analizu
 
-## Agent
+### Agent (Claude Code)
 
 > Alat `Bash`: Find the earlier analysis assignment messages in the transcript
 
@@ -245,11 +282,11 @@ Imam dva predloga za sledeći korak, pa reci koji biraš:
 
 Moja preporuka je da ideš redom: prvo 2, pa 1. Na odbrani je jače kad možeš da kažeš „napisala sam test i on hvata ovu mutaciju” nego samo da opišeš predlog.
 
-## Student
+### Jovana (student)
 
 ajde nastavljamo analizu
 
-## Agent
+### Agent (Claude Code)
 
 Nastavljamo sa problemom 2b. Prošli put sam predložila dva naredna koraka, a ti još nisi izabrala.
 
@@ -260,11 +297,13 @@ Preporučujem prvo 1, pa 2, jer je na odbrani jače da pokažeš test koji hvata
 
 Koji korak biraš?
 
-## Student
+## 5. Eksperiment: test koji hvata mutaciju M2b
+
+### Jovana (student)
 
 ajde prvo ispravka, napravi granu i test
 
-## Agent
+### Agent (Claude Code)
 
 > Alat `Bash`: Create branch and inspect TourSession constructor, seeds and resume tests
 
@@ -349,11 +388,13 @@ Ako hoćeš da pogledaš izmene, pokreni `git diff`. Migracija nije potrebna, je
 
 Da commit-ujem ove izmene na grani `exploration/test-roka-nastavka`? Bez `angular.json` i `knowledge-base.zip`, i bez push-a.
 
-## Student
+## 6. Povratak na analizu i uklanjanje eksperimenta
+
+### Jovana (student)
 
 naš zadatak nije bio da popravimo E42, nego da istražimo da li njeni testovi zaista otkrivaju greške.
 
-## Agent
+### Agent (Claude Code)
 
 U pravu si. Zadatak je bio analiza: da li testovi E42 otkrivaju greške. Pravila su bila jasna: ne menjati kod trajno, bez commit-ova i PR-a. Ja sam ispravku predložila kao „preporučeni” sledeći korak i tako nas odvukla od zadatka. Nisam smela to da guram kao preporuku.
 
@@ -367,7 +408,7 @@ Ništa nije commit-ovano. Na grani `exploration/test-roka-nastavka` stoji 9 izme
 
 Da obrišem te izmene i granu `exploration/test-roka-nastavka`, pa da se vratimo na `development`? Tada ostaje samo analiza.
 
-## Student
+### Jovana (student)
 
 Da, vrati nas na `development` i ukloni eksperimentalne izmene sa grane `exploration/test-roka-nastavka`.
 
@@ -379,7 +420,7 @@ Nakon toga proveri i potvrdi na kojoj smo grani i kakav je `git status`.
 
 Vraćamo se isključivo analizi efikasnosti testova E42 i pripremi za odbranu.
 
-## Agent
+### Agent (Claude Code)
 
 > Alat `Bash`: Check the experiment branch has no commits and list changed files
 
