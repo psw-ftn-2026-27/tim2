@@ -39,6 +39,27 @@ public class TourReviewingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task New_review_leaves_the_author_one_notification_with_the_tour_the_rating_and_a_link_to_the_tour()
+    {
+        var tour = TourSeed.PublishedMonasteries;
+        var client = Factory.CreateClientFor(WellKnownUsers.FourthExplorer, "explorer");
+        var before = await NotificationsOfAsync(tour.AuthorId);
+
+        var response = await client.PostAsJsonAsync($"/api/exploration/tours/{tour.Id}/reviews", Review);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var received = (await NotificationsOfAsync(tour.AuthorId))
+            .Where(notification => before.All(old => old.Id != notification.Id));
+        received.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Type = "TourReview",
+            Title = "New tour review",
+            Text = $"Your tour {tour.Name} was rated {Review.Rating} out of 5.",
+            Link = $"/exploration/tours/{tour.Id}"
+        });
+    }
+
+    [Fact]
     public async Task Review_rejected_by_the_domain_is_not_stored()
     {
         var touristId = WellKnownUsers.FourthExplorer;
@@ -105,6 +126,29 @@ public class TourReviewingCommandTests : BaseIntegrationTest
         stored.Comment.Should().Be(edited.Comment);
         stored.Images.Should().Equal(new ReviewImage("/images/palic-novo.jpg"));
         stored.LastModifiedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public async Task Changed_review_of_an_archived_tour_leaves_the_author_one_notification_with_a_link_to_their_tours()
+    {
+        var tour = TourSeed.ArchivedCastle;
+        var seeded = TourReviewSeed.EighthExplorersArchivedCastle;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+        var edited = new TourReviewDataDto(2, "Konjušnica je bila zatvorena.", []);
+        var before = await NotificationsOfAsync(tour.AuthorId);
+
+        var response = await client.PutAsJsonAsync($"/api/exploration/tours/{tour.Id}/reviews/mine", edited);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var received = (await NotificationsOfAsync(tour.AuthorId))
+            .Where(notification => before.All(old => old.Id != notification.Id));
+        received.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Type = "TourReview",
+            Title = "Tour review changed",
+            Text = $"A review of your tour {tour.Name} was changed. The rating is now {edited.Rating} out of 5.",
+            Link = "/exploration/mine"
+        });
     }
 
     [Fact]

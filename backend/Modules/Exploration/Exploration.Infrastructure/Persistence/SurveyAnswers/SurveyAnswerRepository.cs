@@ -23,6 +23,11 @@ internal sealed class SurveyAnswerRepository : ISurveyAnswerRepository
         return _dbContext.SurveyAnswers.Where(answer => answer.SurveyId == surveyId).ToListAsync();
     }
 
+    public Task<int> CountBySurveyAsync(Guid surveyId)
+    {
+        return _dbContext.SurveyAnswers.CountAsync(answer => answer.SurveyId == surveyId);
+    }
+
     public void Add(SurveyAnswer answer)
     {
         _dbContext.SurveyAnswers.Add(answer);

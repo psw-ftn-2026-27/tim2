@@ -3,6 +3,7 @@ using Exploration.Application.TourSessions;
 using Exploration.Application.Tours;
 using Exploration.Domain.TourReviews;
 using Exploration.Domain.Tours;
+using Notifications.Contracts;
 using Payment.Contracts;
 using Shared.Domain.Exceptions;
 
@@ -16,6 +17,7 @@ public sealed class TourReviewingService
     private readonly TourReviewWriting _reviewWriting;
     private readonly IPaymentApi _paymentApi;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly INotificationsApi _notificationsApi;
 
     public TourReviewingService(
         ITourReviewRepository reviewRepository,
@@ -23,7 +25,8 @@ public sealed class TourReviewingService
         ITourSessionRepository sessionRepository,
         TourReviewWriting reviewWriting,
         IPaymentApi paymentApi,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        INotificationsApi notificationsApi)
     {
         _reviewRepository = reviewRepository;
         _tourRepository = tourRepository;
@@ -31,6 +34,7 @@ public sealed class TourReviewingService
         _reviewWriting = reviewWriting;
         _paymentApi = paymentApi;
         _unitOfWork = unitOfWork;
+        _notificationsApi = notificationsApi;
     }
 
     public async Task WriteReviewAsync(Guid touristId, Guid tourId, TourReviewDataDto dto)
@@ -44,6 +48,13 @@ public sealed class TourReviewingService
 
         _reviewRepository.Add(review);
         await _unitOfWork.SaveChangesAsync();
+
+        await _notificationsApi.SendAsync(
+            tour.AuthorId,
+            NotificationType.TourReview,
+            "New tour review",
+            $"Your tour {tour.Name} was rated {review.Rating} out of 5.",
+            LinkForAuthor(tour));
     }
 
     public async Task EditReviewAsync(Guid touristId, Guid tourId, TourReviewDataDto dto)
@@ -60,6 +71,13 @@ public sealed class TourReviewingService
         _reviewWriting.Edit(review, tour, isPurchased, lastSession, ToContent(dto), DateTime.UtcNow);
 
         await _unitOfWork.SaveChangesAsync();
+
+        await _notificationsApi.SendAsync(
+            tour.AuthorId,
+            NotificationType.TourReview,
+            "Tour review changed",
+            $"A review of your tour {tour.Name} was changed. The rating is now {review.Rating} out of 5.",
+            LinkForAuthor(tour));
     }
 
     private async Task<Tour> GetTourAsync(Guid tourId)
@@ -71,6 +89,12 @@ public sealed class TourReviewingService
         }
 
         return tour;
+    }
+
+    // The author cannot open the page of an archived tour, so its link leads to the list of their tours.
+    private static string LinkForAuthor(Tour tour)
+    {
+        return tour.Status == TourStatus.Archived ? "/exploration/mine" : $"/exploration/tours/{tour.Id}";
     }
 
     private static ReviewContent ToContent(TourReviewDataDto dto)
