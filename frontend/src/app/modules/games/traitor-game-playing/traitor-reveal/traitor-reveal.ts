@@ -15,8 +15,12 @@ export class TraitorReveal {
     return this.players().find((player) => player.playerId === playerId)?.name ?? 'Unknown player';
   }
 
+  // The players in range of a lock, with the traitor marked, so nobody has to look for their name above the table.
   protected namesOf(playerIds: string[]): string {
-    return playerIds.map((playerId) => this.nameOf(playerId)).join(', ');
+    const traitorId = this.reveal().traitorId;
+    return playerIds
+      .map((playerId) => (playerId === traitorId ? `${this.nameOf(playerId)} (traitor)` : this.nameOf(playerId)))
+      .join(', ');
   }
 
   // The server records them with the first check after the start, so without a check in time there is no record.
