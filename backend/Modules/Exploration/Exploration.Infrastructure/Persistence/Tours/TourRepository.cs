@@ -24,6 +24,11 @@ internal sealed class TourRepository : ITourRepository
         return _dbContext.Tours.Where(tour => tour.SourceSurveyId == surveyId).ToListAsync();
     }
 
+    public Task<List<Tour>> GetByIdsAsync(IReadOnlyList<Guid> ids)
+    {
+        return _dbContext.Tours.Where(tour => ids.Contains(tour.Id)).ToListAsync();
+    }
+
     public Task<List<Tour>> GetAllPublishedByFirstKeyPointAsync(RegionArea area)
     {
         var published = _dbContext.Tours.Where(tour => tour.Status == TourStatus.Published);

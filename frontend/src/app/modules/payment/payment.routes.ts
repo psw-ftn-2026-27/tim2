@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { BudgetPlan } from './budget-planning/budget-plan/budget-plan';
+import { BudgetPlans } from './budget-planning/budget-plans/budget-plans';
 import { Coupons } from './coupon-management/coupons/coupons';
 import { Sales } from './discount-browsing/sales/sales';
 import { SalesAnalytics } from './sales-analytics/sales-analytics/sales-analytics';
@@ -31,4 +33,6 @@ export const paymentRoutes: Routes = [
   { path: 'gift-cards/buy', component: BuyGiftCard },
   { path: 'price-alerts', component: PriceAlerts },
   { path: 'price-alerts/set/:tourId', component: SetPriceAlert },
+  { path: 'budget-plans', component: BudgetPlans },
+  { path: 'budget-plans/:id', component: BudgetPlan },
 ];

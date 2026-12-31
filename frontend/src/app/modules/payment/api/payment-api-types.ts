@@ -259,3 +259,79 @@ export interface DiscountedDaysDto {
   to: string;
   percent: number;
 }
+
+export interface AddToursToCartDto {
+  tourIds: string[];
+}
+
+export interface CreateBudgetPlanDto {
+  name: string;
+  amount: number;
+  startsOn: string;
+  endsOn: string;
+}
+
+export interface UpdateBudgetPlanDto {
+  name: string;
+  amount: number;
+  startsOn: string;
+  endsOn: string;
+}
+
+export interface BudgetPlanDto {
+  id: string;
+  name: string;
+  amount: number;
+  startsOn: string;
+  endsOn: string;
+  spent: number;
+  remaining: number;
+  usage: 'WithinBudget' | 'NearLimit' | 'Exceeded';
+}
+
+export interface BudgetPurchaseDto {
+  tourId: string;
+  name: string;
+  price: number;
+  purchasedAt: string;
+}
+
+export interface BudgetPlanDetailsDto {
+  plan: BudgetPlanDto;
+  purchases: BudgetPurchaseDto[];
+  analysis: BudgetAnalysisDto;
+}
+
+export interface BudgetAnalysisDto {
+  purchaseCount: number;
+  largestPurchase: number;
+  elapsedDays: number;
+  daysLeft: number;
+  averagePerDay: number;
+  projectedSpent: number;
+  projectedUsage: 'WithinBudget' | 'NearLimit' | 'Exceeded';
+  dailyLimit: number | null;
+  nearLimitReachedOn: string | null;
+  exceededOn: string | null;
+  days: DailySpendingDto[];
+}
+
+export interface DailySpendingDto {
+  day: string;
+  spent: number;
+  spentByEndOfDay: number;
+}
+
+export interface RecommendedTourDto {
+  tourId: string;
+  name: string;
+  price: number;
+  purchaseCount: number;
+  matchesPreferences: boolean;
+}
+
+export interface BudgetRecommendationsDto {
+  tours: RecommendedTourDto[];
+  combination: RecommendedTourDto[];
+  combinationTotal: number;
+}

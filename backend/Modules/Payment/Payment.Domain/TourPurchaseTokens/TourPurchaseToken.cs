@@ -80,6 +80,13 @@ public sealed class TourPurchaseToken : AggregateRoot
         return Price - GiftCardAmount - (CouponDiscount ?? 0);
     }
 
+    // What the tour cost the buyer, the gift card's part included: what a budget plan counts. The same
+    // price is written in GetUnrefundedForBudgetAsync of TourPurchaseTokenReadRepository.
+    public int PriceAfterCoupon()
+    {
+        return Price - (CouponDiscount ?? 0);
+    }
+
     // The last moment the purchase can still be refunded.
     public DateTime RefundDeadline()
     {

@@ -1,0 +1,27 @@
+<div class="stack">
+  <p class="meta">
+    <span class="key key--within"></span> Within budget
+    <span class="key key--near"></span> 80 % or more
+    <span class="key key--exceeded"></span> Over budget
+    <span class="key key--budget"></span> Budget: {{ amount() }} EC
+    <span class="key key--near-line"></span> 80 % of it
+  </p>
+
+  <div class="chart">
+    @for (day of days(); track day.day) {
+      <span
+        class="bar"
+        [class.bar--near]="isNearLimit(day)"
+        [class.bar--exceeded]="isExceeded(day)"
+        [style.height.%]="height(day.spentByEndOfDay)"
+        [title]="tooltip(day)"
+      ></span>
+    }
+    <span class="line line--budget" [style.bottom.%]="budgetHeight()"></span>
+    <span class="line line--near" [style.bottom.%]="nearLimitHeight()"></span>
+  </div>
+  <p class="range meta">
+    <span>{{ formatDate(firstDay()) }}</span>
+    <span>{{ formatDate(lastDay()) }}</span>
+  </p>
+</div>

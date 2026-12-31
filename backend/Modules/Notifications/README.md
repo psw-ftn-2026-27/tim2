@@ -14,7 +14,7 @@ Task SendAsync(Guid recipientId, NotificationType type, string title, string tex
 
 Komanda pravi i čuva novu, nepročitanu notifikaciju za korisnika `recipientId`. Modul koji šalje ne zna kako se notifikacija isporučuje: ako je korisnik prijavljen, notifikacija mu odmah stiže uživo i broj na bedžu u zaglavlju se uvećava, a u svakom slučaju je vidi na stranici `/notifications` i kada sledeći put otvori ili osveži aplikaciju.
 
-Enum `NotificationType` iz kontrakta je zatvoren spisak tipova platforme: `GiftCard` (poklon kartica), `WalletDeposit` (uplata u novčanik), `TourPurchase` (kupljena tura), `Challenge` (društveni izazov), `PriceDrop` (pad cene), `TourPublished` (objavljena tura koja odgovara turisti), `TourReview` (nova ili izmenjena recenzija ture) i `SurveyRecommendation` (upitnik je dostigao dovoljno odgovora za preporuku).
+Enum `NotificationType` iz kontrakta je zatvoren spisak tipova platforme: `GiftCard` (poklon kartica), `WalletDeposit` (uplata u novčanik), `TourPurchase` (kupljena tura), `Challenge` (društveni izazov), `PriceDrop` (pad cene), `TourPublished` (objavljena tura koja odgovara turisti), `TourReview` (nova ili izmenjena recenzija ture), `SurveyRecommendation` (upitnik je dostigao dovoljno odgovora za preporuku) i `Budget` (plan budžeta je dostigao 80% ili prešao iznos).
 
 Korisnik može da isključi pojedine tipove, i notifikacija isključenog tipa se tada ne pravi, što modul koji šalje ne mora da obrađuje: on uvek samo pozove `SendAsync`.
 

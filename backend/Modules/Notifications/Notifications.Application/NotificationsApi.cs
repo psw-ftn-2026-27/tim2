@@ -75,6 +75,7 @@ public sealed class NotificationsApi : INotificationsApi
             ContractNotificationType.TourPublished => NotificationType.TourPublished,
             ContractNotificationType.TourReview => NotificationType.TourReview,
             ContractNotificationType.SurveyRecommendation => NotificationType.SurveyRecommendation,
+            ContractNotificationType.Budget => NotificationType.Budget,
             _ => (NotificationType)type
         };
     }

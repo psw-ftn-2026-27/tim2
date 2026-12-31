@@ -36,4 +36,15 @@ public sealed record PreferenceCriteria
         TransportModes = transportModes.Distinct().ToList();
         Tags = nonEmptyTags;
     }
+
+    // As the tour search matches its filters: a kind of criterion left empty matches every tour, a filled
+    // one needs at least one of its values. Tags are compared without regard to case, as they are listed.
+    public bool Matches(TourDifficulty difficulty, IEnumerable<TransportMode> transportModes, IEnumerable<string> tags)
+    {
+        var matchesDifficulty = Difficulties.Count == 0 || Difficulties.Contains(difficulty);
+        var matchesTransport = TransportModes.Count == 0 || transportModes.Any(TransportModes.Contains);
+        var matchesTags = Tags.Count == 0 || tags.Any(tag => Tags.Contains(tag, StringComparer.OrdinalIgnoreCase));
+
+        return matchesDifficulty && matchesTransport && matchesTags;
+    }
 }

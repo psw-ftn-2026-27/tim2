@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Domain.TourPurchaseTokens;
+using Payment.Application.BudgetRecommending;
 using Payment.Application.PurchaseViewing;
 using Payment.Application.TourPurchaseTokens;
 using Shared.Domain;
@@ -61,5 +62,27 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
 
         return _dbContext.TourPurchaseTokens
             .CountAsync(token => tourIds.Contains(token.TourId) && token.PurchasedAt >= start && token.PurchasedAt < end);
+    }
+
+    public Task<List<BudgetPurchaseDto>> GetUnrefundedForBudgetAsync(Guid buyerId)
+    {
+        return _dbContext.TourPurchaseTokens
+            .Unrefunded()
+            .Where(token => token.BuyerId == buyerId)
+            .OrderByDescending(token => token.PurchasedAt)
+            // The price after the coupon, as in PaidPrice, but with the gift card's part: the tour cost that much.
+            .Select(token => new BudgetPurchaseDto(token.TourId, token.Name, token.Price - (token.CouponDiscount ?? 0), token.PurchasedAt))
+            .ToListAsync();
+    }
+
+    // Only the tours someone still owns are listed; a tour missing from the result was never bought.
+    public Task<List<PopularTourDto>> GetPurchaseCountsAsync(IReadOnlyList<Guid> tourIds)
+    {
+        return _dbContext.TourPurchaseTokens
+            .Unrefunded()
+            .Where(token => tourIds.Contains(token.TourId))
+            .GroupBy(token => token.TourId)
+            .Select(group => new PopularTourDto(group.Key, group.Count()))
+            .ToListAsync();
     }
 }

@@ -49,4 +49,64 @@ public class PreferenceCriteriaTests
 
         creation.Should().Throw<DomainException>();
     }
+
+    [Fact]
+    public void Tour_matches_when_it_matches_every_kind_of_criterion_that_is_filled_in()
+    {
+        var criteria = new PreferenceCriteria([TourDifficulty.Easy, TourDifficulty.Moderate], [TransportMode.Walking], ["istorija"]);
+
+        var matches = criteria.Matches(TourDifficulty.Moderate, [TransportMode.Car, TransportMode.Walking], ["grad", "istorija"]);
+
+        matches.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Tour_of_another_difficulty_does_not_match()
+    {
+        var criteria = new PreferenceCriteria([TourDifficulty.Easy], [TransportMode.Walking], ["istorija"]);
+
+        var matches = criteria.Matches(TourDifficulty.Hard, [TransportMode.Walking], ["istorija"]);
+
+        matches.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Tour_without_any_of_the_transport_modes_does_not_match()
+    {
+        var criteria = new PreferenceCriteria([], [TransportMode.Walking], []);
+
+        var matches = criteria.Matches(TourDifficulty.Easy, [TransportMode.Car], []);
+
+        matches.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Tour_without_any_of_the_tags_does_not_match()
+    {
+        var criteria = new PreferenceCriteria([], [], ["istorija"]);
+
+        var matches = criteria.Matches(TourDifficulty.Easy, [], ["priroda"]);
+
+        matches.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Kinds_of_criteria_left_empty_match_every_tour()
+    {
+        var criteria = new PreferenceCriteria([TourDifficulty.Hard], [], []);
+
+        var matches = criteria.Matches(TourDifficulty.Hard, [], []);
+
+        matches.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Tags_match_regardless_of_case()
+    {
+        var criteria = new PreferenceCriteria([], [], ["Istorija"]);
+
+        var matches = criteria.Matches(TourDifficulty.Easy, [], ["istorija"]);
+
+        matches.Should().BeTrue();
+    }
 }

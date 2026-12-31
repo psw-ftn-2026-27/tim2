@@ -12,6 +12,8 @@ internal static class TourPreferenceSeed
         new PreferenceCriteria([TourDifficulty.Hard], [TransportMode.Car], ["planina"]), false);
     public static readonly TourPreference FifthExplorersEasyWalkingFortress = new(WellKnownUsers.FifthExplorer,
         new PreferenceCriteria([TourDifficulty.Easy], [TransportMode.Walking], ["tvrđava"]), false);
+    public static readonly TourPreference ThirdExplorersLakes = new(WellKnownUsers.ThirdExplorer,
+        new PreferenceCriteria([], [], ["jezero"]), false);
 
-    public static TourPreference[] All => [ExplorersEasyWalkingHistory, SecondExplorersHardCarMountains, FifthExplorersEasyWalkingFortress];
+    public static TourPreference[] All => [ExplorersEasyWalkingHistory, SecondExplorersHardCarMountains, FifthExplorersEasyWalkingFortress, ThirdExplorersLakes];
 }

@@ -1,5 +1,6 @@
 using Exploration.Contracts;
 using Notifications.Contracts;
+using Payment.Application.BudgetPlans;
 using Payment.Application.Coupons;
 using Payment.Application.Discounts;
 using Payment.Application.GiftCards;
@@ -7,9 +8,11 @@ using Payment.Application.Products;
 using Payment.Application.ShoppingCarts;
 using Payment.Application.TourPurchaseTokens;
 using Payment.Application.Wallets;
+using Payment.Domain.BudgetPlans;
 using Payment.Domain.Coupons;
 using Payment.Domain.GiftCards;
 using Payment.Domain.ShoppingCarts;
+using Payment.Domain.TourPurchaseTokens;
 using Payment.Domain.Wallets;
 using Shared.Domain.Exceptions;
 
@@ -24,6 +27,7 @@ public sealed class CartPurchasingService
     private readonly ICouponRepository _couponRepository;
     private readonly IProductRepository _productRepository;
     private readonly IDiscountRepository _discountRepository;
+    private readonly IBudgetPlanRepository _planRepository;
     private readonly CartCheckout _cartCheckout;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IExplorationApi _explorationApi;
@@ -37,6 +41,7 @@ public sealed class CartPurchasingService
         ICouponRepository couponRepository,
         IProductRepository productRepository,
         IDiscountRepository discountRepository,
+        IBudgetPlanRepository planRepository,
         CartCheckout cartCheckout,
         IUnitOfWork unitOfWork,
         IExplorationApi explorationApi,
@@ -49,6 +54,7 @@ public sealed class CartPurchasingService
         _couponRepository = couponRepository;
         _productRepository = productRepository;
         _discountRepository = discountRepository;
+        _planRepository = planRepository;
         _cartCheckout = cartCheckout;
         _unitOfWork = unitOfWork;
         _explorationApi = explorationApi;
@@ -96,6 +102,40 @@ public sealed class CartPurchasingService
                 $"An explorer bought your tour {token.Name}.",
                 "/payment/sales-analytics");
         }
+
+        await NotifyReachedBudgetsAsync(buyerId, tokens);
+    }
+
+    // The buyer learns of each plan the purchase took to 80 % of its amount or over it. Read after the
+    // purchase is saved, so the tokens of this purchase are left out to get what was spent before it.
+    private async Task NotifyReachedBudgetsAsync(Guid buyerId, List<TourPurchaseToken> tokens)
+    {
+        var plans = await _planRepository.GetByTouristAsync(buyerId);
+        var owned = await _tokenRepository.GetUnrefundedByBuyerAsync(buyerId);
+        var earlierPurchases = ToBudgetPurchases(owned.Where(token => tokens.All(bought => bought.Id != token.Id)));
+        var newPurchases = ToBudgetPurchases(tokens);
+        foreach (var plan in plans)
+        {
+            var usage = plan.UsageReachedBy(earlierPurchases, newPurchases);
+            if (usage is null)
+            {
+                continue;
+            }
+
+            var spent = plan.Spent(earlierPurchases.Concat(newPurchases));
+            var title = usage == BudgetUsage.Exceeded ? "Budget plan exceeded" : "Budget plan near its limit";
+            await _notificationsApi.SendAsync(
+                buyerId,
+                NotificationType.Budget,
+                title,
+                $"You have spent {spent} of the {plan.Amount} EC in your plan {plan.Name}.",
+                $"/payment/budget-plans/{plan.Id}");
+        }
+    }
+
+    private static List<BudgetPurchase> ToBudgetPurchases(IEnumerable<TourPurchaseToken> tokens)
+    {
+        return tokens.Select(token => new BudgetPurchase(token.PurchasedAt, token.PriceAfterCoupon())).ToList();
     }
 
     private async Task<GiftCard?> GetGiftCardAsync(Guid buyerId, Guid? giftCardId)
