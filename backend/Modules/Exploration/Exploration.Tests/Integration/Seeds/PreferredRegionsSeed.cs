@@ -14,6 +14,7 @@ internal static class PreferredRegionsSeed
     public static readonly PreferredRegions ExplorersBelgradeAndFruskaGora;
     public static readonly PreferredRegions BuyersBelgrade;
     public static readonly PreferredRegions SixthExplorersBelgrade;
+    public static readonly PreferredRegions FifthExplorersPetrovaradin;
 
     static PreferredRegionsSeed()
     {
@@ -26,7 +27,10 @@ internal static class PreferredRegionsSeed
 
         SixthExplorersBelgrade = new(WellKnownUsers.SixthExplorer);
         SixthExplorersBelgrade.AddRegion("Beograd", new RegionArea(new Location(44.8176, 20.4569), 3));
+
+        FifthExplorersPetrovaradin = new(WellKnownUsers.FifthExplorer);
+        FifthExplorersPetrovaradin.AddRegion("Petrovaradin", new RegionArea(new Location(45.2517, 19.8659), 2));
     }
 
-    public static PreferredRegions[] All => [ExplorersBelgradeAndFruskaGora, BuyersBelgrade, SixthExplorersBelgrade];
+    public static PreferredRegions[] All => [ExplorersBelgradeAndFruskaGora, BuyersBelgrade, SixthExplorersBelgrade, FifthExplorersPetrovaradin];
 }

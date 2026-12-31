@@ -30,6 +30,7 @@ using Exploration.Domain.Surveys;
 using Exploration.Domain.TourPreferences;
 using Exploration.Domain.TourReviews;
 using Exploration.Domain.TourSessions;
+using Exploration.Domain.Tours;
 using Exploration.Infrastructure.Persistence;
 using Exploration.Infrastructure.Persistence.Regions;
 using Exploration.Infrastructure.Persistence.SurveyAnswers;
@@ -92,6 +93,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourReviewWriting>();
         services.AddScoped<TourPreferenceMatcher>();
         services.AddScoped<RegionOfferCalculator>();
+        services.AddScoped<TourRecommender>();
         services.AddScoped<TourAuthoringService>();
         services.AddScoped<TourPublishingService>();
         services.AddScoped<KeyPointAuthoringService>();

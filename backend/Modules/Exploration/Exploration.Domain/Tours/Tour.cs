@@ -234,6 +234,12 @@ public sealed class Tour : AggregateRoot
         ArchivedAt = null;
     }
 
+    // A published tour always has it, because it cannot be published without key points.
+    public Location GetStart()
+    {
+        return _keyPoints.Single(keyPoint => keyPoint.Order == 1).Location;
+    }
+
     // Tells what holds before a purchase; authors always see the start of their own tour.
     public bool IsStartHiddenFrom(Guid touristId)
     {
