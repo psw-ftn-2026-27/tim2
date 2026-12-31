@@ -1,7 +1,9 @@
 using Exploration.Application.KeyPointAuthoring;
+using Exploration.Application.PreferredRegionManagement;
 using Exploration.Application.TourAuthoring;
 using Exploration.Contracts;
 using Exploration.Application.TourBrowsing;
+using Exploration.Domain.Regions;
 using Exploration.Domain.TourLocationSearchRecords;
 using Exploration.Domain.Tours;
 using Shared.Domain;
@@ -13,6 +15,7 @@ public interface ITourReadRepository
     Task<List<AuthoredTourDto>> GetByAuthorAsync(Guid authorId);
     Task<PageResult<TourDto>> GetPublishedAsync(TourSearchDto search, int page, int pageSize);
     Task<PageResult<LocatedTourDto>> GetPublishedByLocationAsync(SearchArea area, TourSearchDto search, int page, int pageSize);
+    Task<PageResult<TourFirstKeyPointDto>> GetPublishedByFirstKeyPointAsync(RegionArea area, int page, int pageSize);
     Task<PublishedTourSummary?> GetPublishedSummaryAsync(Guid id);
     Task<List<PublishedTourSummary>> GetPublishedSummariesByAuthorAsync(Guid authorId);
     Task<List<PublishedTourSummary>> GetPublishedSummariesAsync();

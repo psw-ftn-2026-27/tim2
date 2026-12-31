@@ -1,0 +1,47 @@
+<section class="card stack">
+  <h2>Who is the traitor?</h2>
+
+  @if (message()) {
+    <p class="error">{{ message() }}</p>
+  }
+
+  @if (votedFor(); as player) {
+    <p>You voted for <strong>{{ player.name }}</strong>.</p>
+  } @else {
+    @if (chosenPlayer(); as player) {
+      <p>You are voting for <strong>{{ player.name }}</strong>. This cannot be changed.</p>
+      <div class="row">
+        <button class="button button--primary" type="button" [disabled]="busy() || timeIsUp()" (click)="confirmVote.emit(player)">
+          Confirm
+        </button>
+        <button class="button" type="button" [disabled]="busy()" (click)="cancelChoice.emit()">Cancel</button>
+      </div>
+    } @else {
+      <ul>
+        @for (player of players(); track player.playerId) {
+          <li>
+            <div class="row">
+              <span>{{ player.name }}</span>
+              @if (player.hasLeft) {
+                <span class="badge badge--muted">Left</span>
+              } @else {
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="timeIsUp()"
+                  aria-label="Vote for {{ player.name }}"
+                  (click)="choosePlayer.emit(player)"
+                >
+                  Vote
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  <p class="meta">Voting ends at {{ formatTime(voting().endsAt) }}</p>
+  <p class="meta">{{ voting().votedCount }} of {{ voting().playerCount }} voted</p>
+</section>

@@ -14,18 +14,25 @@ using Games.Application.PeakConquestLifecycle;
 using Games.Application.PeakConquestManagement;
 using Games.Application.PeakConquestRegistrations;
 using Games.Application.PeakConquests;
+using Games.Application.PeakConquestSolving;
 using Games.Application.PersonalGoals;
 using Games.Application.QuizAttempts;
 using Games.Application.QuizLifecycle;
 using Games.Application.QuizManagement;
 using Games.Application.Quizzes;
 using Games.Application.QuizSolving;
+using Games.Application.RegistrationViewing;
 using Games.Application.SocialChallengeLifecycle;
 using Games.Application.SocialChallengeManagement;
 using Games.Application.SocialChallengeRuns;
 using Games.Application.SocialChallenges;
+using Games.Application.TraitorGameLeaving;
+using Games.Application.TraitorGameOffering;
 using Games.Application.TraitorGamePlaying;
 using Games.Application.TraitorGames;
+using Games.Application.TraitorGameStatisticsViewing;
+using Games.Application.TraitorGameVoting;
+using Games.Application.TraitorPointLocking;
 using Games.Application.TraitorTaskSolving;
 using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHuntBadges;
@@ -130,8 +137,11 @@ public static class GamesModuleExtensions
         services.AddScoped<GoalStatisticsCalculator>();
         services.AddScoped<TraitorGameOrganizer>();
         services.AddScoped<TraitorTaskSolver>();
+        services.AddScoped<TraitorPointLocker>();
+        services.AddScoped<TraitorGameStatisticsCalculator>();
         services.AddScoped<PeakConquestRegistrar>();
         services.AddScoped<PeakConquestRemover>();
+        services.AddScoped<PeakChallengeSolver>();
         services.AddScoped<SocialChallengeManagementService>();
         services.AddScoped<SocialChallengeLifecycleService>();
         services.AddScoped<QuizManagementService>();
@@ -145,12 +155,16 @@ public static class GamesModuleExtensions
         services.AddScoped<TreasureHuntLifecycleService>();
         services.AddScoped<TreasureHuntSolvingService>();
         services.AddScoped<PersonalGoalsService>();
-        services.AddScoped<TraitorGamePlayingService>();
+        services.AddScoped<TraitorGameOfferingService>();
         services.AddScoped<TraitorTaskSolvingService>();
+        services.AddScoped<TraitorGameVotingService>();
+        services.AddScoped<TraitorPointLockingService>();
+        services.AddScoped<TraitorGameLeavingService>();
         services.AddScoped<PeakConquestManagementService>();
         services.AddScoped<PeakChallengeManagementService>();
         services.AddScoped<PeakConquestLifecycleService>();
         services.AddScoped<ClubRegistrationService>();
+        services.AddScoped<PeakConquestSolvingService>();
     }
 
     private static void AddQueries(IServiceCollection services)
@@ -169,10 +183,15 @@ public static class GamesModuleExtensions
         services.AddScoped<XpHistoryQueries>();
         services.AddScoped<PersonalGoalsQueries>();
         services.AddScoped<TreasureHuntBadgesQueries>();
+        services.AddScoped<TraitorGameOfferingQueries>();
         services.AddScoped<TraitorGamePlayingQueries>();
         services.AddScoped<TraitorTaskSolvingQueries>();
+        services.AddScoped<TraitorGameVotingQueries>();
+        services.AddScoped<TraitorGameStatisticsViewingQueries>();
+        services.AddScoped<TraitorPointLockingQueries>();
         services.AddScoped<PeakConquestManagementQueries>();
         services.AddScoped<PeakConquestBrowsingQueries>();
         services.AddScoped<ClubRegistrationQueries>();
+        services.AddScoped<RegistrationViewingQueries>();
     }
 }

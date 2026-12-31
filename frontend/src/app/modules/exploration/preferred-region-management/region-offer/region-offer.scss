@@ -1,0 +1,14 @@
+// Small cards with one number each, side by side; on a narrow screen they wrap to new rows.
+.figures {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+// One number per card, larger and bolder than the label above it.
+.figure {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  margin: var(--space-1) 0 0;
+}

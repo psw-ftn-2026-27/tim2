@@ -41,6 +41,18 @@ export interface SocialChallengeDto {
   location: LocationDto | null;
 }
 
+export interface TraitorNeighborhoodQuizDto {
+  id: string;
+  name: string;
+  location: LocationDto;
+}
+
+export interface TraitorNeighborhoodDto {
+  radiusInMeters: number;
+  requiredQuizCount: number;
+  quizzes: TraitorNeighborhoodQuizDto[];
+}
+
 export type ChallengeType = 'SocialChallenge' | 'Quiz' | 'LocationChallenge' | 'TreasureHunt';
 
 export interface ChallengeDto {
@@ -329,14 +341,19 @@ export interface PeakChallengeContentDto {
   location: LocationDto | null;
 }
 
+export type ClubConquestState = 'Available' | 'Registered' | 'Completed' | 'MissingBadges';
+
 export interface PublishedPeakConquestSummaryDto {
   id: string;
   name: string;
   difficulty: PeakConquestDifficulty;
   challengeCount: number;
+  solvedByClubCount: number;
+  clubState: ClubConquestState | null;
+  missingBadges: MissingBadgesDto | null;
 }
 
-export interface PublishedPeakChallengeDto {
+export interface PlayerPeakChallengeDto {
   id: string;
   number: number;
   name: string;
@@ -355,7 +372,7 @@ export interface PublishedPeakConquestDto {
   description: string;
   difficulty: PeakConquestDifficulty;
   minimumTeamSize: number;
-  challenges: PublishedPeakChallengeDto[];
+  challenges: PlayerPeakChallengeDto[];
 }
 
 export interface OwnedClubDto {
@@ -376,6 +393,7 @@ export interface MissingBadgesDto {
 export interface ClubForRegistrationDto {
   members: ClubMemberDto[];
   activeRegistrationId: string | null;
+  hasCompletedConquest: boolean;
   missingBadges: MissingBadgesDto | null;
 }
 
@@ -387,9 +405,10 @@ export interface RegisterClubDto {
 
 export interface WithdrawRegistrationDto {
   lastSeenConquestStatus: PeakConquestStatus;
+  lastSeenSolvedChallengeCount: number;
 }
 
-export type PeakConquestRegistrationState = 'Active' | 'Withdrawn' | 'Archived';
+export type PeakConquestRegistrationState = 'Active' | 'Withdrawn' | 'Completed' | 'Archived';
 
 export interface RegistrationSummaryDto {
   id: string;
@@ -405,6 +424,28 @@ export interface RegistrationParticipantDto {
   isMember: boolean;
 }
 
+export interface RegistrationAttemptDto {
+  joinedUserIds: string[];
+  endsAt: string;
+}
+
+export type RegistrationChallengeState = 'Solved' | 'Current' | 'Upcoming';
+
+export interface RegistrationChallengeDto {
+  challenge: PlayerPeakChallengeDto;
+  state: RegistrationChallengeState;
+  hasTakenPart: boolean;
+  earnedXp: number | null;
+  isAlreadyAwarded: boolean;
+  completionMessage: string | null;
+}
+
+export interface ClubBadgeDto {
+  conquestName: string;
+  difficulty: PeakConquestDifficulty;
+  awardedAt: string;
+}
+
 export interface RegistrationDto {
   id: string;
   conquestId: string;
@@ -415,7 +456,14 @@ export interface RegistrationDto {
   registeredAt: string;
   minimumTeamSize: number;
   hasTooFewMembers: boolean;
+  isOwner: boolean;
+  isParticipant: boolean;
+  solvedChallengeCount: number;
+  completedAt: string | null;
+  badge: ClubBadgeDto | null;
+  currentAttempt: RegistrationAttemptDto | null;
   participants: RegistrationParticipantDto[];
+  challenges: RegistrationChallengeDto[];
 }
 
 export type TreasureHuntProgressPhase = 'NotStarted' | 'InProgress' | 'Completed' | 'Expired';
@@ -565,7 +613,7 @@ export interface TreasureHuntBadgeDto {
   treasureHuntExists: boolean;
 }
 
-export type TraitorGameStatus = 'Offered' | 'InProgress' | 'Failed';
+export type TraitorGameStatus = 'Offered' | 'InProgress' | 'Voting' | 'Finished' | 'Failed' | 'Cancelled';
 
 export type TraitorGameResponse = 'Pending' | 'Accepted' | 'Declined';
 
@@ -577,9 +625,11 @@ export interface TraitorOfferDto {
   response: TraitorGameResponse;
   offerEndsAt: string;
   gameDurationInMinutes: number;
+  traitorAbsenceLimitInMinutes: number;
   acceptedPlayers: string[];
   missingPlayers: number;
   failureReason: TraitorGameFailureReason | null;
+  hasLeft: boolean;
 }
 
 export interface TraitorTaskDto {
@@ -590,13 +640,70 @@ export interface TraitorTaskDto {
   metersToRange: number | null;
 }
 
+export interface TraitorPlayerDto {
+  playerId: string;
+  name: string;
+  hasLeft: boolean;
+}
+
+export interface TraitorVotingDto {
+  endsAt: string;
+  votedCount: number;
+  playerCount: number;
+  votedForPlayerId: string | null;
+}
+
 export interface TraitorGameDto {
   gameId: string;
-  isTraitor: boolean;
+  challengeId: string;
+  status: TraitorGameStatus;
+  hasLeft: boolean;
+  traitorName: string | null;
+  isTraitor: boolean | null;
   tasks: TraitorTaskDto[];
-  players: string[];
-  tasksEndAt: string;
+  players: TraitorPlayerDto[];
+  tasksEndAt: string | null;
   isInTaskPhase: boolean;
+  traitorAbsenceLimitInMinutes: number | null;
+  voting: TraitorVotingDto | null;
+  startedLocks: TraitorStartedLockDto[];
+}
+
+export interface TraitorStartedLockDto {
+  quizId: string;
+  name: string | null;
+  location: QuizLocationDto | null;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+}
+
+export interface CastTraitorVoteDto {
+  votedForPlayerId: string;
+}
+
+export type TraitorGameWinner = 'Team' | 'Traitor';
+
+export interface TraitorRevealedVoteDto {
+  playerId: string;
+  votedForPlayerId: string | null;
+}
+
+export interface TraitorRevealDto {
+  winner: TraitorGameWinner;
+  traitorId: string;
+  isTraitorFound: boolean;
+  solvedTeamTaskCount: number;
+  teamTaskCount: number;
+  votes: TraitorRevealedVoteDto[];
+  locks: TraitorRevealedLockDto[];
+}
+
+export interface TraitorRevealedLockDto {
+  pointName: string | null;
+  startsAt: string;
+  playersInRangeIds: string[];
+  playersInRangeAtStartIds: string[] | null;
 }
 
 export interface AnswerTraitorTaskDto {
@@ -606,4 +713,41 @@ export interface AnswerTraitorTaskDto {
 export interface TraitorTaskQuestionDto {
   text: string;
   options: string[];
+}
+
+export interface TraitorGameStatisticsDto {
+  traitorWinRate: number | null;
+  traitorFoundRate: number | null;
+  averageSolvedTeamTaskRate: number | null;
+  averageTraitorVoteRate: number | null;
+  averagePlayerCount: number | null;
+  traitorAloneInRangeLockRate: number | null;
+  cancelledGameRate: number | null;
+}
+
+export interface TraitorChallengeStatisticsDto {
+  challengeId: string;
+  challengeName: string;
+  statistics: TraitorGameStatisticsDto;
+}
+
+export interface TraitorStatisticsOverviewDto {
+  challenges: TraitorChallengeStatisticsDto[];
+  allChallenges: TraitorGameStatisticsDto;
+}
+
+export interface TraitorLockOptionsDto {
+  remainingLocks: number;
+  points: TraitorLockPointDto[];
+}
+
+export interface TraitorLockPointDto {
+  quizId: string;
+  name: string | null;
+  location: QuizLocationDto | null;
+  metersToRange: number | null;
+  lockStartsAt: string | null;
+  lockEndsAt: string | null;
+  isLocked: boolean;
+  refusalReason: string | null;
 }

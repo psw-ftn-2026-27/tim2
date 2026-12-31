@@ -25,6 +25,7 @@ internal static class TourPurchaseSeed
     public static readonly TourPurchaseToken FourthExplorersMonasteries = new(WellKnownUsers.FourthExplorer, TourSeed.PublishedMonasteries.Id, TourSeed.PublishedMonasteries.Name, TourSeed.PublishedMonasteries.Price);
     public static readonly TourPurchaseToken FifthExplorersLakeside = new(WellKnownUsers.FifthExplorer, TourSeed.PublishedLakeside.Id, TourSeed.PublishedLakeside.Name, TourSeed.PublishedLakeside.Price);
     public static readonly TourPurchaseToken SixthExplorersAvala = new(WellKnownUsers.SixthExplorer, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Name, TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Price);
+    public static readonly TourPurchaseToken EighthExplorersArchivedCastle = new(WellKnownUsers.EighthExplorer, TourSeed.ArchivedCastle.Id, TourSeed.ArchivedCastle.Name, TourSeed.ArchivedCastle.Price);
 
-    public static TourPurchaseToken[] All => [BuyersKalemegdan, BuyersSkadarlija, BuyersArchivedTasmajdan, BuyersSynagogue, ExplorersFortressUnderground, ExplorersGalleries, FourthExplorersMonasteries, FifthExplorersLakeside, SixthExplorersAvala];
+    public static TourPurchaseToken[] All => [BuyersKalemegdan, BuyersSkadarlija, BuyersArchivedTasmajdan, BuyersSynagogue, ExplorersFortressUnderground, ExplorersGalleries, FourthExplorersMonasteries, FifthExplorersLakeside, SixthExplorersAvala, EighthExplorersArchivedCastle];
 }

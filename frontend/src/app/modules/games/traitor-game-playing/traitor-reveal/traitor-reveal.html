@@ -1,0 +1,66 @@
+<section class="card stack">
+  <h2>The reveal</h2>
+
+  @if (reveal().winner === 'Team') {
+    <p>The <strong>team</strong> won.</p>
+  } @else {
+    <p>The <strong>traitor</strong> won.</p>
+  }
+  <p>The traitor was <strong>{{ nameOf(reveal().traitorId) }}</strong>.</p>
+  @if (reveal().isTraitorFound) {
+    <p>The vote found the traitor.</p>
+  } @else {
+    <p>The vote did not find the traitor.</p>
+  }
+  <p>The team solved {{ reveal().solvedTeamTaskCount }} of {{ reveal().teamTaskCount }} tasks.</p>
+
+  <h3>Votes</h3>
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">Player</th>
+        <th scope="col">Voted for</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (vote of reveal().votes; track vote.playerId) {
+        <tr>
+          <td>{{ nameOf(vote.playerId) }}</td>
+          <td>
+            @if (vote.votedForPlayerId; as votedForPlayerId) {
+              {{ nameOf(votedForPlayerId) }}
+            } @else {
+              <span class="meta">Did not vote</span>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <h3>Locks</h3>
+  @if (reveal().locks.length === 0) {
+    <p class="meta">No point was locked.</p>
+  } @else {
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Point</th>
+          <th scope="col">Locked at</th>
+          <th scope="col">Players in range when the lock was set</th>
+          <th scope="col">Players in range when the lock started</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (lock of reveal().locks; track $index) {
+          <tr>
+            <td>{{ lock.pointName ?? 'The quiz of this point no longer exists' }}</td>
+            <td>{{ formatTime(lock.startsAt) }}</td>
+            <td>{{ namesOf(lock.playersInRangeIds) }}</td>
+            <td>{{ playersAtStart(lock) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

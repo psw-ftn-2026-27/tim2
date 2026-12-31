@@ -1,0 +1,32 @@
+<ul class="conversations">
+  @for (chat of conversations(); track chat.kind + chat.subjectId) {
+    <li>
+      <a
+        class="conversation"
+        [class.opened]="path(chat) === openedPath()"
+        [class.unread]="chat.unreadCount > 0"
+        [routerLink]="['/chat', chat.kind.toLowerCase(), chat.subjectId]"
+      >
+        <span class="title">
+          {{ chat.title }}
+          @if (chat.kind === 'Club') {
+            <span class="badge badge--muted">Club</span>
+          }
+        </span>
+        <span class="meta">
+          @if (chat.lastSentAt; as sentAt) {
+            {{ formatDate(sentAt) }}
+          }
+        </span>
+        <span class="last-message meta">{{ chat.lastText ?? 'No messages yet' }}</span>
+        @if (chat.unreadCount > 0) {
+          <span class="badge" [attr.aria-label]="chat.unreadCount + ' unread'">
+            {{ chat.unreadCount }}
+          </span>
+        }
+      </a>
+    </li>
+  } @empty {
+    <li class="meta empty">No chats yet. Search for someone to write to.</li>
+  }
+</ul>

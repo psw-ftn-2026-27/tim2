@@ -1,0 +1,189 @@
+<div class="stack">
+  <header class="page-header">
+    <h1>My regions</h1>
+    @if (auth.isLoggedIn()) {
+      <a class="button button--primary" routerLink="/exploration/regions/create">Create region</a>
+    }
+  </header>
+
+  @if (auth.isLoggedIn()) {
+    <app-map [locations]="locations()" [circle]="shownCircle()" />
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    @if (regions.isLoading()) {
+      <p>Loading your regions...</p>
+    } @else if (regions.error()) {
+      <p class="error">Could not load your regions. Log in and try again.</p>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Name</th>
+            <th scope="col">Radius</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (region of regions.value() ?? []; track region.id; let index = $index) {
+            <tr>
+              <td>{{ index + 1 }}</td>
+              <td>{{ region.name }}</td>
+              <td>{{ region.radiusKm }} km</td>
+              <td>
+                <div class="row">
+                  <button class="button" type="button" (click)="show(region.id)">Show</button>
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="edit(region)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    class="button button--danger"
+                    type="button"
+                    [disabled]="pending()"
+                    (click)="delete(region.id)"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4">You have no regions yet.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (editingRegionId() !== null) {
+      <section class="card stack form-page form-page--lg">
+        <h2>Edit region</h2>
+
+        @if (saveError()) {
+          <p class="error">{{ saveError() }}</p>
+        }
+
+        <form class="stack" (submit)="save($event)">
+          <div class="field">
+            <span>Centre, click on the map to choose it</span>
+            <app-map
+              [pickLocation]="true"
+              [selectedLocation]="selectedCentre()"
+              [circle]="editedCircle()"
+              (locationPicked)="pickCentre($event)"
+            />
+            @if (selectedCentre(); as centre) {
+              <p class="meta">
+                Picked: {{ centre.latitude.toFixed(5) }}, {{ centre.longitude.toFixed(5) }}
+              </p>
+            }
+            @for (message of form.latitude().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          </div>
+
+          <div class="field">
+            <label for="name">Name</label>
+            <input id="name" type="text" [formField]="form.name" />
+            @if (form.name().touched()) {
+              @for (message of form.name().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="field">
+            <label for="radius">Radius (km)</label>
+            <input id="radius" type="number" step="any" [formField]="form.radiusKm" />
+            @if (form.radiusKm().touched()) {
+              @for (message of form.radiusKm().errors(); track $index) {
+                <p class="error">{{ message.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="row">
+            <button
+              class="button button--primary"
+              type="submit"
+              [disabled]="!form().valid() || pending()"
+            >
+              Save
+            </button>
+            <button class="button" type="button" (click)="cancelEdit()">Cancel</button>
+          </div>
+        </form>
+      </section>
+    }
+
+    @if (shownRegion(); as region) {
+      <section class="stack">
+        <h2>Offer in {{ region.name }}</h2>
+
+        @if (offer.isLoading()) {
+          <p>Loading the offer...</p>
+        } @else if (offer.error()) {
+          <p class="error">Could not load the offer of this region.</p>
+        } @else if (offer.value(); as regionOffer) {
+          <app-region-offer [offer]="regionOffer" />
+        }
+      </section>
+
+      @if (!isRegionEmpty()) {
+        <section class="stack">
+          <h2>Tours in {{ region.name }}</h2>
+
+          @if (tours.isLoading()) {
+            <p>Loading tours...</p>
+          } @else if (tours.error()) {
+            <p class="error">Could not load the tours in this region.</p>
+          } @else if ((tours.value()?.items ?? []).length === 0) {
+            @if (!offer.isLoading()) {
+              <p>There are no published tours in this region.</p>
+            }
+          } @else {
+            <div class="grid">
+              @for (tour of tours.value()?.items ?? []; track tour.id) {
+                <article class="card stack">
+                  <h3>{{ tour.name }}</h3>
+                  @if (
+                    tour.firstKeyPointLatitude === null || tour.firstKeyPointLongitude === null
+                  ) {
+                    <p class="meta">The start location is hidden.</p>
+                  }
+                  <p><a [routerLink]="['/exploration/tours', tour.id]">Details</a></p>
+                </article>
+              }
+            </div>
+
+            <div class="paging">
+              <button
+                class="button"
+                type="button"
+                [disabled]="isFirstPage()"
+                (click)="previousPage()"
+              >
+                Previous
+              </button>
+              <span>Page {{ page() }}</span>
+              <button class="button" type="button" [disabled]="isLastPage()" (click)="nextPage()">
+                Next
+              </button>
+            </div>
+          }
+        </section>
+      }
+    }
+  } @else {
+    <app-login-required />
+  }
+</div>

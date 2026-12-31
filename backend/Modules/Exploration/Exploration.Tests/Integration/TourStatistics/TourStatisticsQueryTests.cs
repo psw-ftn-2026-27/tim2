@@ -12,7 +12,7 @@ namespace Exploration.Tests.Integration.TourStatistics;
 
 public class TourStatisticsQueryTests : BaseIntegrationTest
 {
-    // Expected durations are computed from seeded times cut to the microsecond, as the database stores them,
+    // Expected durations are computed from seeded durations cut to the microsecond, as the database stores them,
     // so only floating point noise is tolerated and a formula that is off by a microsecond fails.
     private const double SecondsTolerance = 0.000000001;
 
@@ -185,19 +185,16 @@ public class TourStatisticsQueryTests : BaseIntegrationTest
     }
 
     // Tourists reach key points in the author's order, so the completion before this one belongs to the previous key point.
+    // The time between them is the difference of the durations they kept; the first one is measured from the start,
+    // where the duration is zero.
     private static double SecondsFromPreviousCompletion(TourSession session, KeyPoint keyPoint)
     {
         var index = session.CompletedKeyPoints.ToList().FindIndex(completion => completion.KeyPointId == keyPoint.Id);
-        var previousTime = index == 0 ? session.StartedAt : session.CompletedKeyPoints[index - 1].CompletedAt;
-        return (Stored(session.CompletedKeyPoints[index].CompletedAt) - Stored(previousTime)).TotalSeconds;
+        var previousDuration = index == 0 ? TimeSpan.Zero : session.CompletedKeyPoints[index - 1].ActiveDurationAtCompletion!.Value;
+        return (session.CompletedKeyPoints[index].ActiveDurationAtCompletion!.Value - previousDuration).TotalSeconds;
     }
 
-    // The database keeps a time to the microsecond and drops the rest, so a seeded time is compared as stored.
-    private static DateTime Stored(DateTime time)
-    {
-        return new DateTime(time.Ticks - time.Ticks % TimeSpan.TicksPerMicrosecond, time.Kind);
-    }
-
+    // The database keeps a duration to the microsecond and drops the rest, so a seeded duration is compared as stored.
     private static TimeSpan Stored(TimeSpan duration)
     {
         return TimeSpan.FromTicks(duration.Ticks - duration.Ticks % TimeSpan.TicksPerMicrosecond);

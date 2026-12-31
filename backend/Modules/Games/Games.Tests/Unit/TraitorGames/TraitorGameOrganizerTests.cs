@@ -132,6 +132,23 @@ public class TraitorGameOrganizerTests
     }
 
     [Fact]
+    public void Only_published_quizzes_within_the_neighborhood_radius_are_nearby()
+    {
+        var nearby = CreatePublishedQuiz(ChallengeLatitude + NearbyLatitudeStep);
+        var far = CreatePublishedQuiz(FarLatitude);
+        var draft = new Quiz(
+            "Kviz u nacrtu",
+            "Odgovorite na pitanje.",
+            20,
+            [new Question("Koje godine?", [new AnswerOption("1909", true), new AnswerOption("1850", false)])],
+            new QuizLocation(new Location(ChallengeLatitude + NearbyLatitudeStep, ChallengeLongitude), 30));
+
+        var quizzes = _organizer.NearbyQuizzes(ChallengePosition, [nearby, far, draft], TraitorGameSettings.Default);
+
+        quizzes.Should().BeEquivalentTo([nearby]);
+    }
+
+    [Fact]
     public void Accepting_from_outside_the_challenge_range_is_rejected()
     {
         var challenge = CreateChallenge(true);

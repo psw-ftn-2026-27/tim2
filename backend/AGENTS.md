@@ -106,7 +106,7 @@ that students use but never modify or reference. It holds ASP.NET Core Identity 
 
 `Identity.Contracts` is its only surface toward other modules: `IIdentityApi`, read-only
 and minimal, with a page of explorers, one explorer by ID or by email (`null` when there
-is none), every explorer whose email contains a text, and the explorers found
+is none), every explorer whose email contains a text before the `@`, and the explorers found
 among a list of IDs (at most 100 distinct, more throws `ArgumentException`), each carrying
 only the user ID and email. A module that shows several users asks for them by their IDs
 in one call, not one by one. It references nothing, like every `Contracts` project, and is
@@ -405,6 +405,7 @@ is added.
   (which registers the module's `DbContext` on its own schema via `AddModuleDbContext`)
   and `Add<Name>Controllers(IMvcBuilder)` in `Api`. Notifications' `Api` extension also
   registers its live delivery (SignalR), and `Host.Api` maps its hub at `/hubs/notifications`.
+  Chat does the same with its hub at `/hubs/chat`.
 - EF mapping configuration is one static class per aggregate, `<Aggregate>Configuration`,
   exposing a `Configure<Aggregates>(this ModelBuilder)` extension and holding one private
   method per mapped type. `OnModelCreating` calls one extension per aggregate; inner

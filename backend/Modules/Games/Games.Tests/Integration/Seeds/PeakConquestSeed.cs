@@ -8,6 +8,11 @@ internal static class PeakConquestSeed
 {
     private static readonly DateTime CreatedAt = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
 
+    // A window start is local time in Belgrade, so the windows that are open while the tests run start an hour before
+    // the current local time (to the minute).
+    private static readonly DateTime BelgradeNow = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Europe/Belgrade");
+    private static readonly TimeOnly OpenNowStart = new TimeOnly(BelgradeNow.Hour, BelgradeNow.Minute).AddHours(-1);
+
     public static readonly PeakConquest DraftWithoutChallenges = new("Zimski vrhovi", "Tek započeto osvajanje, još bez izazova.", PeakConquestDifficulty.Hard, CreatedAt);
     public static readonly PeakConquest DraftReorderedWithOneMissingLocation;
     public static readonly PeakConquest CompleteDraft;
@@ -20,6 +25,13 @@ internal static class PeakConquestSeed
     public static readonly PeakConquest RetiredWithRegisteredPhotographers;
     public static readonly PeakConquest ArchivedWithRegisteredPhotographers;
     public static readonly PeakConquest PublishedWithWithdrawnPhotographers;
+    public static readonly PeakConquest PublishedOpenNow;
+    public static readonly PeakConquest PublishedOpenNowForTwoClubs;
+    public static readonly PeakConquest RetiredWithChallengeSolvedInNovember;
+    public static readonly PeakConquest PublishedCompletedBySailors;
+    public static readonly PeakConquest RetiredCompletedBySailorsAndPhotographers;
+    public static readonly PeakConquest ArchivedCompletedBySailors;
+    public static readonly PeakConquest PublishedMediumForTeamOfTwo;
 
     static PeakConquestSeed()
     {
@@ -92,12 +104,64 @@ internal static class PeakConquestSeed
         PublishedWithWithdrawnPhotographers.AddChallenge(new SocialChallengeContent("Predah kod vidikovca", new TimeOnly(11, 0), TimeSpan.FromHours(1), 3, 100, 20, "Napred zajedno.", new Location(44.1050, 19.9950)), CreatedAt.AddMinutes(2));
         PublishedWithWithdrawnPhotographers.AddChallenge(new SocialChallengeContent("Kraljev sto", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Napred zajedno.", new Location(44.1100, 20.0000)), CreatedAt.AddMinutes(3));
         PublishedWithWithdrawnPhotographers.Publish(PublishedWithWithdrawnPhotographers.LastChangedAt);
+
+        // The challenges of the next two stand where the seeded position of ThirdExplorer is (the Synagogue).
+        PublishedOpenNow = new("Vrhovi Avale", "Osvajanje čiji su izazovi sada otvoreni.", PeakConquestDifficulty.Easy, CreatedAt);
+        PublishedOpenNow.AddChallenge(new SocialChallengeContent("Okupljanje ispod Avale", OpenNowStart, TimeSpan.FromHours(3), 2, 50, 20, "Prva etapa je iza vas.", new Location(45.2559, 19.8413)), CreatedAt.AddMinutes(1));
+        PublishedOpenNow.AddChallenge(new SocialChallengeContent("Predah pod Avalom", OpenNowStart, TimeSpan.FromHours(3), 3, 50, 25, "Druga etapa je iza vas.", new Location(45.2559, 19.8413)), CreatedAt.AddMinutes(2));
+        PublishedOpenNow.AddChallenge(new SocialChallengeContent("Vrh Avale", OpenNowStart, TimeSpan.FromHours(3), 2, 50, 30, "Osvojili ste Avalu.", new Location(45.2559, 19.8413)), CreatedAt.AddMinutes(3));
+        PublishedOpenNow.Publish(PublishedOpenNow.LastChangedAt);
+
+        PublishedOpenNowForTwoClubs = new("Vrhovi Kosmaja", "Osvajanje na kom su dve ekipe istovremeno.", PeakConquestDifficulty.Easy, CreatedAt);
+        PublishedOpenNowForTwoClubs.AddChallenge(new SocialChallengeContent("Okupljanje ispod Kosmaja", OpenNowStart, TimeSpan.FromHours(3), 2, 50, 35, "Krenuli ste zajedno.", new Location(45.2559, 19.8413)), CreatedAt.AddMinutes(1));
+        PublishedOpenNowForTwoClubs.AddChallenge(new SocialChallengeContent("Predah pod Kosmajem", OpenNowStart, TimeSpan.FromHours(3), 2, 50, 20, "Predahnuli ste.", new Location(45.2559, 19.8413)), CreatedAt.AddMinutes(2));
+        PublishedOpenNowForTwoClubs.AddChallenge(new SocialChallengeContent("Vrh Kosmaja", OpenNowStart, TimeSpan.FromHours(3), 2, 50, 20, "Osvojili ste vrh.", new Location(45.2559, 19.8413)), CreatedAt.AddMinutes(3));
+        PublishedOpenNowForTwoClubs.Publish(PublishedOpenNowForTwoClubs.LastChangedAt);
+
+        var createdInNovember = new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc);
+        RetiredWithChallengeSolvedInNovember = new("Vrhovi Vršca", "Povučeno osvajanje čiji je prvi izazov rešen u novembru.", PeakConquestDifficulty.Easy, createdInNovember);
+        RetiredWithChallengeSolvedInNovember.AddChallenge(new SocialChallengeContent("Polazak iz Vršca", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 55, "Krenuli ste zajedno.", new Location(45.1200, 21.3000)), createdInNovember.AddMinutes(1));
+        RetiredWithChallengeSolvedInNovember.AddChallenge(new SocialChallengeContent("Predah kod kule", new TimeOnly(11, 0), TimeSpan.FromHours(1), 2, 100, 20, "Predahnuli ste.", new Location(45.1250, 21.3200)), createdInNovember.AddMinutes(2));
+        RetiredWithChallengeSolvedInNovember.AddChallenge(new SocialChallengeContent("Gudurički vrh", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(45.1300, 21.3900)), createdInNovember.AddMinutes(3));
+        RetiredWithChallengeSolvedInNovember.Publish(RetiredWithChallengeSolvedInNovember.LastChangedAt);
+        RetiredWithChallengeSolvedInNovember.Retire();
+
+        // The four below need two participants, as many as the sailors' club of module Social has. PeakConquestRegistrationSeed
+        // completes the three easy ones for the sailors.
+        PublishedCompletedBySailors = new("Vrhovi Vlasine", "Objavljeno osvajanje koje je klub završio.", PeakConquestDifficulty.Easy, CreatedAt);
+        PublishedCompletedBySailors.AddChallenge(new SocialChallengeContent("Polazak sa brane", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(42.7400, 22.3300)), CreatedAt.AddMinutes(1));
+        PublishedCompletedBySailors.AddChallenge(new SocialChallengeContent("Predah iznad jezera", new TimeOnly(11, 0), TimeSpan.FromHours(1), 2, 100, 20, "Predahnuli ste.", new Location(42.7300, 22.3500)), CreatedAt.AddMinutes(2));
+        PublishedCompletedBySailors.AddChallenge(new SocialChallengeContent("Veliki Čemernik", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(42.7200, 22.2800)), CreatedAt.AddMinutes(3));
+        PublishedCompletedBySailors.Publish(PublishedCompletedBySailors.LastChangedAt);
+
+        RetiredCompletedBySailorsAndPhotographers = new("Vrhovi Bukulje", "Povučeno osvajanje koje su završila dva kluba.", PeakConquestDifficulty.Easy, CreatedAt);
+        RetiredCompletedBySailorsAndPhotographers.AddChallenge(new SocialChallengeContent("Polazak iz Aranđelovca", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(44.3100, 20.5600)), CreatedAt.AddMinutes(1));
+        RetiredCompletedBySailorsAndPhotographers.AddChallenge(new SocialChallengeContent("Predah kod pećine", new TimeOnly(11, 0), TimeSpan.FromHours(1), 2, 100, 20, "Predahnuli ste.", new Location(44.3000, 20.5400)), CreatedAt.AddMinutes(2));
+        RetiredCompletedBySailorsAndPhotographers.AddChallenge(new SocialChallengeContent("Vrh Bukulje", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(44.2900, 20.5200)), CreatedAt.AddMinutes(3));
+        RetiredCompletedBySailorsAndPhotographers.Publish(RetiredCompletedBySailorsAndPhotographers.LastChangedAt);
+        RetiredCompletedBySailorsAndPhotographers.Retire();
+
+        // Only retired here. An archived conquest cannot be solved any more, so PeakConquestRegistrationSeed archives it after
+        // the sailors have completed it.
+        ArchivedCompletedBySailors = new("Vrhovi Cera", "Arhivirano osvajanje koje je klub ranije završio.", PeakConquestDifficulty.Easy, CreatedAt);
+        ArchivedCompletedBySailors.AddChallenge(new SocialChallengeContent("Polazak iz Tekeriša", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(44.5600, 19.5200)), CreatedAt.AddMinutes(1));
+        ArchivedCompletedBySailors.AddChallenge(new SocialChallengeContent("Predah kod spomenika na Ceru", new TimeOnly(11, 0), TimeSpan.FromHours(1), 2, 100, 20, "Predahnuli ste.", new Location(44.5800, 19.5000)), CreatedAt.AddMinutes(2));
+        ArchivedCompletedBySailors.AddChallenge(new SocialChallengeContent("Vrh Cera", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(44.6000, 19.4800)), CreatedAt.AddMinutes(3));
+        ArchivedCompletedBySailors.Publish(ArchivedCompletedBySailors.LastChangedAt);
+        ArchivedCompletedBySailors.Retire();
+
+        PublishedMediumForTeamOfTwo = new("Vrhovi Besne kobile", "Teže osvajanje za klubove sa bedževima i malom ekipom.", PeakConquestDifficulty.Medium, CreatedAt);
+        PublishedMediumForTeamOfTwo.AddChallenge(new SocialChallengeContent("Polazak iz Vranja", new TimeOnly(9, 0), TimeSpan.FromHours(1), 2, 100, 20, "Krenuli ste zajedno.", new Location(42.5500, 21.9000)), CreatedAt.AddMinutes(1));
+        PublishedMediumForTeamOfTwo.AddChallenge(new SocialChallengeContent("Predah na prevoju", new TimeOnly(11, 0), TimeSpan.FromHours(1), 2, 100, 20, "Predahnuli ste.", new Location(42.5400, 22.1000)), CreatedAt.AddMinutes(2));
+        PublishedMediumForTeamOfTwo.AddChallenge(new SocialChallengeContent("Vrh Besne kobile", new TimeOnly(13, 0), TimeSpan.FromHours(1), 2, 100, 20, "Osvojili ste vrh.", new Location(42.5300, 22.2300)), CreatedAt.AddMinutes(3));
+        PublishedMediumForTeamOfTwo.Publish(PublishedMediumForTeamOfTwo.LastChangedAt);
     }
 
     public static PeakConquest[] All =>
     [
         DraftWithoutChallenges, DraftReorderedWithOneMissingLocation, CompleteDraft, DraftWithTwoChallengesWithoutLocation, Published, PublishedMedium, Retired,
         PublishedForTeamOfThree, PublishedWithRegisteredPhotographers, RetiredWithRegisteredPhotographers, ArchivedWithRegisteredPhotographers,
-        PublishedWithWithdrawnPhotographers
+        PublishedWithWithdrawnPhotographers, PublishedOpenNow, PublishedOpenNowForTwoClubs, RetiredWithChallengeSolvedInNovember,
+        PublishedCompletedBySailors, RetiredCompletedBySailorsAndPhotographers, ArchivedCompletedBySailors, PublishedMediumForTeamOfTwo
     ];
 }

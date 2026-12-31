@@ -5,5 +5,6 @@ namespace Games.Domain.PeakConquestRegistrations;
 public enum PeakConquestRegistrationStatus
 {
     Active,
-    Withdrawn
+    Withdrawn,
+    Completed
 }

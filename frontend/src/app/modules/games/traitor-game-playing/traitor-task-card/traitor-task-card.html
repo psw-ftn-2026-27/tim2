@@ -21,6 +21,9 @@
     } @else {
       <p>You are within range.</p>
     }
+    @if (lockedUntil(); as until) {
+      <p><span class="badge">Locked until {{ formatTime(until) }}</span></p>
+    }
 
     @if (question(); as current) {
       <p>{{ current.text }}</p>
@@ -35,7 +38,7 @@
         <button
           class="button button--primary"
           type="button"
-          [disabled]="busy() || task().metersToRange !== 0"
+          [disabled]="busy() || task().metersToRange !== 0 || lockedUntil() !== null"
           (click)="open.emit()"
         >
           Open task
