@@ -57,6 +57,18 @@ public class BudgetRecommendationTests
         result.Tours.Should().Equal(preferred, mostBought);
     }
 
+    [Fact]
+    public void Tours_matching_the_preferences_are_ordered_by_purchases_and_among_equally_bought_by_price()
+    {
+        var onceBoughtExpensive = Candidate(300, 1, matchesPreferences: true);
+        var onceBoughtCheap = Candidate(100, 1, matchesPreferences: true);
+        var mostBought = Candidate(500, 3, matchesPreferences: true);
+
+        var result = _recommendation.Recommend(CreatePlan(), 0, [onceBoughtExpensive, onceBoughtCheap, mostBought], StartsOn);
+
+        result.Tours.Should().Equal(mostBought, onceBoughtCheap, onceBoughtExpensive);
+    }
+
     // 900 EC are left: the two cheaper tours fit together, the most bought one only on its own.
     [Fact]
     public void Combination_holds_as_many_tours_as_fit_together_cheapest_first()

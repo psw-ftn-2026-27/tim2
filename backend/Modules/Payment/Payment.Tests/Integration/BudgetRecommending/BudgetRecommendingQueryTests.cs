@@ -48,7 +48,7 @@ public class BudgetRecommendingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Tours_the_tourist_owns_has_in_the_cart_or_made_are_not_recommended()
+    public async Task Tours_the_tourist_owns_or_has_in_the_cart_are_not_recommended()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.ThirdExplorer, "explorer");
 
@@ -107,7 +107,7 @@ public class BudgetRecommendingQueryTests : BaseIntegrationTest
         var recommendations = await client.GetFromJsonAsync<BudgetRecommendationsDto>(RecommendationsUrl(BudgetPlanSeed.ThirdExplorerNearlySpentPlan.Id), JsonOptions);
 
         recommendations!.Tours.Select(tour => tour.TourId).Should().NotContain(TourSeed.PublishedAvalaWithFirstVisibleKeyPointOutsideBelgrade.Id);
-        recommendations.Tours.Should().OnlyContain(tour => tour.Price <= 180);
+        recommendations.Tours.Should().NotBeEmpty().And.OnlyContain(tour => tour.Price <= 180);
     }
 
     [Fact]

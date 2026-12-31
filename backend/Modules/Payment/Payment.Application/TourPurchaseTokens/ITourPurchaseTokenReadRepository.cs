@@ -13,6 +13,6 @@ public interface ITourPurchaseTokenReadRepository
     // Every purchase of the buyer that is not refunded, the latest first; a refund gives the amount back to the budget.
     Task<List<BudgetPurchaseDto>> GetUnrefundedForBudgetAsync(Guid buyerId);
 
-    // The tours with the most purchases that are not refunded, leaving out the given tours.
-    Task<List<PopularTourDto>> GetPurchaseCountsAsync(IReadOnlyList<Guid> tourIds);
+    // How many purchases that are not refunded each of the given tours has. A tour nobody owns is left out.
+    Task<List<TourPurchaseCountDto>> GetPurchaseCountsAsync(IReadOnlyList<Guid> tourIds);
 }
