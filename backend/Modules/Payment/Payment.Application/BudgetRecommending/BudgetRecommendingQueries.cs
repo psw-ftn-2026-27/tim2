@@ -69,8 +69,9 @@ public sealed class BudgetRecommendingQueries
         var tours = published.Where(tour => tour.AuthorId != touristId && !excludedTourIds.Contains(tour.TourId)).ToList();
         var tourIds = tours.Select(tour => tour.TourId).ToList();
 
-        var purchaseCounts = await _tokenReadRepository.GetPurchaseCountsAsync(tourIds);
-        var preferred = await _explorationApi.GetToursMatchingPreferencesAsync(touristId, tourIds);
+        var purchaseCounts = (await _tokenReadRepository.GetPurchaseCountsAsync(tourIds))
+            .ToDictionary(count => count.TourId, count => count.PurchaseCount);
+        var preferred = (await _explorationApi.GetToursMatchingPreferencesAsync(touristId, tourIds)).ToHashSet();
         var discounts = await _discountReadRepository.GetActiveAsync(today);
 
         return tours
@@ -78,7 +79,7 @@ public sealed class BudgetRecommendingQueries
                 tour.TourId,
                 tour.Name,
                 PriceToday(tour, discounts),
-                purchaseCounts.FirstOrDefault(count => count.TourId == tour.TourId)?.PurchaseCount ?? 0,
+                purchaseCounts.GetValueOrDefault(tour.TourId),
                 preferred.Contains(tour.TourId)))
             .ToList();
     }

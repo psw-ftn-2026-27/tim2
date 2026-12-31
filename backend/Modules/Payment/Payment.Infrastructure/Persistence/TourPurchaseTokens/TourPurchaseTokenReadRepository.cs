@@ -75,14 +75,13 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             .ToListAsync();
     }
 
-    // Only the tours someone still owns are listed; a tour missing from the result was never bought.
-    public Task<List<PopularTourDto>> GetPurchaseCountsAsync(IReadOnlyList<Guid> tourIds)
+    public Task<List<TourPurchaseCountDto>> GetPurchaseCountsAsync(IReadOnlyList<Guid> tourIds)
     {
         return _dbContext.TourPurchaseTokens
             .Unrefunded()
             .Where(token => tourIds.Contains(token.TourId))
             .GroupBy(token => token.TourId)
-            .Select(group => new PopularTourDto(group.Key, group.Count()))
+            .Select(group => new TourPurchaseCountDto(group.Key, group.Count()))
             .ToListAsync();
     }
 }

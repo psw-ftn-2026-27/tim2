@@ -6,7 +6,11 @@
         <p><span class="badge">Matches your preferences</span></p>
       }
       <p><span class="amount">{{ tour.price }} EC</span></p>
-      <p class="meta">Bought by {{ tour.purchaseCount }} explorers</p>
+      @if (tour.purchaseCount > 0) {
+        <p class="meta">Bought by {{ tour.purchaseCount }} explorers</p>
+      } @else {
+        <p class="meta">New, not bought yet</p>
+      }
       <p class="meta">
         Left after buying: <span class="amount">{{ remaining() - tour.price }} EC</span>
       </p>
