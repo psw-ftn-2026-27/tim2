@@ -75,17 +75,13 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             .ToListAsync();
     }
 
-    // Every bought tour, not only the most bought: whether one fits in a budget is decided after its
-    // price is known, so a limit here could leave out the cheaper tours that do.
-    public Task<List<PopularTourDto>> GetMostPurchasedAsync(IReadOnlyList<Guid> excludedTourIds)
+    // Only the tours someone still owns are listed; a tour missing from the result was never bought.
+    public Task<List<PopularTourDto>> GetPurchaseCountsAsync(IReadOnlyList<Guid> tourIds)
     {
         return _dbContext.TourPurchaseTokens
             .Unrefunded()
-            .Where(token => !excludedTourIds.Contains(token.TourId))
+            .Where(token => tourIds.Contains(token.TourId))
             .GroupBy(token => token.TourId)
-            // Ordered before the projection: EF cannot order by a property of a DTO built in a constructor.
-            .OrderByDescending(group => group.Count())
-            .ThenBy(group => group.Key)
             .Select(group => new PopularTourDto(group.Key, group.Count()))
             .ToListAsync();
     }

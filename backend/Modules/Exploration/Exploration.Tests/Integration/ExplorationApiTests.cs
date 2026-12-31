@@ -129,4 +129,41 @@ public sealed class ExplorationApiTests : BaseIntegrationTest
 
         durations.Single(duration => duration.TourId == tour.Id).Minutes.Should().Be(tour.TransportTimes.Min(time => time.Minutes));
     }
+
+    [Fact]
+    public async Task Published_tours_of_every_author_are_offered()
+    {
+        var published = TourSeed.All.Where(tour => tour.Status == TourStatus.Published).Select(tour => tour.Id);
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var tours = await explorationApi.GetPublishedToursAsync();
+
+        tours.Select(tour => tour.TourId).Should().BeEquivalentTo(published);
+    }
+
+    [Fact]
+    public async Task Of_the_given_tours_those_matching_the_tourists_preferences_are_named()
+    {
+        var preference = TourPreferenceSeed.SecondExplorersHardCarMountains;
+        List<Guid> tourIds = [TourSeed.PublishedExpensiveMountain.Id, TourSeed.PublishedMonasteries.Id, TourSeed.PublishedLakeside.Id];
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var matching = await explorationApi.GetToursMatchingPreferencesAsync(preference.TouristId, tourIds);
+
+        matching.Should().Equal(TourSeed.PublishedExpensiveMountain.Id);
+    }
+
+    [Fact]
+    public async Task Tourist_without_preferences_has_no_matching_tours()
+    {
+        var tourIds = TourSeed.All.Select(tour => tour.Id).ToList();
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var matching = await explorationApi.GetToursMatchingPreferencesAsync(WellKnownUsers.FourthExplorer, tourIds);
+
+        matching.Should().BeEmpty();
+    }
 }

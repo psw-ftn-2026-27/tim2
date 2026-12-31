@@ -9,10 +9,9 @@ using Shared.Domain.Exceptions;
 
 namespace Payment.Application.BudgetRecommending;
 
-// Gathers the tours the tourist could buy: those other explorers bought, still published, which the
-// tourist does not own, has not put in the cart and did not make, priced as of today. Which of them are
-// recommended, and the combination, BudgetRecommendation decides. A discount does not make a tour
-// recommended; it only lowers the price that has to fit in the budget.
+// Gathers the tours the tourist could buy: published ones the tourist does not own, has not put in the
+// cart and did not make, priced as of today, with how many explorers own them and whether they match the
+// tourist's preferences. Which of them are recommended, and the combination, BudgetRecommendation decides.
 public sealed class BudgetRecommendingQueries
 {
     private readonly IBudgetPlanRepository _planRepository;
@@ -65,21 +64,23 @@ public sealed class BudgetRecommendingQueries
     private async Task<List<RecommendedTourDto>> GetCandidateToursAsync(Guid touristId, IEnumerable<Guid> ownedTourIds, DateOnly today)
     {
         var cart = await _cartReadRepository.GetByBuyerIdAsync(touristId);
-        var excludedTourIds = ownedTourIds.Concat(cart?.Items.Select(item => item.TourId) ?? []).Distinct().ToList();
-        var popularTours = await _tokenReadRepository.GetMostPurchasedAsync(excludedTourIds);
+        var excludedTourIds = ownedTourIds.Concat(cart?.Items.Select(item => item.TourId) ?? []).ToHashSet();
+        var published = await _explorationApi.GetPublishedToursAsync();
+        var tours = published.Where(tour => tour.AuthorId != touristId && !excludedTourIds.Contains(tour.TourId)).ToList();
+        var tourIds = tours.Select(tour => tour.TourId).ToList();
+
+        var purchaseCounts = await _tokenReadRepository.GetPurchaseCountsAsync(tourIds);
+        var preferred = await _explorationApi.GetToursMatchingPreferencesAsync(touristId, tourIds);
         var discounts = await _discountReadRepository.GetActiveAsync(today);
 
-        var tours = new List<RecommendedTourDto>();
-        foreach (var popularTour in popularTours)
-        {
-            var tour = await _explorationApi.GetPublishedTourAsync(popularTour.TourId);
-            if (tour is not null && tour.AuthorId != touristId)
-            {
-                tours.Add(new RecommendedTourDto(tour.TourId, tour.Name, PriceToday(tour, discounts), popularTour.PurchaseCount));
-            }
-        }
-
-        return tours;
+        return tours
+            .Select(tour => new RecommendedTourDto(
+                tour.TourId,
+                tour.Name,
+                PriceToday(tour, discounts),
+                purchaseCounts.FirstOrDefault(count => count.TourId == tour.TourId)?.PurchaseCount ?? 0,
+                preferred.Contains(tour.TourId)))
+            .ToList();
     }
 
     private static int PriceToday(PublishedTourSummary tour, List<ActiveDiscountDto> discounts)
@@ -91,7 +92,7 @@ public sealed class BudgetRecommendingQueries
 
     private static BudgetCandidate ToCandidate(RecommendedTourDto tour)
     {
-        return new BudgetCandidate(tour.TourId, tour.Price, tour.PurchaseCount);
+        return new BudgetCandidate(tour.TourId, tour.Price, tour.PurchaseCount, tour.MatchesPreferences);
     }
 
     private static RecommendedTourDto Find(List<RecommendedTourDto> tours, BudgetCandidate candidate)

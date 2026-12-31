@@ -11,5 +11,8 @@ internal static class TourPreferenceSeed
     public static readonly TourPreference SecondExplorersHardCarMountains = new(WellKnownUsers.SecondExplorer,
         new PreferenceCriteria([TourDifficulty.Hard], [TransportMode.Car], ["planina"]), false);
 
-    public static TourPreference[] All => [ExplorersEasyWalkingHistory, SecondExplorersHardCarMountains];
+    public static readonly TourPreference ThirdExplorersLakes = new(WellKnownUsers.ThirdExplorer,
+        new PreferenceCriteria([], [], ["jezero"]), false);
+
+    public static TourPreference[] All => [ExplorersEasyWalkingHistory, SecondExplorersHardCarMountains, ThirdExplorersLakes];
 }

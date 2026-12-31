@@ -47,15 +47,42 @@ public class BudgetRecommendationTests
     }
 
     [Fact]
-    public void Combination_takes_recommended_tours_in_order_and_skips_one_that_no_longer_fits()
+    public void Tours_matching_the_preferences_come_before_the_more_bought()
     {
-        var first = Candidate(500, 3);
-        var tooExpensiveAfterFirst = Candidate(401, 2);
-        var third = Candidate(300, 1);
+        var mostBought = Candidate(100, 9);
+        var preferred = Candidate(500, 0, matchesPreferences: true);
 
-        var result = _recommendation.Recommend(CreatePlan(), 100, [first, tooExpensiveAfterFirst, third], StartsOn);
+        var result = _recommendation.Recommend(CreatePlan(), 0, [mostBought, preferred], StartsOn);
 
-        result.Combination.Should().Equal(first, third);
+        result.Tours.Should().Equal(preferred, mostBought);
+    }
+
+    // 900 EC are left: the two cheaper tours fit together, the most bought one only on its own.
+    [Fact]
+    public void Combination_holds_as_many_tours_as_fit_together_cheapest_first()
+    {
+        var mostBought = Candidate(800, 5);
+        var cheap = Candidate(300, 1);
+        var cheaper = Candidate(200, 1);
+
+        var result = _recommendation.Recommend(CreatePlan(), 100, [mostBought, cheap, cheaper], StartsOn);
+
+        result.Combination.Should().Equal(cheaper, cheap);
+    }
+
+    // 900 EC are left: the cheap tours would make three, but both preferred ones go in first.
+    [Fact]
+    public void Combination_takes_as_many_tours_matching_the_preferences_as_fit_before_the_others()
+    {
+        var preferred = Candidate(400, 0, matchesPreferences: true);
+        var otherPreferred = Candidate(450, 0, matchesPreferences: true);
+        var cheap = Candidate(100, 1);
+        var cheaper = Candidate(50, 1);
+        var cheapest = Candidate(10, 1);
+
+        var result = _recommendation.Recommend(CreatePlan(), 100, [preferred, otherPreferred, cheap, cheaper, cheapest], StartsOn);
+
+        result.Combination.Should().Equal(preferred, otherPreferred, cheapest);
     }
 
     [Fact]
@@ -92,8 +119,8 @@ public class BudgetRecommendationTests
         return new BudgetPlan(WellKnownUsers.Explorer, "Leto", Amount, new BudgetPeriod(StartsOn, EndsOn));
     }
 
-    private static BudgetCandidate Candidate(int price, int purchaseCount)
+    private static BudgetCandidate Candidate(int price, int purchaseCount, bool matchesPreferences = false)
     {
-        return new BudgetCandidate(Guid.NewGuid(), price, purchaseCount);
+        return new BudgetCandidate(Guid.NewGuid(), price, purchaseCount, matchesPreferences);
     }
 }

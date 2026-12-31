@@ -327,6 +327,7 @@ export interface RecommendedTourDto {
   name: string;
   price: number;
   purchaseCount: number;
+  matchesPreferences: boolean;
 }
 
 export interface BudgetRecommendationsDto {
