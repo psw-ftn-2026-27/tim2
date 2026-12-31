@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Payment.Domain.Coupons;
 using Payment.Domain.TourPurchaseTokens;
 using Shared.Domain.Exceptions;
 using Shared.Tests;
@@ -19,6 +20,18 @@ public class TourPurchaseTokenTests
         token.Refund(false, now);
 
         token.RefundedAt.Should().Be(now);
+    }
+
+    // A 1000 EC tour, 100 EC of it paid with a gift card, with a 200 EC coupon: it cost the buyer 800 EC.
+    [Fact]
+    public void Price_after_the_coupon_keeps_the_part_paid_with_a_gift_card()
+    {
+        var tourId = Guid.NewGuid();
+        var token = TourPurchaseToken.FromCart(WellKnownUsers.Explorer, tourId, "Tura", 1000, 100, true, new CouponDiscount("ZIMA", tourId, "Tura", 200));
+
+        var price = token.PriceAfterCoupon();
+
+        price.Should().Be(800);
     }
 
     [Fact]

@@ -26,6 +26,7 @@ public class BudgetTrackingQueryTests : BaseIntegrationTest
         plans!.Select(plan => plan.Id).Should().Equal(
             BudgetPlanSeed.ThirdExplorerUpcomingPlan.Id,
             BudgetPlanSeed.ThirdExplorerNearlySpentPlan.Id,
+            BudgetPlanSeed.ThirdExplorerHalfSpentPlan.Id,
             BudgetPlanSeed.ThirdExplorerRoomyPlan.Id,
             BudgetPlanSeed.ThirdExplorerPastPlan.Id);
     }

@@ -18,7 +18,8 @@ export interface NotificationDto {
     | 'PriceDrop'
     | 'TourPublished'
     | 'TourReview'
-    | 'SurveyRecommendation';
+    | 'SurveyRecommendation'
+    | 'Budget';
   title: string;
   text: string;
   link: string | null;
@@ -39,7 +40,8 @@ export interface NotificationTypeSettingDto {
     | 'PriceDrop'
     | 'TourPublished'
     | 'TourReview'
-    | 'SurveyRecommendation';
+    | 'SurveyRecommendation'
+    | 'Budget';
   isTurnedOn: boolean;
 }
 
@@ -53,6 +55,7 @@ const typeLabels: Record<NotificationTypeSettingDto['type'], string> = {
   TourPublished: 'Tour published',
   TourReview: 'Tour review',
   SurveyRecommendation: 'Survey recommendation',
+  Budget: 'Budget plan',
 };
 
 const pageSize = 20;
