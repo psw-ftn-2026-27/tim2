@@ -1,3 +1,4 @@
+using Games.Application.PeakConquests;
 using Games.Domain.PeakConquests;
 
 namespace Games.Application.PeakConquestBrowsing;
@@ -8,4 +9,4 @@ public sealed record StoredPublishedPeakConquestDto(
     string Name,
     string Description,
     PeakConquestDifficulty Difficulty,
-    List<PublishedPeakChallengeDto> Challenges);
+    List<PlayerPeakChallengeDto> Challenges);

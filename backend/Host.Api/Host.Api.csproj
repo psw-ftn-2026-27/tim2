@@ -24,6 +24,8 @@
     <ProjectReference Include="..\Modules\Positions\Positions.Infrastructure\Positions.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Notifications\Notifications.Api\Notifications.Api.csproj" />
     <ProjectReference Include="..\Modules\Notifications\Notifications.Infrastructure\Notifications.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Chat\Chat.Api\Chat.Api.csproj" />
+    <ProjectReference Include="..\Modules\Chat\Chat.Infrastructure\Chat.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -2,7 +2,7 @@ import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { UserPositionDto } from '../../../../shared/api/user-position';
-import { MapLocation, MapTone, MapView } from '../../../../shared/map/map';
+import { MapLocation, MapPoint, MapTone, MapView } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import { TourSessionDetailsDto, TourSessionKeyPointState } from '../../api/exploration-api-types';
 import { formatDuration } from '../../tour-statistics/key-point-statistics-details/key-point-statistics-details';
@@ -51,7 +51,6 @@ export class SessionDetails {
 
   // The key points come in the tour's order, so the path through them is the planned path.
   // Each pin carries its order number and is coloured by its state; the mouse over it shows the state.
-  // The recorded positions are not drawn yet: the map can only draw one path, through all its pins.
   protected readonly keyPointLocations = computed<MapLocation[]>(() => {
     const keyPoints = this.session.hasValue() ? this.session.value().keyPoints : [];
     return keyPoints.map((keyPoint, index) => ({
@@ -61,6 +60,15 @@ export class SessionDetails {
       label: `${index + 1}`,
       tone: stateTones[keyPoint.state],
       name: `${keyPoint.name}: ${stateNames[keyPoint.state]}`,
+    }));
+  });
+
+  // The positions come in the order they were recorded, so the line through them is the walked track.
+  protected readonly track = computed<MapPoint[]>(() => {
+    const positions = this.session.hasValue() ? this.session.value().recordedPositions : [];
+    return positions.map((position) => ({
+      latitude: position.latitude,
+      longitude: position.longitude,
     }));
   });
 

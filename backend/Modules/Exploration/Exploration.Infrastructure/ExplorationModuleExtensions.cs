@@ -1,5 +1,8 @@
 using Exploration.Application;
 using Exploration.Application.KeyPointAuthoring;
+using Exploration.Application.PreferredRegionManagement;
+using Exploration.Application.RegionOfferOverview;
+using Exploration.Application.Regions;
 using Exploration.Application.SurveyAnswering;
 using Exploration.Application.SurveyAnswers;
 using Exploration.Application.SurveyManagement;
@@ -21,11 +24,14 @@ using Exploration.Application.TourSessions;
 using Exploration.Application.TourStatistics;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
+using Exploration.Domain.Regions;
 using Exploration.Domain.SurveyAnswers;
 using Exploration.Domain.Surveys;
+using Exploration.Domain.TourPreferences;
 using Exploration.Domain.TourReviews;
 using Exploration.Domain.TourSessions;
 using Exploration.Infrastructure.Persistence;
+using Exploration.Infrastructure.Persistence.Regions;
 using Exploration.Infrastructure.Persistence.SurveyAnswers;
 using Exploration.Infrastructure.Persistence.Surveys;
 using Exploration.Infrastructure.Persistence.TourLocationSearchRecords;
@@ -73,6 +79,8 @@ public static class ExplorationModuleExtensions
         services.AddScoped<ISurveyAnswerReadRepository, SurveyAnswerReadRepository>();
         services.AddScoped<ITourReviewRepository, TourReviewRepository>();
         services.AddScoped<ITourReviewReadRepository, TourReviewReadRepository>();
+        services.AddScoped<IPreferredRegionsRepository, PreferredRegionsRepository>();
+        services.AddScoped<IPreferredRegionsReadRepository, PreferredRegionsReadRepository>();
     }
 
     private static void AddServices(IServiceCollection services)
@@ -82,6 +90,8 @@ public static class ExplorationModuleExtensions
         services.AddScoped<SurveyResultsCalculator>();
         services.AddScoped<SurveyRemover>();
         services.AddScoped<TourReviewWriting>();
+        services.AddScoped<TourPreferenceMatcher>();
+        services.AddScoped<RegionOfferCalculator>();
         services.AddScoped<TourAuthoringService>();
         services.AddScoped<TourPublishingService>();
         services.AddScoped<KeyPointAuthoringService>();
@@ -91,6 +101,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<SurveyManagementService>();
         services.AddScoped<SurveyAnsweringService>();
         services.AddScoped<TourReviewingService>();
+        services.AddScoped<PreferredRegionManagementService>();
     }
 
     private static void AddQueries(IServiceCollection services)
@@ -107,5 +118,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<SurveyResultsQueries>();
         services.AddScoped<TourReviewingQueries>();
         services.AddScoped<TourSessionHistoryQueries>();
+        services.AddScoped<PreferredRegionManagementQueries>();
+        services.AddScoped<RegionOfferOverviewQueries>();
     }
 }

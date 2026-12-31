@@ -28,6 +28,16 @@ internal static class SurveyAnswerSeed
     public static readonly SurveyAnswer SixthExplorersModerateFortressWishAnswer = new(SurveySeed.ClosedFortressWishesWithFiveAnswersAndATour.Id, WellKnownUsers.SixthExplorer,
         new AnswerChoices([TourDifficulty.Moderate, TourDifficulty.Easy], ["muzej", "istorija"], new Location(45.2510, 19.8670), TransportMode.Walking));
 
+    public static readonly SurveyAnswer SecondExplorersEasyMountainWishAnswer = new(SurveySeed.PublishedMountainWishesWithFourAnswers.Id, WellKnownUsers.SecondExplorer,
+        new AnswerChoices([TourDifficulty.Easy], ["šuma"], new Location(45.1500, 19.7100), TransportMode.Walking));
+    public static readonly SurveyAnswer ThirdExplorersModerateMountainWishAnswer = new(SurveySeed.PublishedMountainWishesWithFourAnswers.Id, WellKnownUsers.ThirdExplorer,
+        new AnswerChoices([TourDifficulty.Moderate], ["manastir"], new Location(45.1478, 19.8017), null));
+    public static readonly SurveyAnswer FourthExplorersHardMountainWishAnswer = new(SurveySeed.PublishedMountainWishesWithFourAnswers.Id, WellKnownUsers.FourthExplorer,
+        new AnswerChoices([TourDifficulty.Hard], ["šuma", "vidikovac"], new Location(45.1520, 19.7150), TransportMode.Bicycle));
+    public static readonly SurveyAnswer FifthExplorersModerateMountainWishAnswer = new(SurveySeed.PublishedMountainWishesWithFourAnswers.Id, WellKnownUsers.FifthExplorer,
+        new AnswerChoices([TourDifficulty.Moderate], ["jezero"], new Location(45.1394, 19.8935), null));
+
     public static SurveyAnswer[] All => [ExplorersEasyWalkingFortressAnswer, SecondExplorersHardRiverAnswer, FourthExplorersModerateWalkingNearFortressAnswer, SecondExplorersModerateTourLengthAnswer,
-        SecondExplorersEasyFortressWishAnswer, ThirdExplorersModerateFortressWishAnswer, FourthExplorersEasyFortressWishAnswer, FifthExplorersHardFortressWishAnswer, SixthExplorersModerateFortressWishAnswer];
+        SecondExplorersEasyFortressWishAnswer, ThirdExplorersModerateFortressWishAnswer, FourthExplorersEasyFortressWishAnswer, FifthExplorersHardFortressWishAnswer, SixthExplorersModerateFortressWishAnswer,
+        SecondExplorersEasyMountainWishAnswer, ThirdExplorersModerateMountainWishAnswer, FourthExplorersHardMountainWishAnswer, FifthExplorersModerateMountainWishAnswer];
 }

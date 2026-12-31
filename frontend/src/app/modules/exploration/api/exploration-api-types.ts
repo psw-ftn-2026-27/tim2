@@ -117,6 +117,12 @@ export interface CreateTourDto {
   recommendedGroupSize: RecommendedGroupSizeDto | null;
   price: number;
   sourceSurveyId: string | null;
+  sourceZone: SourceZoneDto | null;
+}
+
+export interface SourceZoneDto {
+  row: number;
+  column: number;
 }
 
 export interface TourPriceDto {
@@ -147,6 +153,16 @@ export interface TourKeyPointsDto {
   status: TourStatus;
   keyPoints: KeyPointDto[];
   lengthKm: number | null;
+  sourceZone: TourSourceZoneDto | null;
+}
+
+export interface TourSourceZoneDto {
+  row: number;
+  column: number;
+  southLatitude: number;
+  northLatitude: number;
+  westLongitude: number;
+  eastLongitude: number;
 }
 
 export interface KeyPointDataDto {
@@ -254,6 +270,15 @@ export interface TourSessionSummaryDto {
   startedAt: string;
   durationSeconds: number;
   completedPercentage: number;
+}
+
+export interface TourSessionStatisticsDto {
+  completedCount: number;
+  abandonedCount: number;
+  completionPercentage: number;
+  traveledKilometers: number;
+  averageCompletionSeconds: number | null;
+  favoriteTags: string[];
 }
 
 export type TourSessionKeyPointState = 'Reached' | 'Missed' | 'NotReached';
@@ -417,6 +442,8 @@ export interface SearchZoneDto {
   eastLongitude: number;
   searchCount: number;
   averageResultCount: number;
+  isHighlighted: boolean;
+  isCovered: boolean;
 }
 
 export interface LocationSearchAnalyticsDto {
@@ -425,7 +452,7 @@ export interface LocationSearchAnalyticsDto {
   mostCommonDifficulties: DifficultyCountDto[];
   mostCommonTags: TagCountDto[];
   mostCommonPriceRanges: PriceRangeCountDto[];
-  highlightedZones: SearchZoneDto[];
+  zones: SearchZoneDto[];
 }
 
 export interface WeeklySearchCountDto {
@@ -438,4 +465,58 @@ export interface ZoneDetailsDto {
   mostCommonDifficulties: DifficultyCountDto[];
   mostCommonTags: TagCountDto[];
   weeks: WeeklySearchCountDto[];
+  coverage: ZoneCoverageDto | null;
+}
+
+export interface ZoneCoverageDto {
+  firstPublishedAt: string;
+  searchCountBeforePublication: number;
+  searchCountAfterPublication: number;
+}
+
+export interface PreferredRegionDto {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+}
+
+export interface PreferredRegionDataDto {
+  name: string;
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+}
+
+export interface TourInRegionDto {
+  id: string;
+  name: string;
+  firstKeyPointLatitude: number | null;
+  firstKeyPointLongitude: number | null;
+}
+
+export type PreferenceCriterion = 'Difficulty' | 'Transport' | 'Tag';
+
+export interface AverageTransportTimeDto {
+  transport: TransportMode;
+  minutes: number | null;
+}
+
+export interface NearestTourDto {
+  id: string;
+  name: string;
+  distanceKm: number;
+}
+
+export interface RegionOfferDto {
+  tourCount: number;
+  lowestPrice: number | null;
+  highestPrice: number | null;
+  averageLengthKm: number | null;
+  recentTourCount: number;
+  matchingTourCount: number | null;
+  missingCriteria: PreferenceCriterion[];
+  averageTimes: AverageTransportTimeDto[];
+  nearestTour: NearestTourDto | null;
 }

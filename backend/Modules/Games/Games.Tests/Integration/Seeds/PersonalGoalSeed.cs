@@ -46,7 +46,7 @@ internal static class PersonalGoalSeed
             DateTime.UtcNow.Date.AddDays(30),
             new DateTime(2026, 11, 15, 8, 0, 0, DateTimeKind.Utc));
 
-        // Only the market visit run counts towards it, so it was not completed before its deadline passed.
+        // Only the market visit run and the challenge solved in a peak conquest count towards it, so it was not completed before its deadline passed.
         XpHistoryPlayersSocialChallengesExpiredAtTheEndOfNovember = new(
             WellKnownUsers.FourthExplorer,
             GoalType.SolveSocialChallenges,

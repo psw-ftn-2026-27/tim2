@@ -44,7 +44,7 @@ public sealed class TraitorGameOrganizer
         {
             throw new DomainException("You are outside the social challenge range. Come closer to accept the offer.");
         }
-        if (otherGames.Any(otherGame => otherGame.IsActiveAt(now)))
+        if (otherGames.Any(otherGame => otherGame.IsActiveFor(playerId, now)))
         {
             throw new DomainException("You are already in another Traitor game.");
         }
@@ -70,19 +70,24 @@ public sealed class TraitorGameOrganizer
         game.Start(order, traitorId, nearbyPoints, now);
     }
 
-    // Published quizzes with a location within the neighborhood radius of the challenge's location.
-    private static HashSet<Guid> NearbyQuizIds(SocialChallenge challenge, IReadOnlyList<Quiz> quizzes, TraitorGameSettings settings)
+    // Published quizzes with a location within the neighborhood radius of the given center. The offer, the start of a
+    // game and the administrator's preview on the challenge form all count the quizzes through this one method.
+    public IReadOnlyList<Quiz> NearbyQuizzes(Location center, IReadOnlyList<Quiz> quizzes, TraitorGameSettings settings)
+    {
+        return quizzes
+            .Where(quiz => quiz.Status == QuizStatus.Published
+                && quiz.Location is not null
+                && center.DistanceInMetersTo(quiz.Location.Location) <= settings.NeighborhoodRadiusInMeters)
+            .ToList();
+    }
+
+    private HashSet<Guid> NearbyQuizIds(SocialChallenge challenge, IReadOnlyList<Quiz> quizzes, TraitorGameSettings settings)
     {
         if (challenge.Location is null)
         {
             return [];
         }
 
-        return quizzes
-            .Where(quiz => quiz.Status == QuizStatus.Published
-                && quiz.Location is not null
-                && challenge.Location.DistanceInMetersTo(quiz.Location.Location) <= settings.NeighborhoodRadiusInMeters)
-            .Select(quiz => quiz.Id)
-            .ToHashSet();
+        return NearbyQuizzes(challenge.Location, quizzes, settings).Select(quiz => quiz.Id).ToHashSet();
     }
 }

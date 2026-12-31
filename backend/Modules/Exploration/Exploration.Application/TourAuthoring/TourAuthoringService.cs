@@ -1,6 +1,7 @@
 using AutoMapper;
 using Exploration.Application.Surveys;
 using Exploration.Application.Tours;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.Tours;
 using Shared.Domain.Exceptions;
 
@@ -29,7 +30,8 @@ public sealed class TourAuthoringService
             await EnsureOwnedSurveyExistsAsync(dto.SourceSurveyId.Value, authorId);
         }
 
-        var tour = new Tour(authorId, dto.Name, dto.Description, dto.Difficulty, dto.Tags, dto.SourceSurveyId);
+        var sourceZone = dto.SourceZone is null ? null : new SearchZone(dto.SourceZone.Row, dto.SourceZone.Column);
+        var tour = new Tour(authorId, dto.Name, dto.Description, dto.Difficulty, dto.Tags, dto.SourceSurveyId, sourceZone);
         if (dto.RecommendedGroupSize is not null)
         {
             tour.ChangeRecommendedGroupSize(dto.RecommendedGroupSize.Min, dto.RecommendedGroupSize.Max);

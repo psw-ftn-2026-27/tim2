@@ -48,7 +48,9 @@ docs/             knowledge base (course material, in Serbian), see below;
                   gitignored, never committed
 ```
 
-Feature modules are Exploration, Games, Social, and Payment. Module paths are strictly
+Feature modules are Exploration, Games, Social, and Payment. Chat is a platform module with
+the same structure: it serves the chats of the other modules (see `backend/Modules/Chat/README.md`).
+Module paths are strictly
 parallel across the two tiers, so a team's ownership is two globs:
 
 ```

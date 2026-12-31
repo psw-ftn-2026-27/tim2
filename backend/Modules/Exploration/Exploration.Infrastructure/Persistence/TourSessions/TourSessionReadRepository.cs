@@ -54,6 +54,11 @@ internal sealed class TourSessionReadRepository : ITourSessionReadRepository
         return TourSessionHistoryReader.ReadDetailsAsync(_dbContext, touristId, sessionId);
     }
 
+    public Task<TourSessionStatisticsDto> GetStatisticsOfTouristAsync(Guid touristId)
+    {
+        return TourSessionStatisticsReader.ReadAsync(_dbContext, touristId);
+    }
+
     // The tourist's latest session of the tour, when it was abandoned since the given time (P1, P2) and the
     // tourist has no active session (P3). It only hints what to offer; the resume command checks the rules again.
     public Task<Guid?> GetResumableSessionIdAsync(Guid touristId, Guid tourId, DateTime abandonedSince)

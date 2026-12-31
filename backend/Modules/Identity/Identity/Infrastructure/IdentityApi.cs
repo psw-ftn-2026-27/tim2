@@ -77,8 +77,9 @@ internal sealed class IdentityApi : IIdentityApi
     {
         var normalizedPart = emailPart.Trim().ToUpperInvariant();
 
+        // Only the part before the @ is searched, so "gmail" does not load every Gmail user.
         return Explorers()
-            .Where(user => user.NormalizedEmail!.Contains(normalizedPart))
+            .Where(user => user.NormalizedEmail!.Substring(0, user.NormalizedEmail.IndexOf("@")).Contains(normalizedPart))
             .Select(user => new ExplorerSummary(user.Id, user.Email!))
             .ToListAsync();
     }

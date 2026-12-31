@@ -1,0 +1,71 @@
+<section class="card stack">
+  <h2>Current challenge</h2>
+  <h3>{{ challenge().number }}. {{ challenge().name }}</h3>
+  <p><span class="amount">{{ challenge().xp }} XP</span></p>
+  <p>Every day from {{ challenge().start.slice(0, 5) }} to {{ challenge().end.slice(0, 5) }}</p>
+  <p>{{ challenge().requiredParticipants }} people within {{ challenge().rangeInMeters }} m</p>
+  <p>
+    <strong>{{ joinedCount() }} of {{ challenge().requiredParticipants }} joined</strong>
+  </p>
+
+  @if (isParticipant()) {
+    @if (isJoined()) {
+      @if (checkError()) {
+        <p class="error">{{ checkError() }}</p>
+      }
+
+      <h4>Joined</h4>
+      <ul>
+        @for (participant of joined(); track participant.userId) {
+          <li>{{ participant.email }}</li>
+        }
+      </ul>
+
+      <h4>Not joined yet</h4>
+      <ul>
+        @for (participant of notJoined(); track participant.userId) {
+          <li>{{ participant.email }}</li>
+        } @empty {
+          <li class="meta">Everyone has joined.</li>
+        }
+      </ul>
+
+      @if (attempt(); as current) {
+        <p>The time window is open until {{ formatTime(current.endsAt) }}.</p>
+      }
+      <p class="meta">
+        Your position is checked every 10 s. If you go out of range or leave this page, you drop out.
+      </p>
+    } @else {
+      @if (joinError()) {
+        <p class="error">{{ joinError() }}</p>
+      }
+      @if (wouldFillTeam()) {
+        <p>
+          With you there are enough people, so the challenge can be solved right after you join. Wait for
+          the others first if they want to take part.
+        </p>
+      }
+      <div class="row">
+        <button class="button button--primary" type="button" [disabled]="busy()" (click)="join.emit()">
+          Join
+        </button>
+      </div>
+    }
+
+    <p class="meta">Click on the map to set where you are.</p>
+    <app-map
+      [locations]="pins()"
+      [pickLocation]="true"
+      [selectedLocation]="youAreHere()"
+      (locationPicked)="locationPicked.emit($event)"
+    />
+    @if (saving()) {
+      <p class="meta">Saving position...</p>
+    } @else if (saved()) {
+      <p class="meta">Position saved</p>
+    } @else if (failed()) {
+      <p class="error">Position could not be saved</p>
+    }
+  }
+</section>

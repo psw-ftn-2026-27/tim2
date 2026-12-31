@@ -1,6 +1,8 @@
 using Exploration.Application.TourLocationSearchAnalytics;
 using Exploration.Application.TourLocationSearchRecords;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.TourLocationSearchRecords;
+using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
 
 namespace Exploration.Infrastructure.Persistence.TourLocationSearchRecords;
@@ -15,6 +17,9 @@ internal sealed class TourLocationSearchRecordReadRepository : ITourLocationSear
     private const double ZoneMarginInDegrees = 0.0001;
     private const double EarthRadiusKm = 6371;
     private const double RadiansPerDegree = Math.PI / 180;
+    private const double KmPerDegreeOfLatitude = 111;
+    // Near a pole a degree of longitude is almost no distance; this keeps the box from dividing by zero.
+    private const double MinLatitudeCosine = 0.01;
 
     private readonly ExplorationDbContext _dbContext;
 
@@ -26,21 +31,56 @@ internal sealed class TourLocationSearchRecordReadRepository : ITourLocationSear
     public async Task<LocationSearchAnalyticsDto> GetLocationSearchAnalyticsAsync(SearchArea area, SearchPeriod period)
     {
         var nearby = await ProjectToRows(NearArea(InPeriod(period), area)).ToListAsync();
-        return LocationSearchAnalyticsCalculator.CalculateForArea(area, nearby);
+        var zoneTours = await ProjectToZoneTourRows(WithKeyPointNearArea(PublishedFromAZoneInPeriod(period), area))
+            .ToListAsync();
+        return LocationSearchAnalyticsCalculator.CalculateForArea(area, nearby, zoneTours);
     }
 
     public async Task<ZoneDetailsDto> GetZoneDetailsAsync(SearchZone zone, SearchPeriod period)
     {
         var nearby = await ProjectToRows(NearZone(InPeriod(period), zone)).ToListAsync();
-        return LocationSearchAnalyticsCalculator.CalculateForZone(zone, nearby, period);
+        var zoneTours = await ProjectToZoneTourRows(PublishedFromAZoneInPeriod(period)
+                .Where(tour => tour.SourceZone!.Row == zone.Row && tour.SourceZone.Column == zone.Column))
+            .ToListAsync();
+        return LocationSearchAnalyticsCalculator.CalculateForZone(zone, nearby, period, zoneTours);
     }
 
     // Whole UTC days: from midnight of the first day, included, to midnight after the last day, excluded (P3).
     private IQueryable<TourLocationSearchRecord> InPeriod(SearchPeriod period)
     {
-        var start = period.From.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var end = period.To.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var (start, end) = Bounds(period);
         return _dbContext.TourLocationSearchRecords.Where(record => record.SearchedAt >= start && record.SearchedAt < end);
+    }
+
+    // Tours of any author that were created from a zone and published on a day of the period (P1, P2, P6).
+    // A tour archived later still counts, because it was published in the period.
+    private IQueryable<Tour> PublishedFromAZoneInPeriod(SearchPeriod period)
+    {
+        var (start, end) = Bounds(period);
+        return _dbContext.Tours.Where(tour =>
+            tour.SourceZone != null && tour.PublishedAt >= start && tour.PublishedAt < end);
+    }
+
+    // A covering tour has a key point in a zone whose middle is in the area, so its key point lies at most
+    // ZoneReachKm beyond the area. This rough box only keeps far tours out; the calculator decides exactly.
+    private static IQueryable<Tour> WithKeyPointNearArea(IQueryable<Tour> tours, SearchArea area)
+    {
+        var reachInDegrees = (area.RadiusKm + ZoneReachKm) / KmPerDegreeOfLatitude;
+        var south = area.Center.Latitude - reachInDegrees;
+        var north = area.Center.Latitude + reachInDegrees;
+        var longitudeReach = reachInDegrees / Math.Max(Math.Cos(area.Center.Latitude * RadiansPerDegree), MinLatitudeCosine);
+        var west = area.Center.Longitude - longitudeReach;
+        var east = area.Center.Longitude + longitudeReach;
+
+        return tours.Where(tour => tour.KeyPoints.Any(keyPoint =>
+            keyPoint.Location.Latitude >= south && keyPoint.Location.Latitude <= north &&
+            keyPoint.Location.Longitude >= west && keyPoint.Location.Longitude <= east));
+    }
+
+    private static (DateTime Start, DateTime End) Bounds(SearchPeriod period)
+    {
+        return (period.From.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            period.To.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
     }
 
     // Great-circle distance by the haversine formula, written with Math calls so that it runs in the database.
@@ -83,5 +123,17 @@ internal sealed class TourLocationSearchRecordReadRepository : ITourLocationSear
             record.MinPrice,
             record.MaxPrice,
             record.SearchedAt));
+    }
+
+    // Only the current key points are read, so coverage follows the tour as it is now (P3).
+    private static IQueryable<ZoneTourRow> ProjectToZoneTourRows(IQueryable<Tour> tours)
+    {
+        return tours.Select(tour => new ZoneTourRow(
+            tour.SourceZone!.Row,
+            tour.SourceZone.Column,
+            tour.PublishedAt!.Value,
+            tour.KeyPoints
+                .Select(keyPoint => new KeyPointLocationRow(keyPoint.Location.Latitude, keyPoint.Location.Longitude))
+                .ToList()));
     }
 }

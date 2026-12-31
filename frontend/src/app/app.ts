@@ -2,6 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth/auth';
 import { CartItemCount } from './core/cart/cart-item-count';
+import { ChatConnection } from './core/chat/chat-connection';
+import { UnreadMessages } from './core/chat/unread-messages';
 import { NotificationConnection } from './core/notifications/notification-connection';
 import { NotificationInbox } from './core/notifications/notification-inbox';
 import { UnreadNotifications } from './core/notifications/unread-notifications';
@@ -20,9 +22,11 @@ export class App {
   private readonly router = inject(Router);
   private readonly unreadNotifications = inject(UnreadNotifications);
   private readonly cartItems = inject(CartItemCount);
+  private readonly unreadMessages = inject(UnreadMessages);
   private readonly notificationInbox = inject(NotificationInbox);
   // Injecting the connection here is what creates it, so it follows the login on every page.
   protected readonly notificationConnection = inject(NotificationConnection);
+  private readonly chatConnection = inject(ChatConnection);
 
   // The notification that just arrived, shown in the strip under the header.
   protected readonly latest = this.notificationConnection.latest;
@@ -33,6 +37,11 @@ export class App {
 
   protected readonly unreadCount = computed(() => {
     const unread = this.unreadNotifications.count;
+    return unread.hasValue() ? unread.value().count : 0;
+  });
+
+  protected readonly unreadMessageCount = computed(() => {
+    const unread = this.unreadMessages.count;
     return unread.hasValue() ? unread.value().count : 0;
   });
 

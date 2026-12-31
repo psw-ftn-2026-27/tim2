@@ -66,6 +66,46 @@ public class SurveyAnsweringCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Fifth_answer_leaves_the_author_one_notification_with_a_link_to_the_results()
+    {
+        var survey = SurveySeed.PublishedMountainWishesWithFourAnswers;
+        var client = Factory.CreateClientFor(WellKnownUsers.SixthExplorer, "explorer");
+        var request = new SurveyAnswerDto([TourDifficulty.Easy], ["vidikovac"], 45.1510, 19.7120, null);
+        var before = await NotificationsOfAsync(survey.AuthorId);
+
+        var response = await client.PutAsJsonAsync(AnswerUrl(survey.Id), request, JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Surveys.Single(stored => stored.Id == survey.Id).IsSuggestionAnnounced.Should().BeTrue();
+        var received = (await NotificationsOfAsync(survey.AuthorId))
+            .Where(notification => before.All(old => old.Id != notification.Id));
+        received.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Type = "SurveyRecommendation",
+            Title = "Tour suggestion available",
+            Text = $"Your survey {survey.Name} has enough answers for a tour suggestion.",
+            Link = $"/exploration/surveys/{survey.Id}/results"
+        });
+    }
+
+    [Fact]
+    public async Task Changed_answer_does_not_count_as_a_new_one_and_leaves_the_author_no_notification()
+    {
+        var survey = SurveySeed.PublishedMountainWishesWithFourAnswers;
+        var client = Factory.CreateClientFor(SurveyAnswerSeed.FifthExplorersModerateMountainWishAnswer.TouristId, "explorer");
+        var request = new SurveyAnswerDto([TourDifficulty.Hard], ["vidikovac"], 45.1510, 19.7120, null);
+        var before = await NotificationsOfAsync(survey.AuthorId);
+
+        var response = await client.PutAsJsonAsync(AnswerUrl(survey.Id), request, JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Surveys.Single(stored => stored.Id == survey.Id).IsSuggestionAnnounced.Should().BeFalse();
+        (await NotificationsOfAsync(survey.AuthorId)).Should().HaveSameCount(before);
+    }
+
+    [Fact]
     public async Task Answer_to_a_closed_survey_is_rejected_and_nothing_is_stored()
     {
         var touristId = Guid.NewGuid();

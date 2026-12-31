@@ -26,9 +26,14 @@ internal static class TourReviewSeed
         new ReviewContent(4, "Lepa tura, vredi je proći peške.", []), 80,
         TourSeed.PublishedVineyards.PublishedAt!.Value.AddMilliseconds(2));
 
+    public static readonly TourReview EighthExplorersArchivedCastle = new(TourSeed.ArchivedCastle.Id, WellKnownUsers.EighthExplorer,
+        new ReviewContent(4, "Dvorac je lep, ali je kapela bila zaključana.", []), 100,
+        TourSeed.ArchivedCastle.PublishedAt!.Value.AddMilliseconds(1));
+
     public static TourReview[] All =>
     [
         FifthExplorersLakesideWithOneImage, SeventhExplorersLakesideWithoutImages,
-        EighthExplorersVineyardsRatedTwoWrittenThird, SecondExplorersVineyardsRatedFiveWrittenFirst, ThirdExplorersVineyardsRatedFourWrittenSecond
+        EighthExplorersVineyardsRatedTwoWrittenThird, SecondExplorersVineyardsRatedFiveWrittenFirst, ThirdExplorersVineyardsRatedFourWrittenSecond,
+        EighthExplorersArchivedCastle
     ];
 }

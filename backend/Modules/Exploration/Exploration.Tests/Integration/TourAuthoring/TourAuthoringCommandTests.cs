@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.Tours;
+using Exploration.Domain.Locations;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.Tours;
 using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
@@ -82,6 +84,27 @@ public class TourAuthoringCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
         var stored = assertContext.Tours.Single(tour => tour.Id == created!.Id);
         stored.SourceSurveyId.Should().Be(survey.Id);
+    }
+
+    [Fact]
+    public async Task Author_creates_a_draft_tour_from_a_zone_and_the_tour_remembers_the_zone()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var zone = new SearchZone(new Location(45.2551, 19.8452));
+        var request = new CreateTourDto("Nova tura", "Opis nove ture.", TourDifficulty.Moderate, ["grad", "istorija"],
+            SourceZone: new SourceZoneDto(zone.Row, zone.Column));
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tours", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var created = await response.Content.ReadFromJsonAsync<TourDto>(JsonOptions);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        var stored = assertContext.Tours.Single(tour => tour.Id == created!.Id);
+        stored.Status.Should().Be(TourStatus.Draft);
+        stored.Name.Should().Be("Nova tura");
+        stored.Difficulty.Should().Be(TourDifficulty.Moderate);
+        stored.Tags.Should().Equal("grad", "istorija");
+        stored.SourceZone.Should().Be(zone);
     }
 
     [Fact]

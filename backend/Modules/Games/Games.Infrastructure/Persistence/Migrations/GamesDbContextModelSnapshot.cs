@@ -92,6 +92,57 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("LocationChallenges", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.PeakConquestRegistrations.PeakChallengeAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ChallengeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PeakConquestRegistrationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("SolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PeakConquestRegistrationId");
+
+                    b.ToTable("PeakChallengeAttempts", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.PeakConquestRegistrations.PeakChallengeParticipant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("EarnedXp")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("LastCheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PeakChallengeAttemptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PeakChallengeAttemptId");
+
+                    b.ToTable("PeakChallengeParticipants", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.PeakConquestRegistrations.PeakConquestRegistration", b =>
                 {
                     b.Property<Guid>("Id")
@@ -101,8 +152,14 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("ConquestId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("LastChangedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.PrimitiveCollection<List<Guid>>("ParticipantIds")
                         .IsRequired()
@@ -116,11 +173,17 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ConquestId", "ClubId")
                         .IsUnique()
-                        .HasFilter("\"Status\" = 'Active'");
+                        .HasFilter("\"Status\" IN ('Active', 'Completed')");
 
                     b.ToTable("PeakConquestRegistrations", "games");
                 });
@@ -160,6 +223,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<DateTime>("LastChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastSolvedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Name")
@@ -382,6 +448,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("ChallengeId")
                         .HasColumnType("uuid");
 
@@ -392,7 +461,19 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("LastAnsweredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("LastLeftAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastLockStartRecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastPointLockedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("LastTaskAnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastVotedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("OfferEndsAt")
@@ -415,6 +496,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("TraitorId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("VotingStartedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<uint>("xmin")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -430,6 +514,12 @@ namespace Games.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LeftAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("PlayerId")
                         .HasColumnType("uuid");
@@ -652,6 +742,24 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Navigation("HiddenPoints");
 
                     b.Navigation("StartLocation")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.PeakConquestRegistrations.PeakChallengeAttempt", b =>
+                {
+                    b.HasOne("Games.Domain.PeakConquestRegistrations.PeakConquestRegistration", null)
+                        .WithMany("Attempts")
+                        .HasForeignKey("PeakConquestRegistrationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.PeakConquestRegistrations.PeakChallengeParticipant", b =>
+                {
+                    b.HasOne("Games.Domain.PeakConquestRegistrations.PeakChallengeAttempt", null)
+                        .WithMany("Participants")
+                        .HasForeignKey("PeakChallengeAttemptId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
@@ -943,6 +1051,11 @@ namespace Games.Infrastructure.Persistence.Migrations
                             b1.Property<TimeSpan>("TaskPhaseDuration")
                                 .HasColumnType("interval");
 
+                            b1.Property<TimeSpan>("TraitorAbsenceLimit")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("interval")
+                                .HasDefaultValue(new TimeSpan(0, 0, 2, 0, 0));
+
                             b1.Property<TimeSpan>("VotingDuration")
                                 .HasColumnType("interval");
 
@@ -953,6 +1066,46 @@ namespace Games.Infrastructure.Persistence.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("TraitorGameId");
                         });
+
+                    b.OwnsMany("Games.Domain.TraitorGames.TraitorPointLock", "PointLocks", b1 =>
+                        {
+                            b1.Property<Guid>("TraitorGameId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
+
+                            b1.Property<DateTime>("ActivatedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<DateTime>("EndsAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.PrimitiveCollection<List<Guid>>("PlayersInRangeAtStartIds")
+                                .HasColumnType("uuid[]");
+
+                            b1.PrimitiveCollection<List<Guid>>("PlayersInRangeIds")
+                                .IsRequired()
+                                .HasColumnType("uuid[]");
+
+                            b1.Property<Guid>("QuizId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTime>("StartsAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.HasKey("TraitorGameId", "Id");
+
+                            b1.ToTable("TraitorPointLocks", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TraitorGameId");
+                        });
+
+                    b.Navigation("PointLocks");
 
                     b.Navigation("Settings")
                         .IsRequired();
@@ -965,6 +1118,24 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TraitorGameId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.OwnsOne("Games.Domain.TraitorGames.TraitorVote", "Vote", b1 =>
+                        {
+                            b1.Property<Guid>("TraitorGamePlayerId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("VotedForPlayerId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("TraitorGamePlayerId");
+
+                            b1.ToTable("TraitorGamePlayers", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TraitorGamePlayerId");
+                        });
+
+                    b.Navigation("Vote");
                 });
 
             modelBuilder.Entity("Games.Domain.TraitorGames.TraitorTask", b =>
@@ -1340,6 +1511,16 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Quiz")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.PeakConquestRegistrations.PeakChallengeAttempt", b =>
+                {
+                    b.Navigation("Participants");
+                });
+
+            modelBuilder.Entity("Games.Domain.PeakConquestRegistrations.PeakConquestRegistration", b =>
+                {
+                    b.Navigation("Attempts");
                 });
 
             modelBuilder.Entity("Games.Domain.PeakConquests.PeakConquest", b =>

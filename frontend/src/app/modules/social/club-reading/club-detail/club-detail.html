@@ -14,27 +14,32 @@
       @if (club.value(); as details) {
         <header class="page-header">
           <h1>{{ details.name }}</h1>
-          @if (details.ownerId === auth.user()?.id) {
-            <span class="badge">You own this club</span>
-          } @else if (details.isMember) {
-            <button
-              class="button button--danger"
-              type="button"
-              [disabled]="pending()"
-              (click)="leave()"
-            >
-              Leave club
-            </button>
-          } @else if (isExplorer()) {
-            <button
-              class="button button--primary"
-              type="button"
-              [disabled]="pending()"
-              (click)="join()"
-            >
-              Join club
-            </button>
-          }
+          <div class="row">
+            @if (details.isMember) {
+              <a class="button" [routerLink]="['/chat/club', details.id]">Chat</a>
+            }
+            @if (details.ownerId === auth.user()?.id) {
+              <span class="badge">You own this club</span>
+            } @else if (details.isMember) {
+              <button
+                class="button button--danger"
+                type="button"
+                [disabled]="pending()"
+                (click)="leave()"
+              >
+                Leave club
+              </button>
+            } @else if (isExplorer()) {
+              <button
+                class="button button--primary"
+                type="button"
+                [disabled]="pending()"
+                (click)="join()"
+              >
+                Join club
+              </button>
+            }
+          </div>
         </header>
 
         <div class="club">
