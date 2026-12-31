@@ -37,6 +37,13 @@ internal static class TourPurchaseTokenSeed
     public static readonly TourPurchaseToken SynagogueAtMidnightAfterAnalyticsDay = new(BuyerAroundAnalyticsDay, TourSeed.PublishedSynagogueWithSecretOnVisibleKeyPoint.Id, TourSeed.PublishedSynagogueWithSecretOnVisibleKeyPoint.Name, TourSeed.PublishedSynagogueWithSecretOnVisibleKeyPoint.Price, AnalyticsDay.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
     public static readonly TourPurchaseToken FortressBoughtBeforeAndRefundedOnAnalyticsDay = new(BuyerAroundAnalyticsDay, TourSeed.PublishedModeratelyPricedFortress.Id, TourSeed.PublishedModeratelyPricedFortress.Name, TourSeed.PublishedModeratelyPricedFortress.Price, AnalyticsDay.AddDays(-3).ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc));
 
+    // Purchases that make two tours candidates for budget recommendations: the Mountain, on an active
+    // 25% discount, and the archived Castle, which may not be recommended. Forty days ago, far from every
+    // other purchase; their buyer has no wallet or cart, so no other test sees them.
+    public static readonly Guid BuyerOfRecommendationCandidates = Guid.Parse("7a1e5000-0000-0000-0000-000000000002");
+    public static readonly TourPurchaseToken DiscountedMountainOfAnotherBuyer = new(BuyerOfRecommendationCandidates, TourSeed.PublishedExpensiveMountain.Id, TourSeed.PublishedExpensiveMountain.Name, TourSeed.PublishedExpensiveMountain.Price, Noon(-40));
+    public static readonly TourPurchaseToken ArchivedCastleOfAnotherBuyer = new(BuyerOfRecommendationCandidates, TourSeed.ArchivedCastle.Id, TourSeed.ArchivedCastle.Name, TourSeed.ArchivedCastle.Price, Noon(-40));
+
     static TourPurchaseTokenSeed()
     {
         ThirdExplorersRefundedMountain.Refund(false, DateTime.UtcNow);
@@ -44,7 +51,7 @@ internal static class TourPurchaseTokenSeed
         FortressBoughtBeforeAndRefundedOnAnalyticsDay.Refund(false, AnalyticsDay.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc));
     }
 
-    public static TourPurchaseToken[] All => [WealthyBuyersKalemegdan, WealthyBuyersSkadarlija, BuyerOfArchivedToursAvala, ThirdExplorersRefundedMountain, WealthyBuyersRefundedGallery, ThirdExplorersSkadarlijaPaidPartlyWithGiftCard, ThirdExplorersStartedKalemegdan, WealthyBuyersBridgesDuringEndedDiscount, ArchivedTourBuyersBridgesBeforeEndedDiscount, SecondExplorersBridgesLongBeforeEndedDiscount, LakesideLateOnAnalyticsDay, SynagogueAtMidnightAfterAnalyticsDay, FortressBoughtBeforeAndRefundedOnAnalyticsDay, ThirdExplorersFortressWithCoupon];
+    public static TourPurchaseToken[] All => [WealthyBuyersKalemegdan, WealthyBuyersSkadarlija, BuyerOfArchivedToursAvala, ThirdExplorersRefundedMountain, WealthyBuyersRefundedGallery, ThirdExplorersSkadarlijaPaidPartlyWithGiftCard, ThirdExplorersStartedKalemegdan, WealthyBuyersBridgesDuringEndedDiscount, ArchivedTourBuyersBridgesBeforeEndedDiscount, SecondExplorersBridgesLongBeforeEndedDiscount, LakesideLateOnAnalyticsDay, SynagogueAtMidnightAfterAnalyticsDay, FortressBoughtBeforeAndRefundedOnAnalyticsDay, ThirdExplorersFortressWithCoupon, DiscountedMountainOfAnotherBuyer, ArchivedCastleOfAnotherBuyer];
 
     private static DateTime Noon(int daysFromToday)
     {

@@ -51,6 +51,14 @@ public sealed class ShoppingController : ControllerBase
         return NoContent();
     }
 
+    // Adds several tours at once, such as a combination a budget plan recommends; all or none.
+    [HttpPost("cart/items")]
+    public async Task<ActionResult> AddToursToCart([FromBody] AddToursToCartDto dto)
+    {
+        await _shoppingService.AddToursToCartAsync(User.GetUserId(), dto);
+        return NoContent();
+    }
+
     [HttpDelete("cart/items/{tourId:guid}")]
     public async Task<ActionResult> RemoveFromCart(Guid tourId)
     {

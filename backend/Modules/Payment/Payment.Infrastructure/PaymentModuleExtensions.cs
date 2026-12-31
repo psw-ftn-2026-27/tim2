@@ -1,6 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
+using Payment.Application.BudgetPlanning;
+using Payment.Application.BudgetPlans;
+using Payment.Application.BudgetRecommending;
+using Payment.Application.BudgetTracking;
 using Payment.Application.CartPricing;
 using Payment.Application.CartPurchasing;
 using Payment.Application.CouponManagement;
@@ -27,12 +31,14 @@ using Payment.Application.WalletFunding;
 using Payment.Application.Wallets;
 using Payment.Application.WalletViewing;
 using Payment.Contracts;
+using Payment.Domain.BudgetPlans;
 using Payment.Domain.Discounts;
 using Payment.Domain.PriceAlerts;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.TourPurchaseTokens;
 using Payment.Infrastructure.PeriodicJobs;
 using Payment.Infrastructure.Persistence;
+using Payment.Infrastructure.Persistence.BudgetPlans;
 using Payment.Infrastructure.Persistence.Coupons;
 using Payment.Infrastructure.Persistence.Discounts;
 using Payment.Infrastructure.Persistence.GiftCards;
@@ -72,11 +78,14 @@ public static class PaymentModuleExtensions
         services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
         services.AddScoped<IPriceAlertRepository, PriceAlertRepository>();
         services.AddScoped<IPriceAlertReadRepository, PriceAlertReadRepository>();
+        services.AddScoped<IBudgetPlanRepository, BudgetPlanRepository>();
 
         services.AddScoped<CartCheckout>();
         services.AddScoped<PurchaseRefund>();
         services.AddScoped<DiscountScheduling>();
         services.AddScoped<PriceAlertLimit>();
+        services.AddScoped<BudgetAnalysis>();
+        services.AddScoped<BudgetRecommendation>();
 
         services.AddScoped<WalletViewingQueries>();
         services.AddScoped<WalletFundingService>();
@@ -101,6 +110,9 @@ public static class PaymentModuleExtensions
         services.AddScoped<PriceAlertNotifyingService>();
         services.AddScoped<DiscountStartNotifyingService>();
         services.AddScoped<GiftCardExpiryNotifyingService>();
+        services.AddScoped<BudgetPlanningService>();
+        services.AddScoped<BudgetTrackingQueries>();
+        services.AddScoped<BudgetRecommendingQueries>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 

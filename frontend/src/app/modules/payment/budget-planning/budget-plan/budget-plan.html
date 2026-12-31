@@ -1,0 +1,166 @@
+<div class="stack">
+  <p><a routerLink="/payment/budget-plans">Back to budget plans</a></p>
+
+  @if (auth.isLoggedIn()) {
+    @if (details.isLoading()) {
+      <p>Loading the budget plan...</p>
+    } @else if (details.error()) {
+      <p class="error">Could not load the budget plan.</p>
+    } @else if (details.value(); as details) {
+      <header class="page-header">
+        <h1>{{ details.plan.name }}</h1>
+      </header>
+
+      <section class="card stack">
+        <p class="meta">{{ formatDate(details.plan.startsOn) }} – {{ formatDate(details.plan.endsOn) }}</p>
+        <progress [value]="details.plan.spent" [max]="details.plan.amount"></progress>
+        <p>
+          Spent <span class="amount">{{ details.plan.spent }} EC</span> of
+          <span class="amount">{{ details.plan.amount }} EC</span>,
+          <span class="amount">{{ details.plan.remaining }} EC</span> left.
+        </p>
+        @switch (details.plan.usage) {
+          @case ('Exceeded') {
+            <p><span class="badge">Over budget</span> You have spent more than this plan allows.</p>
+          }
+          @case ('NearLimit') {
+            <p><span class="badge">Near the limit</span> You have spent at least 80 % of this plan.</p>
+          }
+        }
+      </section>
+
+      <section class="card stack">
+        <h2>Spending over the period</h2>
+        @if (details.analysis.days.length > 0) {
+          <app-budget-chart [days]="details.analysis.days" [amount]="details.plan.amount" />
+        } @else {
+          <p class="meta">The plan starts on {{ formatDate(details.plan.startsOn) }}; the chart fills in from that day.</p>
+        }
+
+        <table class="table">
+          <tbody>
+            <tr>
+              <th scope="row">Tours bought</th>
+              <td>{{ details.analysis.purchaseCount }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Largest purchase</th>
+              <td><span class="amount">{{ details.analysis.largestPurchase }} EC</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Days passed / left</th>
+              <td>{{ details.analysis.elapsedDays }} / {{ details.analysis.daysLeft }}</td>
+            </tr>
+            <tr>
+              <th scope="row">Average per day so far</th>
+              <td><span class="amount">{{ details.analysis.averagePerDay }} EC</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Projected by the end at this pace</th>
+              <td>
+                <span class="amount">{{ details.analysis.projectedSpent }} EC</span>
+                @switch (details.analysis.projectedUsage) {
+                  @case ('Exceeded') {
+                    <span class="badge">Would go over budget</span>
+                  }
+                  @case ('NearLimit') {
+                    <span class="badge">Would get near the limit</span>
+                  }
+                  @default {
+                    <span class="badge badge--muted">Would stay within budget</span>
+                  }
+                }
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">You can still spend per day</th>
+              <td>
+                @if (details.analysis.dailyLimit !== null) {
+                  <span class="amount">{{ details.analysis.dailyLimit }} EC</span>
+                } @else {
+                  <span class="meta">The period is over</span>
+                }
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Reached 80 %</th>
+              <td>
+                @if (details.analysis.nearLimitReachedOn; as day) {
+                  {{ formatDate(day) }}
+                } @else {
+                  <span class="meta">Not yet</span>
+                }
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Went over budget</th>
+              <td>
+                @if (details.analysis.exceededOn; as day) {
+                  {{ formatDate(day) }}
+                } @else {
+                  <span class="meta">Not yet</span>
+                }
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="stack">
+        <h2>Purchases in this plan</h2>
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Tour</th>
+              <th scope="col">Bought on</th>
+              <th scope="col">Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (purchase of details.purchases; track purchase.tourId) {
+              <tr>
+                <td>{{ purchase.name }}</td>
+                <td>{{ formatDate(purchase.purchasedAt) }}</td>
+                <td><span class="amount">{{ purchase.price }} EC</span></td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="meta">No purchases in this period yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section class="stack">
+        <h2>Recommended tours you can buy</h2>
+        <p class="meta">
+          Tours other explorers bought most that still fit in the
+          <span class="amount">{{ details.plan.remaining }} EC</span> left in this plan, at today's price.
+        </p>
+
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
+        }
+        @if (added()) {
+          <p>The tours were added to your <a routerLink="/payment/cart">cart</a>.</p>
+        }
+
+        @if (recommendations.isLoading()) {
+          <p>Loading recommendations...</p>
+        } @else if (recommendations.error()) {
+          <p class="error">Could not load the recommendations.</p>
+        } @else if (recommendations.value(); as recommendations) {
+          <app-budget-recommendations
+            [recommendations]="recommendations"
+            [remaining]="details.plan.remaining"
+            [pending]="pending()"
+            (addToCart)="addToCart($event)"
+          />
+        }
+      </section>
+    }
+  } @else {
+    <app-login-required />
+  }
+</div>

@@ -129,6 +129,15 @@
         }
       }
 
+      @for (plan of exceededPlans.value() ?? []; track plan.id) {
+        <p>
+          <span class="badge">Over budget</span>
+          This purchase takes your plan
+          <a [routerLink]="['/payment/budget-plans', plan.id]">{{ plan.name }}</a>
+          over its budget: <span class="amount">{{ plan.remaining }} EC</span> are left in it.
+        </p>
+      }
+
       <div class="row">
         <button
           class="button button--primary"

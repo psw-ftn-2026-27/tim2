@@ -21,6 +21,7 @@ import { LoginRequired } from '../../../core/auth/login-required/login-required'
         <p><a routerLink="/payment/discounts">Discounts</a></p>
         <p><a routerLink="/payment/sales">On sale</a></p>
         <p><a routerLink="/payment/price-alerts">Price alerts</a></p>
+        <p><a routerLink="/payment/budget-plans">Budget plans</a></p>
         <p><a routerLink="/payment/sales-analytics">Earnings from my tours</a></p>
       }
 
