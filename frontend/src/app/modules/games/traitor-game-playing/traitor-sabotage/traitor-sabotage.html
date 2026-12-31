@@ -1,0 +1,64 @@
+<section class="card stack">
+  <h2>Sabotage</h2>
+  <p class="meta">Only you see this section.</p>
+
+  @if (message()) {
+    <p class="error">{{ message() }}</p>
+  }
+
+  @if (options(); as current) {
+    <p>Locks left: {{ current.remainingLocks }}</p>
+
+    @if (chosenPoint(); as point) {
+      <p>
+        You are locking <strong>{{ point.name ?? 'The quiz of this point no longer exists' }}</strong>. This cannot be
+        undone.
+      </p>
+      <div class="row">
+        <button class="button button--primary" type="button" [disabled]="busy()" (click)="confirmLock.emit(point)">
+          Confirm
+        </button>
+        <button class="button" type="button" [disabled]="busy()" (click)="cancelChoice.emit()">Cancel</button>
+      </div>
+    } @else {
+      <ul class="stack">
+        @for (point of current.points; track point.quizId) {
+          <li>
+            <div class="row">
+              <span>{{ point.name ?? 'The quiz of this point no longer exists' }}</span>
+              <button
+                class="button"
+                type="button"
+                [disabled]="busy() || !canLock(point)"
+                aria-label="Lock {{ point.name ?? 'point' }}"
+                (click)="choosePoint.emit(point)"
+              >
+                Lock point
+              </button>
+            </div>
+            @if (point.isLocked && point.lockEndsAt) {
+              <p class="meta">Locked until {{ formatTime(point.lockEndsAt) }}</p>
+            } @else if (point.lockStartsAt) {
+              <p class="meta">Locks at {{ formatTime(point.lockStartsAt) }}</p>
+            }
+            @if (point.refusalReason) {
+              <p class="meta">{{ point.refusalReason }}</p>
+            } @else if (point.location === null) {
+              <p class="meta">This point cannot be locked.</p>
+            } @else if (point.metersToRange === null) {
+              <p class="meta">Set your position on the map to see how far you are.</p>
+            } @else if (point.metersToRange > 0) {
+              <p class="meta">Get {{ point.metersToRange }} m closer.</p>
+            } @else {
+              <p class="meta">You are within range.</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  } @else if (loadFailed()) {
+    <p class="error">Could not load the points you can lock.</p>
+  } @else {
+    <p>Loading the points...</p>
+  }
+</section>

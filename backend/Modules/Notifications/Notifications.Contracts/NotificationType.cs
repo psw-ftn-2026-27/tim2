@@ -7,5 +7,8 @@ public enum NotificationType
     TourPurchase,
     Challenge,
     PriceDrop,
+    TourPublished,
+    TourReview,
+    SurveyRecommendation,
     Budget
 }

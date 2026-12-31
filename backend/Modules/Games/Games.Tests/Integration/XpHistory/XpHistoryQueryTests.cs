@@ -54,6 +54,23 @@ public class XpHistoryQueryTests : BaseIntegrationTest
         history.TotalXp.Should().Be(ExpectedGains().Sum(gain => gain.Xp));
     }
 
+    // The club that solved it does not exist any more, but the XP stays with the player.
+    [Fact]
+    public async Task Challenge_solved_in_a_peak_conquest_is_in_the_history_as_a_social_challenge_with_its_name()
+    {
+        var client = Factory.CreateClientFor(XpHistoryPlayer, "explorer");
+        var challenge = PeakConquestSeed.RetiredWithChallengeSolvedInNovember.Challenges[0];
+        var solved = PeakConquestRegistrationSeed.DeletedClubWithChallengeSolvedInNovember.SolvedAttempt(challenge.Id)!;
+
+        var history = await client.GetFromJsonAsync<XpHistoryDto>("/api/games/xp-history?pageSize=100", JsonOptions);
+
+        history!.Gains.Items.Should().ContainEquivalentOf(new XpGainDto(
+            ChallengeType.SocialChallenge,
+            challenge.Content.Name,
+            challenge.Content.Xp,
+            solved.SolvedAt!.Value));
+    }
+
     [Fact]
     public async Task Player_without_gains_has_zero_total_xp_and_an_empty_history()
     {
@@ -110,6 +127,14 @@ public class XpHistoryQueryTests : BaseIntegrationTest
                 SocialChallengeSeed.All.FirstOrDefault(challenge => challenge.Id == run.ChallengeId)?.Name,
                 run.EarnedXp!.Value,
                 run.SolvedAt!.Value));
+        var peakChallengeGains = PeakConquestRegistrationSeed.All
+            .SelectMany(registration => registration.Attempts)
+            .Where(attempt => attempt.Participants.Any(participant => participant.PlayerId == XpHistoryPlayer && participant.EarnedXp > 0))
+            .Select(attempt => new XpGainDto(
+                ChallengeType.SocialChallenge,
+                PeakConquestSeed.All.SelectMany(conquest => conquest.Challenges).Single(challenge => challenge.Id == attempt.ChallengeId).Content.Name,
+                attempt.Participants.Single(participant => participant.PlayerId == XpHistoryPlayer).EarnedXp!.Value,
+                attempt.SolvedAt!.Value));
         var treasureHuntGains = TreasureHuntAttemptSeed.All
             .Where(attempt => attempt.PlayerId == XpHistoryPlayer && attempt.AwardedXp > 0)
             .Select(attempt => new XpGainDto(
@@ -121,6 +146,7 @@ public class XpHistoryQueryTests : BaseIntegrationTest
         return quizGains
             .Concat(locationChallengeGains)
             .Concat(socialChallengeGains)
+            .Concat(peakChallengeGains)
             .Concat(treasureHuntGains)
             .OrderByDescending(gain => gain.EarnedAt)
             .ToList();

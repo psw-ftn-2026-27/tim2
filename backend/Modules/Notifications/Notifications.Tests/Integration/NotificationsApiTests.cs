@@ -88,6 +88,9 @@ public sealed class NotificationsApiTests : BaseIntegrationTest
     [InlineData(ContractNotificationType.TourPurchase, NotificationType.TourPurchase)]
     [InlineData(ContractNotificationType.Challenge, NotificationType.Challenge)]
     [InlineData(ContractNotificationType.PriceDrop, NotificationType.PriceDrop)]
+    [InlineData(ContractNotificationType.TourPublished, NotificationType.TourPublished)]
+    [InlineData(ContractNotificationType.TourReview, NotificationType.TourReview)]
+    [InlineData(ContractNotificationType.SurveyRecommendation, NotificationType.SurveyRecommendation)]
     [InlineData(ContractNotificationType.Budget, NotificationType.Budget)]
     public async Task Notification_sent_by_another_module_is_stored_with_the_type_it_was_sent_with(ContractNotificationType sentType, NotificationType expectedType)
     {

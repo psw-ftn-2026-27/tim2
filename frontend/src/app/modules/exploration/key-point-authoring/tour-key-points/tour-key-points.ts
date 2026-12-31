@@ -4,7 +4,7 @@ import { FormField, form, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { ImageUpload } from '../../../../shared/image-upload/image-upload';
 import { Images } from '../../../../shared/images/images';
-import { MapLocation, MapView } from '../../../../shared/map/map';
+import { MapLocation, MapView, MapZone } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   KeyPointDto,
@@ -75,6 +75,25 @@ export class TourKeyPoints {
   protected readonly selectedLocation = computed<MapLocation | null>(() => {
     const { latitude, longitude } = this.model();
     return latitude !== null && longitude !== null ? { latitude, longitude } : null;
+  });
+
+  // The zone the tour was created from, as one square that takes no click, so the map centres on it
+  // and a click inside it still picks a key point location. Empty for a tour not created from a zone.
+  protected readonly sourceZone = computed<MapZone[]>(() => {
+    const zone = this.tour.hasValue() ? this.tour.value().sourceZone : null;
+    return zone === null
+      ? []
+      : [
+          {
+            id: `${zone.row}:${zone.column}`,
+            south: zone.southLatitude,
+            west: zone.westLongitude,
+            north: zone.northLatitude,
+            east: zone.eastLongitude,
+            label: 'Zone',
+            name: 'Zone the tour was created from',
+          },
+        ];
   });
 
   protected readonly imagePending = signal(false);

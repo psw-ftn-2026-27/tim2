@@ -1,9 +1,12 @@
 using System.Linq.Expressions;
 using Exploration.Application.KeyPointAuthoring;
+using Exploration.Application.PreferredRegionManagement;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
+using Exploration.Domain.Regions;
+using Exploration.Domain.SearchZones;
 using Exploration.Domain.TourLocationSearchRecords;
 using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +60,34 @@ internal sealed class TourReadRepository : ITourReadRepository
             .ToListAsync();
 
         return new PageResult<LocatedTourDto>(items, totalCount);
+    }
+
+    // Hidden first key points count too, so the caller decides who may see the location.
+    public async Task<PageResult<TourFirstKeyPointDto>> GetPublishedByFirstKeyPointAsync(RegionArea area, int page, int pageSize)
+    {
+        var inArea = TourSearchFilters.ByFirstKeyPoint(_dbContext.Tours.Where(tour => tour.Status == TourStatus.Published), area);
+
+        var totalCount = await inArea.CountAsync();
+        var items = await inArea
+            .OrderByDescending(tour => tour.PublishedAt)
+            .ThenBy(tour => tour.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .SelectMany(
+                tour => tour.KeyPoints.Where(keyPoint => keyPoint.Order == 1),
+                (tour, keyPoint) => new { Tour = tour, FirstKeyPoint = keyPoint })
+            .OrderByDescending(row => row.Tour.PublishedAt)
+            .ThenBy(row => row.Tour.Id)
+            .Select(row => new TourFirstKeyPointDto(
+                row.Tour.Id,
+                row.Tour.Name,
+                row.Tour.AuthorId,
+                row.FirstKeyPoint.IsVisibleBeforePurchase,
+                row.FirstKeyPoint.Location.Latitude,
+                row.FirstKeyPoint.Location.Longitude))
+            .ToListAsync();
+
+        return new PageResult<TourFirstKeyPointDto>(items, totalCount);
     }
 
     public Task<PublishedTourSummary?> GetPublishedSummaryAsync(Guid id)
@@ -132,8 +163,18 @@ internal sealed class TourReadRepository : ITourReadRepository
                         keyPoint.Secret,
                         keyPoint.IsVisibleBeforePurchase))
                     .ToList(),
-                tour.LengthKm))
+                tour.LengthKm,
+                tour.SourceZone == null ? null : ToSourceZoneDto(tour.SourceZone.Row, tour.SourceZone.Column)))
             .FirstOrDefaultAsync();
+    }
+
+    // The bounds of a zone are computed by SearchZone and are not stored, so only the row and column are read
+    // from the database and the bounds are added after the query.
+    private static TourSourceZoneDto ToSourceZoneDto(int row, int column)
+    {
+        var zone = new SearchZone(row, column);
+        return new TourSourceZoneDto(zone.Row, zone.Column, zone.SouthLatitude, zone.NorthLatitude,
+            zone.WestLongitude, zone.EastLongitude);
     }
 
     public Task<TourAccessDto?> GetAccessAsync(Guid tourId)

@@ -67,14 +67,21 @@ export class SolveSocialChallenge {
   protected readonly checking = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  // The Traitor section under the result. A game that started without the player is not shown, because only players who
-  // accepted get the link to it.
+  // The Traitor section under the result. A game that started without the player is not shown, whatever its phase,
+  // because only players who accepted get the link to it. An open or failed offer has not started, so it is shown.
   protected readonly shownOffer = computed<TraitorOfferDto | null>(() => {
     const offer = this.offer.hasValue() ? this.offer.value() : null;
-    if (offer === null || (offer.status === 'InProgress' && offer.response !== 'Accepted')) {
+    if (offer === null) {
       return null;
     }
-    return offer;
+    const hasStarted = offer.status !== 'Offered' && offer.status !== 'Failed';
+    return hasStarted && offer.response !== 'Accepted' ? null : offer;
+  });
+
+  // A cancelled game is shown as cancelled to everyone, also to a player who left it before.
+  protected readonly leftGame = computed(() => {
+    const offer = this.shownOffer();
+    return offer !== null && offer.status !== 'Cancelled' && offer.hasLeft;
   });
 
   protected readonly answering = signal(false);

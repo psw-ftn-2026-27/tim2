@@ -1,3 +1,4 @@
+using Exploration.Domain.SurveyAnswers;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -9,6 +10,7 @@ public sealed class Survey : AggregateRoot
     public string Name { get; private set; }
     public string Description { get; private set; }
     public SurveyStatus Status { get; private set; }
+    public bool IsSuggestionAnnounced { get; private set; }
 
     private Survey()
     {
@@ -60,6 +62,19 @@ public sealed class Survey : AggregateRoot
         {
             throw new DomainException("Only a published survey accepts answers.");
         }
+    }
+
+    // Returns whether the author should now be told that a tour can be suggested. They are told at most once per survey
+    // (P4), so the survey remembers it even if answers are deleted later.
+    public bool AnnounceSuggestion(int answerCount)
+    {
+        if (IsSuggestionAnnounced || answerCount < SurveyResults.MinimumAnswersForTourSuggestion)
+        {
+            return false;
+        }
+
+        IsSuggestionAnnounced = true;
+        return true;
     }
 
     public void EnsureCanBeDeleted()

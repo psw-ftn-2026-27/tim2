@@ -1,4 +1,3 @@
-using Games.Application.QuizLocations;
 using Games.Application.TraitorGames;
 using Games.Domain.Locations;
 using Games.Domain.TraitorGames;
@@ -8,7 +7,7 @@ using Shared.Domain.Exceptions;
 
 namespace Games.Application.TraitorGamePlaying;
 
-// The queries show the offer and the game as stored; an ended offer is closed only by a command.
+// The query shows the game as stored; an ended task phase or voting is closed only by a command.
 public sealed class TraitorGamePlayingQueries
 {
     private readonly ITraitorGameReadRepository _gameReadRepository;
@@ -28,78 +27,118 @@ public sealed class TraitorGamePlayingQueries
         _positionsApi = positionsApi;
     }
 
-    // Returns nothing when the player has no offer on the challenge or declined the latest one.
-    public async Task<TraitorOfferDto?> GetOfferAsync(Guid challengeId, Guid playerId)
-    {
-        var offer = await _gameReadRepository.GetLatestOfferAsync(challengeId, playerId);
-        var response = offer?.Players.Single(player => player.PlayerId == playerId).Response;
-        if (offer is null || response == TraitorGameResponse.Declined)
-        {
-            return null;
-        }
-
-        var names = await GetNamesAsync(offer.Players);
-        var acceptedPlayers = AcceptedNames(offer.Players, names);
-        return new TraitorOfferDto(
-            offer.GameId,
-            offer.Status,
-            response!.Value,
-            offer.OfferEndsAt,
-            (int)offer.GameDuration.TotalMinutes,
-            acceptedPlayers,
-            Math.Max(0, TraitorGame.MinimumPlayers - acceptedPlayers.Count),
-            offer.FailureReason);
-    }
-
-    // A game that does not exist and a game the player is not in get the same answer.
+    // A game that does not exist, one that has not started and one the player is not in get the same answer.
+    // Everything about the game comes from the one loaded game, so its parts always agree; its own rules decide the
+    // phase and the end of the voting. Only the role and the tasks of the player who asks are taken from it. A cancelled
+    // game goes before a player who left, so everyone in it sees that it was cancelled.
     public async Task<TraitorGameDto> GetGameAsync(Guid gameId, Guid playerId)
     {
-        var game = await _gameReadRepository.GetGameAsync(gameId, playerId);
-        if (game is null)
+        var game = await _gameRepository.GetByIdAsync(gameId);
+        if (game is null || game.TasksEndAt is null || !game.HasAccepted(playerId))
         {
             throw new NotFoundException($"Traitor game {gameId} does not exist.");
         }
 
-        var names = await GetNamesAsync(game.Players);
-        var position = await _positionsApi.GetPositionAsync(playerId);
-        var playerLocation = position is null ? null : new Location(position.Latitude, position.Longitude);
-        var tasks = game.Tasks.Select(task => task with { MetersToRange = MetersToRange(playerLocation, task.Location) }).ToList();
-        // Whether the task phase lasts is the game's own rule, so the game answers it.
-        var isInTaskPhase = (await _gameRepository.GetByIdAsync(gameId))!.IsInTaskPhase(DateTime.UtcNow);
-        return new TraitorGameDto(game.GameId, game.IsTraitor, tasks, AcceptedNames(game.Players, names), game.TasksEndAt, isInTaskPhase);
+        var state = new TraitorGameDto
+        {
+            GameId = game.Id,
+            ChallengeId = game.ChallengeId,
+            Status = game.Status,
+            HasLeft = !game.IsPlaying(playerId)
+        };
+        if (game.Status == TraitorGameStatus.Cancelled)
+        {
+            var names = await GetNamesAsync(game);
+            return state with { TraitorName = names[game.TraitorId!.Value] };
+        }
+        return state.HasLeft ? state : await WithPlayAsync(state, game, playerId);
     }
 
-    // How much closer the player must come to the quiz of a task, rounded up so that 0 means within its range.
-    private static int? MetersToRange(Location? playerLocation, QuizLocationDto? quizLocation)
+    // Only for a player who is still in the game.
+    private async Task<TraitorGameDto> WithPlayAsync(TraitorGameDto state, TraitorGame game, Guid playerId)
     {
-        if (playerLocation is null || quizLocation is null)
+        var now = DateTime.UtcNow;
+        return state with
+        {
+            IsTraitor = game.TraitorId == playerId,
+            Tasks = await GetTasksAsync(game, playerId),
+            Players = AcceptedPlayers(game, await GetNamesAsync(game)),
+            TasksEndAt = game.TasksEndAt,
+            IsInTaskPhase = game.IsInTaskPhase(now),
+            TraitorAbsenceLimitInMinutes = (int)game.Settings.TraitorAbsenceLimit.TotalMinutes,
+            Voting = VotingFor(game, playerId),
+            StartedLocks = await GetStartedLocksAsync(game, now)
+        };
+    }
+
+    private Task<Dictionary<Guid, string>> GetNamesAsync(TraitorGame game)
+    {
+        var players = game.Players
+            .Select(player => new TraitorGamePlayerDto(player.PlayerId, player.Response, player.LeftAt is not null))
+            .ToList();
+        return TraitorPlayerNames.GetAsync(_identityApi, players);
+    }
+
+    // The same for every player, the traitor too.
+    private async Task<List<TraitorStartedLockDto>> GetStartedLocksAsync(TraitorGame game, DateTime now)
+    {
+        var startedLocks = game.Locks().StartedLocks(now);
+        var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(startedLocks.Select(pointLock => pointLock.QuizId).ToList());
+        return startedLocks
+            .OrderBy(pointLock => pointLock.StartsAt)
+            .Select(pointLock =>
+            {
+                var quiz = quizzes.FirstOrDefault(quiz => quiz.QuizId == pointLock.QuizId);
+                return new TraitorStartedLockDto(
+                    pointLock.QuizId,
+                    quiz?.Name,
+                    quiz?.Location,
+                    pointLock.StartsAt,
+                    pointLock.EndsAt,
+                    game.Locks().ActiveLock(pointLock.QuizId, now) is not null);
+            })
+            .ToList();
+    }
+
+    private async Task<List<TraitorTaskDto>> GetTasksAsync(TraitorGame game, Guid playerId)
+    {
+        var tasks = game.Players.Single(player => player.PlayerId == playerId).Tasks;
+        var quizzes = await _gameReadRepository.GetTaskQuizzesAsync(tasks.Select(task => task.QuizId).ToList());
+        var position = await _positionsApi.GetPositionAsync(playerId);
+        var playerLocation = position is null ? null : new Location(position.Latitude, position.Longitude);
+        // The database returns the tasks in no particular order, and the page numbers them, so they are ordered here.
+        return tasks
+            .OrderBy(task => task.Id)
+            .Select(task =>
+            {
+                var quiz = quizzes.FirstOrDefault(quiz => quiz.QuizId == task.QuizId);
+                return new TraitorTaskDto(
+                    task.QuizId, quiz?.Name, quiz?.Location, task.Answer?.IsCorrect, TraitorPointRange.MetersToRange(playerLocation, quiz?.Location));
+            })
+            .ToList();
+    }
+
+    private static TraitorVotingDto? VotingFor(TraitorGame game, Guid playerId)
+    {
+        if (game.Status != TraitorGameStatus.Voting)
         {
             return null;
         }
 
-        var distance = playerLocation.DistanceInMetersTo(new Location(quizLocation.Latitude, quizLocation.Longitude));
-        return (int)Math.Ceiling(Math.Max(0, distance - quizLocation.RangeInMeters));
+        return new TraitorVotingDto(
+            game.VotingEndsAt()!.Value,
+            game.Players.Count(player => player.Vote is not null),
+            game.Players.Count(player => game.IsPlaying(player.PlayerId)),
+            game.Players.Single(player => player.PlayerId == playerId).Vote?.VotedForPlayerId);
     }
 
-    // All players of the offer come from Identity in one call, which allows at most 100 IDs. An offer holds everyone
-    // in the solved run, which may be a few more than its social challenge requires (at most 100), so an offer that
-    // large is not expected. Identity returns the players in no particular order and leaves out a player who is no
-    // longer an explorer, so they are matched by ID and such a player gets no email.
-    private async Task<Dictionary<Guid, string>> GetNamesAsync(List<TraitorGamePlayerDto> players)
+    // Ordered by name, so the order says nothing about the roles.
+    private static List<TraitorPlayerDto> AcceptedPlayers(TraitorGame game, Dictionary<Guid, string> names)
     {
-        var playerIds = players.Select(player => player.PlayerId).ToList();
-        var explorers = await _identityApi.GetExplorersByIdsAsync(playerIds);
-        var emailsById = explorers.ToDictionary(explorer => explorer.UserId, explorer => explorer.Email);
-        var emails = playerIds.ToDictionary(playerId => playerId, playerId => emailsById.GetValueOrDefault(playerId));
-        return TraitorPlayerNames.FromEmails(emails);
-    }
-
-    private static List<string> AcceptedNames(List<TraitorGamePlayerDto> players, Dictionary<Guid, string> names)
-    {
-        return players
+        return game.Players
             .Where(player => player.Response == TraitorGameResponse.Accepted)
-            .Select(player => names[player.PlayerId])
-            .Order()
+            .Select(player => new TraitorPlayerDto(player.PlayerId, names[player.PlayerId], player.LeftAt is not null))
+            .OrderBy(player => player.Name)
             .ToList();
     }
 }

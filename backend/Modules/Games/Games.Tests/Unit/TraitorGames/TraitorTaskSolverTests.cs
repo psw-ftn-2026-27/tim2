@@ -50,6 +50,7 @@ public class TraitorTaskSolverTests
             lockDuration: TimeSpan.FromMinutes(1),
             lockCount: 1,
             votingDuration: TimeSpan.FromMinutes(3),
+            traitorAbsenceLimit: TimeSpan.FromMinutes(2),
             neighborhoodRadiusInMeters: 300);
         var game = new TraitorGame(Guid.NewGuid(), Guid.NewGuid(), players, settings, Now.AddSeconds(-30));
         players.ForEach(player => game.Accept(player, Now.AddSeconds(-20)));

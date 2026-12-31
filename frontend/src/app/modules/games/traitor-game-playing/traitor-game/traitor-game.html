@@ -9,13 +9,33 @@
     @if (game.isLoading() && !game.hasValue()) {
       <p>Loading the game...</p>
     } @else if (game.error()) {
-      @if (answerSent()) {
-        <p class="error">Your answer was sent. Refresh the page to see the result.</p>
-      } @else {
+      @if (unavailable()) {
         <p class="error">Game not available.</p>
+      } @else {
+        @if (answerSent()) {
+          <p class="error">Your answer was sent, but the game could not be loaded.</p>
+        } @else {
+          <p class="error">Could not load the game.</p>
+        }
+        <div class="row">
+          <button class="button" type="button" (click)="game.reload()">Try again</button>
+        </div>
       }
+    } @else if (game.value()?.status === 'Cancelled') {
+      <app-traitor-cancelled [game]="game.value()!" />
+    } @else if (game.value()?.hasLeft) {
+      <section class="card stack">
+        <p>You left this game.</p>
+      </section>
     } @else {
       @if (game.value(); as current) {
+        @if (connectionLost()) {
+          <p class="error">Connection lost. Retrying…</p>
+        }
+        @if (shownCheckError()) {
+          <p class="error">{{ shownCheckError() }}</p>
+        }
+
         <section class="card stack">
           <h2>Your role</h2>
           @if (current.isTraitor) {
@@ -25,55 +45,123 @@
               the traitor is.
             </p>
             <p>Solve your tasks like everyone else, so you look like part of the team. Your answers do not count for it.</p>
+            @if (canLeave()) {
+              <p>If you leave this page for more than {{ current.traitorAbsenceLimitInMinutes }} minutes before you vote, the game is cancelled.</p>
+            }
           } @else {
             <p>You are on the <strong>team</strong>.</p>
             <p>Solve your tasks at the points on the map, and watch out for the traitor before the vote.</p>
           }
           @if (current.isInTaskPhase) {
-            <p class="meta">The tasks end at {{ formatTime(current.tasksEndAt) }}</p>
-          } @else {
+            <p class="meta">The tasks end at {{ formatTime(current.tasksEndAt!) }}</p>
+          } @else if (current.status === 'InProgress') {
             <p>The task phase has ended. You can no longer solve tasks.</p>
           }
         </section>
 
-        <section class="card stack">
-          <h2>Players</h2>
-          <ul>
-            @for (player of current.players; track player) {
-              <li>{{ player }}</li>
+        @if (current.isTraitor && current.isInTaskPhase) {
+          <app-traitor-sabotage
+            [options]="lockOptions.hasValue() ? lockOptions.value() : null"
+            [loadFailed]="!!lockOptions.error()"
+            [chosenPoint]="chosenPoint()"
+            [busy]="locking()"
+            [message]="lockError()"
+            (choosePoint)="choosePoint($event)"
+            (cancelChoice)="chosenPoint.set(null)"
+            (confirmLock)="lockPoint($event)"
+          />
+        }
+
+        @switch (current.status) {
+          @case ('InProgress') {
+            <section class="card stack">
+              <h2>Players</h2>
+              <ul>
+                @for (player of current.players; track player.playerId) {
+                  <li>
+                    {{ player.name }}
+                    @if (player.hasLeft) {
+                      <span class="badge badge--muted">Left</span>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+
+            <h2>Your tasks</h2>
+            <p class="meta">Click on the map to set where you are.</p>
+            <app-map
+              [locations]="taskPins()"
+              [pickLocation]="true"
+              [selectedLocation]="youAreHere()"
+              (locationPicked)="save($event)"
+            />
+            @if (saving()) {
+              <p class="meta">Saving position...</p>
+            } @else if (saved()) {
+              <p class="meta">Position saved</p>
+            } @else if (failed()) {
+              <p class="error">Position could not be saved</p>
             }
-          </ul>
-        </section>
 
-        <h2>Your tasks</h2>
-        <p class="meta">Click on the map to set where you are.</p>
-        <app-map
-          [locations]="taskPins()"
-          [pickLocation]="true"
-          [selectedLocation]="youAreHere()"
-          (locationPicked)="save($event)"
-        />
-        @if (saving()) {
-          <p class="meta">Saving position...</p>
-        } @else if (saved()) {
-          <p class="meta">Position saved</p>
-        } @else if (failed()) {
-          <p class="error">Position could not be saved</p>
+            <app-traitor-locked-points [locks]="current.startedLocks" [showState]="true" />
+
+            @if (finishedTasks()) {
+              <p>You have finished your tasks. Wait for the vote.</p>
+            }
+            @for (task of current.tasks; track task.quizId; let index = $index) {
+              <app-traitor-task-card
+                [task]="task"
+                [number]="index + 1"
+                [isInTaskPhase]="current.isInTaskPhase"
+                [question]="questionFor(task.quizId)"
+                [busy]="answering() || (openedQuizId() === task.quizId && question.isLoading())"
+                [message]="messageFor(task.quizId)"
+                [lockedUntil]="lockedUntil(task.quizId)"
+                (open)="open(task.quizId)"
+                (answer)="answer(task.quizId, $event)"
+              />
+            }
+          }
+          @case ('Voting') {
+            @if (current.voting; as voting) {
+              <app-traitor-voting
+                [voting]="voting"
+                [players]="otherPlayers()"
+                [chosenPlayer]="chosenPlayer()"
+                [busy]="castingVote()"
+                [timeIsUp]="votingTimeIsUp()"
+                [message]="voteError()"
+                (choosePlayer)="choosePlayer($event)"
+                (cancelChoice)="chosenPlayer.set(null)"
+                (confirmVote)="castVote($event)"
+              />
+            }
+            <app-traitor-locked-points [locks]="current.startedLocks" [showState]="false" />
+          }
+          @case ('Finished') {
+            @if (reveal.isLoading()) {
+              <p>Loading the reveal...</p>
+            } @else if (reveal.error()) {
+              <p class="error">Could not load the reveal. Refresh the page to try again.</p>
+            } @else {
+              @if (reveal.value(); as revealed) {
+                <app-traitor-reveal [reveal]="revealed" [players]="current.players" />
+              }
+            }
+          }
         }
 
-        @if (finishedTasks()) {
-          <p>You have finished your tasks. Wait for the vote.</p>
-        }
-        @for (task of current.tasks; track task.quizId; let index = $index) {
-          <app-traitor-task-card
-            [task]="task"
-            [number]="index + 1"
-            [isInTaskPhase]="current.isInTaskPhase"
-            [question]="questionFor(task.quizId)"
-            [busy]="answering() || (openedQuizId() === task.quizId && question.isLoading())"
-            [message]="messageFor(task.quizId)"
-            (open)="open(task.quizId)"
-            (answer)="answer(task.quizId, $event)"
+        <!-- After a rejected leaving the section stays with the message, even when the player can no longer leave. -->
+        @if (canLeave() || leaveError()) {
+          <app-traitor-leaving
+            [confirming]="confirmingLeave()"
+            [canLeave]="canLeave() && !castingVote()"
+            [busy]="leaving()"
+            [message]="leaveError()"
+            (askToLeave)="confirmingLeave.set(true)"
+            (cancelLeave)="cancelLeave()"
+            (confirmLeave)="leave(current.challengeId)"
           />
         }
       }

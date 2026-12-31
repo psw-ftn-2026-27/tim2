@@ -1,0 +1,22 @@
+<div class="stack">
+  <p>Completed tours: {{ statistics().completedCount }}</p>
+  <p>Abandoned tours: {{ statistics().abandonedCount }}</p>
+  <p>Completion: {{ statistics().completionPercentage.toFixed(0) }}%</p>
+  <p>Traveled distance: {{ statistics().traveledKilometers.toFixed(2) }} km</p>
+  <p>
+    Average duration of a completed tour:
+    @if (averageDuration(); as averageDuration) {
+      {{ averageDuration }}
+    } @else {
+      <span class="meta">No data yet.</span>
+    }
+  </p>
+  <p>
+    Favorite tags:
+    @if (statistics().favoriteTags.length > 0) {
+      {{ statistics().favoriteTags.join(', ') }}
+    } @else {
+      <span class="meta">No data yet.</span>
+    }
+  </p>
+</div>

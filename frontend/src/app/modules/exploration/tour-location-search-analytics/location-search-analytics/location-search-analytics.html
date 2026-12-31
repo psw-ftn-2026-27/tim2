@@ -12,7 +12,9 @@
         [pickLocation]="true"
         [selectedLocation]="selectedLocation()"
         [circle]="area()"
+        [zones]="zoneSquares()"
         (locationPicked)="pickLocation($event)"
+        (zoneClicked)="selectZone($event)"
       />
 
       <form class="card stack filter-form" (submit)="show($event)">
@@ -69,6 +71,43 @@
         }
       </form>
     </div>
+
+    @if (zones().length > 0) {
+      <div class="row row--wide legend">
+        <span class="meta">Zones searched often with few results:</span>
+        @for (band of zoneBands; track band.tone) {
+          <span><span class="band band--{{ band.tone }}"></span>{{ band.text }}</span>
+        }
+        <span>✓ Covered zone</span>
+        <span><span class="band band--covered"></span>Covered, not highlighted</span>
+        <span class="meta">Click a zone to see its details.</span>
+      </div>
+    } @else if (analytics.hasValue() && analytics.value().searchCount > 0) {
+      <p class="meta">
+        No zone in this area was searched often with few results or is covered by a tour.
+      </p>
+    }
+
+    @if (selectedZone()) {
+      <section class="card stack">
+        <div class="page-header">
+          <h2>Zone details</h2>
+          <div class="row">
+            @if (createFromZoneLink(); as link) {
+              <a class="button" [routerLink]="link">Create tour from zone</a>
+            }
+            <button class="button" type="button" (click)="closeZoneDetails()">Close</button>
+          </div>
+        </div>
+        @if (zoneDetails.isLoading()) {
+          <p>Loading the details of the zone...</p>
+        } @else if (zoneDetails.error()) {
+          <p class="error">{{ zoneDetailsErrorMessage() }}</p>
+        } @else if (zoneDetails.hasValue()) {
+          <app-zone-details [details]="zoneDetails.value()" />
+        }
+      </section>
+    }
 
     @if (analytics.isLoading()) {
       <p>Loading the analytics...</p>

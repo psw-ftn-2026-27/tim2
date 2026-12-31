@@ -35,3 +35,35 @@
   line-height: 1.2;
   margin: var(--space-1) 0 0;
 }
+
+// The coloured mark of a zone band in the legend under the map. It has the colour of the zone squares,
+// and the legend names each band, so the colour is never the only signal.
+.band {
+  border-radius: 50%;
+  display: inline-block;
+  height: var(--space-3);
+  margin-right: var(--space-2);
+  vertical-align: middle;
+  width: var(--space-3);
+}
+
+.band--high {
+  background: var(--color-map-high);
+}
+
+.band--medium {
+  background: var(--color-map-medium);
+}
+
+.band--low {
+  background: var(--color-map-low);
+}
+
+// A covered zone that is not highlighted has no tone, so the map draws it in the accent colour.
+.band--covered {
+  background: var(--color-accent);
+}
+
+.legend {
+  font-size: var(--font-size-sm);
+}

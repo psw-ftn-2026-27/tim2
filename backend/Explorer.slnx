@@ -1,5 +1,13 @@
 <Solution>
   <Folder Name="/Modules/" />
+  <Folder Name="/Modules/Chat/">
+    <Project Path="Modules/Chat/Chat.Api/Chat.Api.csproj" />
+    <Project Path="Modules/Chat/Chat.Application/Chat.Application.csproj" />
+    <Project Path="Modules/Chat/Chat.Contracts/Chat.Contracts.csproj" />
+    <Project Path="Modules/Chat/Chat.Domain/Chat.Domain.csproj" />
+    <Project Path="Modules/Chat/Chat.Infrastructure/Chat.Infrastructure.csproj" />
+    <Project Path="Modules/Chat/Chat.Tests/Chat.Tests.csproj" />
+  </Folder>
   <Folder Name="/Modules/Exploration/">
     <Project Path="Modules/Exploration/Exploration.Api/Exploration.Api.csproj" />
     <Project Path="Modules/Exploration/Exploration.Application/Exploration.Application.csproj" />

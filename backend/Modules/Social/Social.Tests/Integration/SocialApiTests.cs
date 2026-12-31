@@ -50,4 +50,21 @@ public class SocialApiTests : BaseIntegrationTest
         clubs.Select(club => club.ClubId).Should().BeEquivalentTo(expected);
         clubs.Should().OnlyContain(club => club.MemberIds.Contains(WellKnownUsers.Explorer));
     }
+
+    // The second explorer owns two clubs, has joined one, and is not in the others.
+    [Fact]
+    public async Task Another_module_gets_exactly_the_clubs_the_given_user_owns_or_has_joined()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var socialApi = scope.ServiceProvider.GetRequiredService<ISocialApi>();
+
+        var clubs = await socialApi.GetClubsByMemberAsync(WellKnownUsers.SecondExplorer);
+
+        clubs.Select(club => club.ClubId).Should().BeEquivalentTo(
+        [
+            ClubSeed.SecondExplorersCyclingClub.Id,
+            ClubSeed.PhotographersWithTwoMembers.Id,
+            ClubSeed.ThirdExplorersSailingClub.Id
+        ]);
+    }
 }

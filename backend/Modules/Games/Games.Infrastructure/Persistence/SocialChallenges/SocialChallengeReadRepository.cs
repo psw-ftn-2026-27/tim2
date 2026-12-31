@@ -1,6 +1,7 @@
 using Games.Application.Locations;
 using Games.Application.SocialChallengeManagement;
 using Games.Application.SocialChallenges;
+using Games.Application.TraitorGameStatisticsViewing;
 using Games.Domain.SocialChallenges;
 using Games.Domain.TimeWindows;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +41,17 @@ internal sealed class SocialChallengeReadRepository : ISocialChallengeReadReposi
             .FirstOrDefaultAsync();
 
         return row is null ? null : ToDto(row);
+    }
+
+    // Whatever the state of the challenge, because the games played on it stay when it is retired or archived.
+    public Task<List<TraitorChallengeNameDto>> GetAllOfferingTraitorAsync()
+    {
+        return _dbContext.SocialChallenges
+            .Where(challenge => challenge.OffersTraitor)
+            .OrderBy(challenge => challenge.Name)
+            .ThenBy(challenge => challenge.Id)
+            .Select(challenge => new TraitorChallengeNameDto(challenge.Id, challenge.Name))
+            .ToListAsync();
     }
 
     private static SocialChallengeDto ToDto(SocialChallengeRow row)

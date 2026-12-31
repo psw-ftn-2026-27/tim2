@@ -21,15 +21,15 @@ internal sealed class ClubReadRepository : IClubReadRepository
 
     public Task<List<ClubWithMembersDto>> GetWithMembersByOwnerAsync(Guid ownerId)
     {
-        return _dbContext.Clubs
-            .Where(club => club.OwnerId == ownerId)
-            .OrderBy(club => club.Name)
-            .Select(club => new ClubWithMembersDto(
-                club.Id,
-                club.OwnerId,
-                club.Name,
-                club.Members.Select(member => member.UserId).ToList()))
-            .ToListAsync();
+        return ProjectToDtosWithMembers(_dbContext.Clubs.Where(club => club.OwnerId == ownerId)).ToListAsync();
+    }
+
+    // The owner is not stored among the members, so the clubs the user owns are asked for separately.
+    public Task<List<ClubWithMembersDto>> GetWithMembersByMemberAsync(Guid userId)
+    {
+        var clubs = _dbContext.Clubs.Where(club => club.OwnerId == userId || club.Members.Any(member => member.UserId == userId));
+
+        return ProjectToDtosWithMembers(clubs).ToListAsync();
     }
 
     public Task<PageResult<ClubDto>> GetAllAsync(int page, int pageSize)
@@ -78,5 +78,16 @@ internal sealed class ClubReadRepository : IClubReadRepository
         return clubs
             .OrderBy(club => club.Name)
             .Select(club => new ClubDto(club.Id, club.OwnerId, club.Name, club.Description, club.Images));
+    }
+
+    private static IQueryable<ClubWithMembersDto> ProjectToDtosWithMembers(IQueryable<Club> clubs)
+    {
+        return clubs
+            .OrderBy(club => club.Name)
+            .Select(club => new ClubWithMembersDto(
+                club.Id,
+                club.OwnerId,
+                club.Name,
+                club.Members.Select(member => member.UserId).ToList()));
     }
 }

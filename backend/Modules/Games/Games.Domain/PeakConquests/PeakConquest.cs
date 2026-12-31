@@ -10,8 +10,6 @@ public sealed class PeakConquest : AggregateRoot
     private const int MaximumNameLength = 60;
     private const int MaximumDescriptionLength = 1000;
     private const int MinimumChallengesToPublish = 3;
-    private const int EasyBadgesForMedium = 3;
-    private const int MediumBadgesForHard = 5;
 
     private readonly List<PeakChallenge> _challenges = [];
 
@@ -20,6 +18,10 @@ public sealed class PeakConquest : AggregateRoot
     public PeakConquestDifficulty Difficulty { get; private set; }
     public PeakConquestStatus Status { get; private set; }
     public DateTime LastChangedAt { get; private set; }
+    // When a club last solved a challenge of this conquest. A solution is stored with the club's registration, so without
+    // this the conquest's row would stay the same, and its concurrency token would miss both an archiving and a solution
+    // of another club made at the same moment. It is not LastChangedAt, because that one means a change by the administrator.
+    public DateTime? LastSolvedAt { get; private set; }
     // Sorted here, because the database returns the rows of the challenges in any order.
     public IReadOnlyList<PeakChallenge> Challenges => _challenges.OrderBy(challenge => challenge.Number).ToList();
 
@@ -163,23 +165,15 @@ public sealed class PeakConquest : AggregateRoot
         Status = PeakConquestStatus.Archived;
     }
 
+    internal void RecordSolution(DateTime now)
+    {
+        LastSolvedAt = now;
+    }
+
     // The fewest participants with whom a club can solve every challenge. A published conquest always has challenges.
     public int MinimumTeamSize()
     {
         return _challenges.Max(challenge => challenge.Content.RequiredParticipants);
-    }
-
-    // What the club still lacks for this difficulty, or null when it lacks nothing.
-    public BadgeShortage? MissingBadges(ClubBadges badges)
-    {
-        return Difficulty switch
-        {
-            PeakConquestDifficulty.Medium when badges.Easy < EasyBadgesForMedium =>
-                new BadgeShortage(EasyBadgesForMedium - badges.Easy, PeakConquestDifficulty.Easy),
-            PeakConquestDifficulty.Hard when badges.Medium < MediumBadgesForHard =>
-                new BadgeShortage(MediumBadgesForHard - badges.Medium, PeakConquestDifficulty.Medium),
-            _ => null
-        };
     }
 
     private void EnsureStatusIs(PeakConquestStatus requiredStatus)
